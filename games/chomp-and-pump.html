@@ -201,6 +201,13 @@
 
   <script type="application/json" id="patch-notes">
   [
+    { "version": "0.7.1", "date": "2026-12-10", "title": "Online fix",
+      "notes": [
+        "Fixed online play getting stuck on \"Connecting…\" forever when the server's host had frozen or crashed (for example a phone in sleep mode). You now move on to the next server within a few seconds.",
+        "Connection errors now retry by themselves instead of dropping you to offline.",
+        "If you end up alone on a backup server, the game keeps checking whether the main server is working again so everyone ends up together.",
+        "The online status now shows which server you're on."
+      ] },
     { "version": "0.7", "date": "2026-12-10", "title": "Who's online",
       "notes": [
         "New Players button (or press P, or tap the online status) shows every real player in your server, with their land, stats and rebirths. The host has a crown.",
@@ -1951,7 +1958,7 @@ function netStatus() {
   if (!NET.on) return;
   if (!NET.host && !NET.hostConn) return setNet('🌐 Connecting…');
   const n = NET.remotes.size + 1;
-  setNet(`🌐 Online · ${n} player${n > 1 ? 's' : ''}`);
+  setNet(`🌐 Online · server ${NET.room} · ${n} player${n > 1 ? 's' : ''}`);
 }
 function netStart() {
   if (typeof Peer === 'undefined') { setNet('📴 Offline (could not reach the server)'); return; }
@@ -1959,32 +1966,56 @@ function netStart() {
   setInterval(netTick, 100);
   addEventListener('pagehide', () => NET.peer?.destroy());
 }
+// A room id can be "taken" by a host nobody can reach (a frozen phone tab, a crashed browser, a blocked
+// connection). After a failed try we move on to the next room instead of looping forever,
+// and a host sitting alone in a later room keeps checking whether the first room works again.
+const ROOMS_TRY = 8;
+NET.stuck = {}; NET.retry = 0;
+function nextRoom(room) { return room % ROOMS_TRY + 1; }
+function netRetry(room, why) {
+  NET.retry++;
+  const wait = Math.min(15000, 1500 * NET.retry);
+  setNet(`🌐 Reconnecting… (${why})`);
+  setTimeout(() => joinRoom(room), wait);
+}
 function joinRoom(room) {
   if (!NET.on) return;
-  NET.room = room; setNet('🌐 Connecting…');
+  NET.room = room; NET.host = false; NET.hostConn = null; setNet('🌐 Connecting…');
   const peer = new Peer(undefined, peerOpts()); NET.peer = peer;
   let settled = false;
   const fallback = () => { if (settled) return; settled = true; peer.destroy(); hostRoom(room); };
   peer.on('open', id => {
     NET.id = id;
     const c = peer.connect(ROOM + room, { reliable: true, serialization: 'json' });
-    const to = setTimeout(fallback, 4500);
-    c.on('open', () => { settled = true; clearTimeout(to); NET.heard = performance.now(); NET.hostConn = c; NET.host = false; c.send({ t: 'hi', n: S.name }); netStatus(); });
+    const to = setTimeout(fallback, 6000);
+    c.on('open', () => { settled = true; clearTimeout(to); NET.stuck[room] = 0; NET.retry = 0; NET.heard = performance.now(); NET.hostConn = c; NET.host = false; c.send({ t: 'hi', n: S.name }); netStatus(); });
     c.on('data', d => onNet(d, c));
     c.on('close', () => { if (NET.hostConn === c) hostLost(); });
+    c.on('error', () => { if (!settled) { clearTimeout(to); fallback(); } });
   });
   peer.on('error', e => {
     if (e.type === 'peer-unavailable') return fallback();
-    if (!settled) { settled = true; peer.destroy(); setNet('📴 Offline (could not reach the server)'); NET.on = false; }
+    if (!settled) { settled = true; peer.destroy(); netRetry(room, 'server busy'); }
   });
 }
 function hostRoom(room) {
   if (!NET.on) return;
   const peer = new Peer(ROOM + room, peerOpts()); NET.peer = peer;
-  peer.on('open', id => { NET.id = id; NET.host = true; NET.hostConn = null; netStatus(); });
+  let opened = false;
+  peer.on('open', id => { opened = true; NET.id = id; NET.host = true; NET.hostConn = null; NET.hostSince = performance.now(); NET.retry = 0; netStatus(); });
   peer.on('error', e => {
-    // Someone else claimed the room first: join them instead
-    if (e.type === 'unavailable-id') { peer.destroy(); setTimeout(() => joinRoom(room), rand(300, 1200)); }
+    if (e.type === 'unavailable-id') {
+      // Someone holds this room but we couldn't reach them: use the next room
+      peer.destroy();
+      NET.stuck[room] = (NET.stuck[room] || 0) + 1;
+      const r = NET.stuck[room] >= 1 ? nextRoom(room) : room;
+      if (r !== room) NET.stuck[room] = 0;
+      setTimeout(() => joinRoom(r), rand(300, 1200));
+    } else if (!opened || ['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) {
+      if (peer.destroyed && opened) return;
+      peer.destroy(); for (const id of [...NET.remotes.keys()]) dropRemote(id); NET.conns.clear(); NET.states.clear(); NET.host = false;
+      netRetry(room, 'lost the server');
+    }
   });
   peer.on('disconnected', () => { if (!peer.destroyed) peer.reconnect(); });
   peer.on('connection', c => {
@@ -2020,7 +2051,7 @@ function myState() {
 }
 function onNet(d, c) {
   if (!d || typeof d !== 'object') return;
-  if (d.t === 'full') { if (NET.peer) NET.peer.destroy(); NET.hostConn = null; joinRoom(NET.room + 1); return; }
+  if (d.t === 'full') { if (NET.peer) NET.peer.destroy(); NET.hostConn = null; joinRoom(nextRoom(NET.room)); return; }
   if (c && !NET.host) NET.heard = performance.now();
   if (NET.host && c && d.t === 'me') { d.id = c.peer; d.at = performance.now(); NET.states.set(c.peer, d); return; }
   if (d.t === 'all' && !NET.host) {
@@ -2046,6 +2077,8 @@ function netTick() {
   if (!NET.on || !NET.id) return;
   const now = performance.now();
   if (!NET.host && NET.hostConn && now - NET.heard > 6000) return hostLost();
+  // Alone in a later room: go back and see if the first room works now
+  if (NET.host && NET.room > 1 && NET.conns.size === 0 && now - NET.hostSince > 60000) { NET.peer?.destroy(); NET.host = false; NET.id = null; joinRoom(1); return; }
   if (NET.host) for (const [id, st] of NET.states) if (now - st.at > 10000) { NET.conns.get(id)?.close(); NET.conns.delete(id); NET.states.delete(id); dropRemote(id); }
   if (NET.host) {
     const ps = [myState(), ...[...NET.states.values()].map(({ at, t, ...st }) => st)];
