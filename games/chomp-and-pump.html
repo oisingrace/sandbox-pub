@@ -73,6 +73,9 @@
     #plist .pl small { color: var(--dim); display: block; font-size: 12px; }
     #plist .pl .w { margin-left: auto; text-align: right; font-size: 13px; }
     #net { cursor: pointer; pointer-events: auto; }
+    #p-servers { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+    #p-servers button { flex: 1 0 44px; padding: 8px 0; border-radius: 10px; border: 0; font: inherit; font-weight: 800; background: rgba(255,255,255,.12); color: #fff; cursor: pointer; }
+    #p-servers button.on { background: #2a9d8f; box-shadow: inset 0 0 0 2px #fff; }
     .danger { background: #e8424c !important; }
     #settings .wide { flex: none; }
     #settings p { margin: 0; text-align: center; color: var(--dim); font-size: 13px; }
@@ -201,6 +204,11 @@
 
   <script type="application/json" id="patch-notes">
   [
+    { "version": "0.7.2", "date": "2026-12-10", "title": "Pick your server",
+      "notes": [
+        "The Players panel (P) now has server buttons 1 to 8, so you can switch servers to meet your friends.",
+        "A server you pick yourself stays picked: the game won't move you back to server 1 on its own."
+      ] },
     { "version": "0.7.1", "date": "2026-12-10", "title": "Online fix",
       "notes": [
         "Fixed online play getting stuck on \"Connecting…\" forever when the server's host had frozen or crashed (for example a phone in sleep mode). You now move on to the next server within a few seconds.",
@@ -396,6 +404,7 @@
     <button class="x" data-close>✕</button>
     <h2>👥 Players in your server</h2>
     <p id="p-room"></p>
+    <div id="p-servers"></div>
     <div id="plist"></div>
   </div>
 
@@ -1596,13 +1605,31 @@ function renderPlayers() {
   const hostId = NET.host ? NET.id : NET.hostConn?.peer;
   const rows = [{ me: true, id: NET.id, name: S.name || 'Player', w: S.world, fat: S.fat, str: S.str, spd: S.spd, rb: S.rebirths }, ...[...NET.remotes.values()].map(r => ({ id: r.id, name: r.name, w: r.w, fat: r.fat, str: r.str, spd: r.spd, rb: r.rb }))]
     .sort((a, b) => b.w - a.w || total(b) - total(a));
-  $('p-room').textContent = NET.on ? `Server ${NET.room} · ${rows.length} player${rows.length > 1 ? 's' : ''} online` : 'You are playing offline. Play online to see other players.';
+  $('p-room').textContent = NET.on ? `Server ${NET.room} · ${rows.length} player${rows.length > 1 ? 's' : ''} online · tap a number to switch server` : 'You are playing offline. Play online to see other players.';
+  if ($('p-servers').dataset.room !== String(NET.room) + NET.on) { $('p-servers').dataset.room = String(NET.room) + NET.on; renderServers(); }
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   $('plist').innerHTML = (NET.on ? rows : rows.slice(0, 1)).map(r => `<div class="pl${r.me ? ' me' : ''}"><div><b>${esc(r.name)}${r.me ? ' (you)' : ''}${r.id && r.id === hostId ? ' 👑' : ''}</b>
     <small>🍔 ${fmt(r.fat)} · 💪 ${fmt(r.str)} · ⚡ ${fmt(r.spd)}${r.rb != null ? ` · 🔁 ${r.rb}` : ''}</small></div>
     <div class="w">${(WORLDS[r.w] || WORLDS[0]).e} ${(WORLDS[r.w] || WORLDS[0]).name}</div></div>`).join('');
 }
 let playersT = 0;
+// Pick a server by hand (e.g. to meet friends on server 3). A hand-picked server is never auto-switched back to server 1.
+function switchServer(n) {
+  if (!NET.on || n === NET.room && (NET.host || NET.hostConn)) return;
+  NET.manual = true;
+  const old = NET.peer; NET.hostConn = null; NET.host = false; NET.id = null;
+  for (const id of [...NET.remotes.keys()]) dropRemote(id);
+  NET.conns.clear(); NET.states.clear(); NET.stuck[n] = 0;
+  old?.destroy();
+  toast(`Switching to server ${n}…`, '#9fd8ff');
+  joinRoom(n); renderPlayers();
+}
+function renderServers() {
+  const box = $('p-servers');
+  if (!NET.on) { box.innerHTML = ''; return; }
+  box.innerHTML = Array.from({ length: ROOMS_TRY }, (_, i) => `<button data-sv="${i + 1}" class="${NET.room === i + 1 ? 'on' : ''}">${i + 1}</button>`).join('');
+  box.querySelectorAll('button').forEach(b => b.onclick = () => switchServer(+b.dataset.sv));
+}
 function renderSettings() {
   $('set-mute').textContent = S.muted ? '🔇 Sound: off' : '🔊 Sound: on';
   $('set-info').textContent = `Playing as ${S.name || 'Player'} · ${NET.on ? 'online' : 'offline'} · ${S.kos} knockouts · ${S.bossKills} Colossus wins`;
@@ -2078,7 +2105,7 @@ function netTick() {
   const now = performance.now();
   if (!NET.host && NET.hostConn && now - NET.heard > 6000) return hostLost();
   // Alone in a later room: go back and see if the first room works now
-  if (NET.host && NET.room > 1 && NET.conns.size === 0 && now - NET.hostSince > 60000) { NET.peer?.destroy(); NET.host = false; NET.id = null; joinRoom(1); return; }
+  if (NET.host && NET.room > 1 && !NET.manual && NET.conns.size === 0 && now - NET.hostSince > 60000) { NET.peer?.destroy(); NET.host = false; NET.id = null; joinRoom(1); return; }
   if (NET.host) for (const [id, st] of NET.states) if (now - st.at > 10000) { NET.conns.get(id)?.close(); NET.conns.delete(id); NET.states.delete(id); dropRemote(id); }
   if (NET.host) {
     const ps = [myState(), ...[...NET.states.values()].map(({ at, t, ...st }) => st)];
