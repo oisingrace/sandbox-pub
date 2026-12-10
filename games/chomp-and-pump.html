@@ -35,6 +35,8 @@
     .stat .ico { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; font-size: 16px; }
     .stat b { display: inline-block; transition: transform .12s; }
     .stat b.bump { transform: scale(1.18); }
+    .stat.maxed { box-shadow: inset 0 0 0 2px #ffd84a; }
+    .stat.maxed small::after { content: ' · MAX'; color: #ffd84a; }
     .stat small { font-size: 11px; font-weight: 600; color: var(--dim); margin-left: auto; padding-left: 8px; }
     #s-fat .ico { background: var(--fat); }
     #s-str .ico { background: var(--str); }
@@ -192,6 +194,15 @@
 
   <script type="application/json" id="patch-notes">
   [
+    { "version": "0.4", "date": "2026-12-10", "title": "Lands with limits",
+      "notes": [
+        "Every land now has a hard max for Fat, Strength and Speed (Home Town 600M, Big Land 60B, Titan Realm 10T). Your stat shows MAX when you hit it, and the only way past is moving on to the next land.",
+        "NPCs share a set amount of room in each land. A giant takes up much more of it than a small one, so a land full of giants has fewer NPCs and a land of small fry has more.",
+        "NPCs can't grow past their land's max size either.",
+        "Big Land and Titan Realm are built for bigger players: their NPCs start much bigger, and each land has its own giant scenery (mesas, boulders and giant burgers in Big Land, crystal spires and floating rocks in Titan Realm).",
+        "Portals are now huge rings you walk straight through, with two for each world spread around the map edges. They show on the minimap, and locked ones bounce you back.",
+        "Titan Realm now unlocks at 14 rebirths, so you have to pass through Big Land first."
+      ] },
     { "version": "0.3", "date": "2026-12-10", "title": "Online + new worlds",
       "notes": [
         "Online multiplayer: PLAY ONLINE puts everyone in the same server automatically. You can see, punch and KO other real players (Spawn Park stays safe).",
@@ -396,9 +407,10 @@ const ZONES = [
   { id: 'throne', name: "Titan's Throne", x: 0, z: -600, w: 220, d: 190, color: '#2d2d3a', need: { fat: 5e8, str: 5e8, spd: 1e8 }, food: 500, lift: 500, run: 200, boss: true },
 ];
 const WORLDS = [
-  { name: 'Home Town', ws: 1, size: 1, gain: 1, need: 0, sky: 0xa8dcff, top: 0x4aa3ff, ground: '#ffffff', e: '🏡' },
-  { name: 'Big Land', ws: 3, size: 2, gain: 10, need: 5, sky: 0xffd9a8, top: 0xff9a5a, ground: '#fff0c8', e: '🏔️' },
-  { name: 'Titan Realm', ws: 8, size: 4, gain: 100, need: 12, sky: 0xd9c2ff, top: 0x7a4dff, ground: '#e4d8ff', e: '🪐' },
+  // cap: the most Fat / Strength / Speed you can reach in that land. botMin: NPCs there start at least this big. crowd: how much room the NPCs share (big ones take more)
+  { name: 'Home Town', ws: 1, size: 1, gain: 1, need: 0, sky: 0xa8dcff, top: 0x4aa3ff, ground: '#ffffff', e: '🏡', col: '#4fdc6a', cap: { fat: 6e8, str: 6e8, spd: 2e8 }, botMin: 0, crowd: 24 },
+  { name: 'Big Land', ws: 3, size: 2, gain: 10, need: 5, sky: 0xffd9a8, top: 0xff9a5a, ground: '#fff0c8', e: '🏔️', col: '#ff9a3d', cap: { fat: 6e10, str: 6e10, spd: 2e10 }, botMin: 3e6, crowd: 22 },
+  { name: 'Titan Realm', ws: 8, size: 4, gain: 100, need: 14, sky: 0xd9c2ff, top: 0x7a4dff, ground: '#e4d8ff', e: '🪐', col: '#9b6bff', cap: { fat: 1e13, str: 1e13, spd: 3e12 }, botMin: 3e9, crowd: 20 },
 ];
 const NAME_A = ['Chunky', 'Big', 'Mega', 'Sir', 'Lil', 'Iron', 'Snack', 'Noodle', 'Buff', 'Turbo', 'Gravy', 'Pudding', 'Meatball', 'Toasty', 'Crumb', 'Bulk', 'Zoom', 'Waffle', 'Tank', 'Jelly'];
 const NAME_B = ['Munk', 'Kev', 'Liz', 'Bob', 'Arms', 'Gobbler', 'Pal', 'Lifts', 'Bun', 'Max', 'Boi', 'Queen', 'Fridge', 'Legs', 'Bites', 'Moose', 'Dash', 'Belly', 'Biceps', 'Nugget'];
@@ -634,7 +646,17 @@ mesh(CYL, '#ffffff', 12, 0.3, 12, 0, 0.15, 0, scene);
 mesh(CYL, '#3d8bff', 10, 0.34, 10, 0, 0.17, 0, scene);
 
 // Scenery: instanced trees, houses, hills, clouds
-function inAnyZone(x, z, pad = 0) { return ZONES.some(Z => Math.abs(x - Z.x) < Z.w / 2 + pad && Math.abs(z - Z.z) < Z.d / 2 + pad); }
+function inAnyZone(x, z, pad = 0) { return ZONES.some(Z => Math.abs(x - Z.x) < Z.w / 2 + pad && Math.abs(z - Z.z) < Z.d / 2 + pad) || PORTAL_SPOTS.some(q => Math.hypot(x - q.x, z - q.z) < 34 + pad); }
+// Walk-through world portals spread around the map: two for each world
+const PORTAL_SPOTS = [];
+for (let i = 0; i < 6; i++) {
+  let best = null;
+  for (let r = 470; r <= 640 && !best; r += 20) for (let da = 0; da < 0.6 && !best; da += 0.05) for (const sg of [1, -1]) {
+    const a = (i / 6) * Math.PI * 2 + Math.PI / 6 + da * sg, x = Math.sin(a) * r, z = Math.cos(a) * r;
+    if (!ZONES.some(Z => Math.abs(x - Z.x) < Z.w / 2 + 40 && Math.abs(z - Z.z) < Z.d / 2 + 40) && !nearPath(x, z, 20)) { best = { x, z, world: i % 3 }; break; }
+  }
+  if (best) PORTAL_SPOTS.push(best);
+}
 {
   const spots = [];
   for (let i = 0; i < 3000 && spots.length < 420; i++) {
@@ -678,26 +700,70 @@ for (let i = 0; i < 30; i++) {
   clouds.push(g);
 }
 
-// World portals in Spawn Park
-{
-  const park = Zid('park');
-  WORLDS.forEach((Wd, i) => {
-    const x = -40 + i * 40, z = -40;
-    const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
-    const col = ['#4fdc6a', '#ff9a3d', '#9b6bff'][i];
-    mesh(CYL, '#ffffff', 14, 0.3, 14, 0, 0.15, 0, g);
-    const ringM = new THREE.MeshBasicMaterial({ color: col });
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(5, 0.7, 10, 32), ringM); ring.position.y = 6; g.add(ring);
-    const disc = new THREE.Mesh(new THREE.CircleGeometry(4.4, 32), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.45, side: THREE.DoubleSide })); disc.position.y = 6; g.add(disc);
-    const lab = new THREE.Mesh(new THREE.PlaneGeometry(12, 4.5), new THREE.MeshBasicMaterial({ map: signTex([`${Wd.name}`, i ? `Unlocks at ${Wd.need} rebirths · everything ×${Wd.gain}` : 'The starting world'], col), side: THREE.DoubleSide }));
-    lab.position.y = 14; g.add(lab);
-    PADS.push({ x, z, r: 7, type: 'portal', world: i, zone: park, cd: 0, disc, ring });
-  });
+// World portals: big rings you walk through
+const PORTALS = [];
+const PORTAL_R = 20;
+for (const q of PORTAL_SPOTS) {
+  const Wd = WORLDS[q.world], col = Wd.col;
+  const g = new THREE.Group(); g.position.set(q.x, 0, q.z); g.rotation.y = Math.atan2(-q.x, -q.z); scene.add(g);
+  mesh(CYL, '#ffffff', PORTAL_R * 2.6, 0.5, 14, 0, 0.25, 0, g);
+  for (const sx of [-1, 1]) mesh(BOX, '#e6e6f0', 3, PORTAL_R + 2, 3, sx * (PORTAL_R + 1.5), (PORTAL_R + 2) / 2, 0, g);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(PORTAL_R, 2, 12, 48), new THREE.MeshBasicMaterial({ color: col })); ring.position.y = PORTAL_R + 1; g.add(ring);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(PORTAL_R - 1.2, 40), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false })); disc.position.y = PORTAL_R + 1; g.add(disc);
+  const swirl = new THREE.Mesh(new THREE.TorusGeometry(PORTAL_R * 0.6, 0.8, 6, 24, 4.5), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.6 })); swirl.position.y = PORTAL_R + 1; g.add(swirl);
+  const lab = new THREE.Mesh(new THREE.PlaneGeometry(30, 11), new THREE.MeshBasicMaterial({ map: signTex([`${Wd.e} ${Wd.name}`, q.world ? `${Wd.need} rebirths · gains ×${Wd.gain}` : 'The starting world'], col), side: THREE.DoubleSide }));
+  lab.position.y = PORTAL_R * 2 + 9; g.add(lab);
+  const lock = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.MeshBasicMaterial({ map: signTex(['🔒'], '#333'), transparent: true, side: THREE.DoubleSide })); lock.position.y = PORTAL_R + 1; lock.position.z = 0.3; g.add(lock);
+  PORTALS.push({ x: q.x, z: q.z, r: PORTAL_R, world: q.world, g, disc, swirl, lock, nx: Math.sin(g.rotation.y), nz: Math.cos(g.rotation.y), side: 0, cd: 0 });
+}
+function updatePortals(dt) {
+  for (const p of PORTALS) {
+    p.g.visible = p.world !== S.world;
+    p.lock.visible = p.world > S.worldMax;
+    p.swirl.rotation.z += dt * 2; p.disc.material.opacity = 0.4 + Math.sin(performance.now() / 300) * 0.12;
+    p.cd -= dt;
+    if (!p.g.visible) continue;
+    const dx = P.x - p.x, dz = P.z - p.z;
+    const along = dx * p.nx + dz * p.nz, lat = dx * p.nz - dz * p.nx;
+    const side = Math.sign(along) || 1, inside = Math.abs(lat) < p.r * 0.95 && P.y < p.r * 2;
+    if (inside && p.side && side !== p.side && Math.abs(along) < p.r && p.cd <= 0) {
+      p.cd = 1.5;
+      const Wd = WORLDS[p.world];
+      if (p.world > S.worldMax) {
+        toast(`🔒 ${Wd.name} unlocks at ${Wd.need} rebirths`, '#ffd84a');
+        P.x = p.x + p.nx * p.side * (p.r * 0.4 + 2 * P.av.radius); P.z = p.z + p.nz * p.side * (p.r * 0.4 + 2 * P.av.radius); P.kx = P.kz = 0;
+        continue;
+      }
+      setWorld(p.world); sfx.win();
+      banner(`${Wd.e} ${Wd.name.toUpperCase()}`, p.world ? `Built for giants · gains ×${Wd.gain} · grow up to ${fmt(Wd.cap.fat)}` : 'Back home', '#fff');
+      return;
+    }
+    p.side = Math.abs(along) < p.r * 3 ? side : 0;
+  }
 }
 // Everything built so far is the world: put it in one group so bigger worlds can scale it up
 const worldRoot = new THREE.Group();
 for (const o of [...scene.children]) if (o !== sun && o !== sun.target && o !== skyDome && !o.isHemisphereLight) worldRoot.add(o);
 scene.add(worldRoot);
+// Each bigger world gets its own giant scenery
+const worldDecor = [null, new THREE.Group(), new THREE.Group()];
+{
+  const spot = (pad) => { for (let i = 0; i < 400; i++) { const x = rand(-WORLD + 40, WORLD - 40), z = rand(-WORLD + 40, WORLD - 40); if (!inAnyZone(x, z, pad) && !nearPath(x, z, pad * 0.6) && Math.hypot(x, z) > 160) return [x, z]; } return null; };
+  for (let i = 0; i < 26; i++) { // Big Land: sandstone mesas, boulders and giant snacks
+    const q = spot(26); if (!q) continue; const [x, z] = q, g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rand(0, 6); worldDecor[1].add(g);
+    const k = i % 3;
+    if (k === 0) { const h = rand(20, 45); mesh(CYL, '#d98a4e', rand(24, 40), h, rand(24, 40), 0, h / 2, 0, g); mesh(CYL, '#b8693a', 1, 3, 1, 0, h + 1.5, 0, g).scale.set(rand(26, 40), 3, rand(26, 40)); }
+    else if (k === 1) { for (let j = 0; j < 3; j++) mesh(new THREE.DodecahedronGeometry(1, 0), pick(['#a89f91', '#8e8576', '#bfb5a4']), rand(6, 12), rand(5, 9), rand(6, 12), rand(-8, 8), 4, rand(-8, 8), g); }
+    else { mesh(CYL, '#e7a33b', 16, 6, 16, 0, 3, 0, g); mesh(CYL, '#6b3a1e', 17, 4, 17, 0, 8, 0, g); mesh(CYL, '#2ecc40', 18, 1, 18, 0, 10.5, 0, g); mesh(SPH, '#e7a33b', 16, 9, 16, 0, 11, 0, g); }
+  }
+  for (let i = 0; i < 30; i++) { // Titan Realm: crystal spires and floating rocks
+    const q = spot(26); if (!q) continue; const [x, z] = q, g = new THREE.Group(); g.position.set(x, 0, z); worldDecor[2].add(g);
+    if (i % 2) { for (let j = 0; j < 4; j++) { const h = rand(18, 50); const c = mesh(new THREE.ConeGeometry(1, 1, 5), new THREE.MeshLambertMaterial({ color: pick(['#b48cff', '#7fe7ff', '#ff8fd0']), emissive: '#2a1060' }), rand(4, 8), h, rand(4, 8), rand(-9, 9), h / 2, rand(-9, 9), g); c.rotation.z = rand(-0.25, 0.25); } }
+    else { const y = rand(40, 90); mesh(new THREE.DodecahedronGeometry(1, 0), '#8a7fa8', rand(14, 22), rand(7, 11), rand(14, 22), 0, y, 0, g); mesh(new THREE.ConeGeometry(1, 1, 6), '#6c6290', rand(10, 16), rand(12, 20), rand(10, 16), 0, y - 12, 0, g).rotation.x = Math.PI; }
+  }
+  worldDecor[1].visible = worldDecor[2].visible = false;
+  worldRoot.add(worldDecor[1], worldDecor[2]);
+}
 function updateSigns() {
   for (const Z of ZONES) { Z.signMat.map?.dispose(); Z.signMat.map = signTex([Z.name, Z.safe ? 'Safe zone · No fighting' : needText(Z) + '  ·  ' + multText(Z)], Z.color === '#2d2d3a' ? '#5b2bb0' : Z.color); Z.signMat.needsUpdate = true; }
 }
@@ -708,6 +774,8 @@ function setWorld(w) {
   worldRoot.scale.setScalar(nw);
   for (const Z of ZONES) { Z.x *= k; Z.z *= k; Z.w *= k; Z.d *= k; Z.need = Object.fromEntries(Object.entries(Z.base).map(([a, v]) => [a, v * WORLDS[w].gain])); }
   for (const p of PADS) { p.x *= k; p.z *= k; p.r *= k; if (p.a) { p.a *= k; p.b *= k; } }
+  for (const p of PORTALS) { p.x *= k; p.z *= k; p.r *= k; p.side = 0; p.cd = 1.5; }
+  worldDecor.forEach((g, i) => { if (g) g.visible = i === w; });
   for (const g of GATES) { g.x *= k; g.z *= k; }
   for (const s of STATIONS) { s.x *= k; s.z *= k; }
   for (const p of PATHS) p.w *= k;
@@ -721,7 +789,9 @@ function setWorld(w) {
   P.x = 0; P.z = 8 * nw; P.y = 0; P.kx = P.kz = 0; P.vy = 0;
   reshapeP(true); lastSize = Math.floor(P.av.scale);
   for (const b of bots) { if (b.boss) setBossStats(b); else setBotStats(b, botTarget(b) * rand(0.6, 1)); spawnBot(b); }
+  fillCrowd();
   for (const r of NET.remotes.values()) r.shapeT = -1;
+  capPrev = { fat: S.fat, str: S.str, spd: S.spd };
   save();
 }
 
@@ -936,12 +1006,13 @@ const START_HOMES = ['park', 'park', 'park', 'snack', 'snack', 'iron', 'iron', '
 const JOIN_HOMES = ['park', 'park', 'park', 'park', 'snack', 'snack', 'iron', 'iron', 'speed', 'speed', 'feast', 'titan', 'summit', 'candy', 'volcano'];
 const usedNames = new Set();
 function botName() { let n; do { n = pick(NAME_A) + pick(NAME_B) + (Math.random() < 0.4 ? Math.floor(rand(2, 99)) : ''); } while (usedNames.has(n)); usedNames.add(n); return n; }
-function botTarget(b) { return Math.max(20, b.factor * (S.fat + S.str + S.spd + 100)); }
+function botTarget(b) { return Math.max(20, b.factor * (S.fat + S.str + S.spd + 100), W().botMin * (0.3 + b.factor)); }
 function setBotStats(b, t) {
   const n = b.home.need;
   b.fat = Math.max(t * b.bias[0], (n.fat || 0) * b.over);
   b.str = Math.max(t * b.bias[1], (n.str || 0) * b.over);
   b.spd = Math.max(t * b.bias[2], (n.spd || 0) * b.over);
+  const cap = W().cap; b.fat = Math.min(b.fat, cap.fat); b.str = Math.min(b.str, cap.str); b.spd = Math.min(b.spd, cap.spd);
   shape(b.av, b.fat, b.str, b.spd);
 }
 function setBossStats(b) { const t = Math.max(3e9 * W().gain, (S.fat + S.str) * 3); b.fat = t * 0.5; b.str = t * 0.5; b.spd = 5e8 * W().gain; shape(b.av, b.fat, b.str, b.spd); }
@@ -974,25 +1045,42 @@ function removeBot(b) {
   scene.remove(b.av.root); b.tag.remove(); usedNames.delete(b.name);
   bots.splice(bots.indexOf(b), 1);
 }
-for (const h of START_HOMES) addBot(h);
+// NPCs share a fixed amount of room per land: a giant takes up far more of it than a small one, so the crowd size depends on who's around
+const maxScale = () => sizeOf(W().cap.fat, W().cap.str);
+const botCost = b => 1 + 8 * Math.pow(Math.min(1, b.av.scale / maxScale()), 2);
+const crowdUsed = () => bots.reduce((n, b) => n + (b.boss ? 0 : botCost(b)), 0);
+const MIN_BOTS = 6, MAX_BOTS = 26;
+function topBots() {
+  const regular = bots.filter(b => !b.boss);
+  return new Set([...regular, { me: true, t: total(S) }].sort((a, b) => (b.t ?? total(b)) - (a.t ?? total(a))).slice(0, 3));
+}
+function fillCrowd() {
+  let regular = bots.filter(b => !b.boss), top = topBots();
+  while (crowdUsed() > W().crowd && regular.length > MIN_BOTS) { const c = regular.filter(b => !top.has(b)).sort((a, b) => botCost(a) - botCost(b)); const b = c[Math.floor(rand(0, c.length))]; if (!b) break; removeBot(b); regular = bots.filter(b => !b.boss); }
+  for (let i = 0; i < 40 && regular.length < MAX_BOTS; i++) {
+    const b = addBot(START_HOMES[regular.length % START_HOMES.length]);
+    if (crowdUsed() > W().crowd && regular.length >= MIN_BOTS) { removeBot(b); break; }
+    regular.push(b);
+  }
+}
+fillCrowd();
 addBot('throne');
 let popT = rand(20, 40);
 function botPopulation(dt) {
   popT -= dt; if (popT > 0) return;
   popT = rand(18, 45);
-  const regular = bots.filter(b => !b.boss);
-  const ranked = [...regular, { me: true, t: total(S) }].sort((a, b) => (b.t ?? total(b)) - (a.t ?? total(a)));
-  const top = new Set(ranked.slice(0, 3));
+  const regular = bots.filter(b => !b.boss), top = topBots();
   const canLeave = regular.filter(b => !top.has(b) && b.state !== 'chase' && b.ko <= 0);
-  const join = regular.length < 9 || (regular.length < 22 && Math.random() < 0.55) || !canLeave.length;
-  if (join && regular.length < 22) {
+  const near = b => b.home.safe || Math.hypot(b.x - P.x, b.z - P.z) < 400 * curWS;
+  const leave = b => { if (near(b)) { toast(`${b.name} left the server`, '#cfe8ff'); burst(b.x, b.y + 3 * b.av.scale, b.z, '#ffffff', 14, 8 * Math.sqrt(b.av.scale), 0.4 * b.av.scale); } removeBot(b); };
+  const over = crowdUsed() > W().crowd;
+  if (over && canLeave.length && regular.length > MIN_BOTS) return leave(pick(canLeave));
+  if (regular.length < MIN_BOTS || Math.random() < 0.55 || !canLeave.length) {
+    if (regular.length >= MAX_BOTS) return;
     const b = addBot(pick(JOIN_HOMES), Math.random() < 0.7);
-    if (b.home.safe || Math.hypot(b.x - P.x, b.z - P.z) < 400 * curWS) toast(`${b.name} joined the server`, '#cfe8ff');
-  } else if (canLeave.length) {
-    const b = pick(canLeave);
-    if (Math.hypot(b.x - P.x, b.z - P.z) < 400 * curWS) { toast(`${b.name} left the server`, '#cfe8ff'); burst(b.x, b.y + 3 * b.av.scale, b.z, '#ffffff', 14, 8 * Math.sqrt(b.av.scale), 0.4 * b.av.scale); }
-    removeBot(b);
-  }
+    if (crowdUsed() > W().crowd && regular.length >= MIN_BOTS) { removeBot(b); return; } // no room for someone that big right now
+    if (near(b)) toast(`${b.name} joined the server`, '#cfe8ff');
+  } else if (regular.length > MIN_BOTS) leave(pick(canLeave));
 }
 
 // ---------- Effects ----------
@@ -1329,7 +1417,7 @@ function buy(kind, i) {
 // How many rebirths in a row you can afford (each one costs 3× the last)
 function rebirthsAffordable(max = 1e9) { let n = 0, need = 0; const t = S.fat + S.str + S.spd; while (n < max && need + rebirthNeed(S.rebirths + n) <= t) { need += rebirthNeed(S.rebirths + n); n++; } return n; }
 function wipeRun() {
-  S.fat = 0; S.str = 0; S.spd = 0; S.coins = 0;
+  S.fat = 0; S.str = 0; S.spd = 0; S.coins = 0; capPrev = { fat: 0, str: 0, spd: 0 };
   S.food = S.weight = S.shoe = 0; S.ownFood = [0]; S.ownWeight = [0]; S.ownShoe = [0];
   P.x = 0; P.z = 8 * curWS; P.y = 0; P.hp = 100; P.invuln = 2; P.kx = P.kz = 0;
   if (contest) endContest(false);
@@ -1342,7 +1430,7 @@ function rebirth(n) {
   if (can < 1 || (n !== 'max' && can < n)) return;
   S.rebirths += can; const before = S.worldMax; unlockWorlds();
   wipeRun(); save(); closePanels(); sfx.grow();
-  banner(`REBIRTH${can > 1 ? ' ×' + can : ''}!`, S.worldMax > before ? `New world unlocked: ${WORLDS[S.worldMax].name}! Find its portal in Spawn Park` : `Everything you gain is now ×${fmt(mult())}`, '#d9a6ff');
+  banner(`REBIRTH${can > 1 ? ' ×' + can : ''}!`, S.worldMax > before ? `New world unlocked: ${WORLDS[S.worldMax].name}! Walk through its portal (see the minimap)` : `Everything you gain is now ×${fmt(mult())}`, '#d9a6ff');
   ring(0, 8, 30, 0xb15cff);
 }
 function ascend() {
@@ -1505,6 +1593,7 @@ function drawMini() {
     mg.globalAlpha = ok ? 1 : 0.45; mg.fillStyle = Z.color; mg.fillRect(X(Z.x - Z.w / 2), Y(Z.z - Z.d / 2), Z.w * k, Z.d * k);
     mg.globalAlpha = 1; if (!ok) { mg.font = `${W * 0.06}px sans-serif`; mg.textAlign = 'center'; mg.fillText('🔒', X(Z.x), Y(Z.z) + W * 0.02); }
   }
+  for (const p of PORTALS) { if (p.world === S.world) continue; mg.fillStyle = WORLDS[p.world].col; mg.strokeStyle = '#fff'; mg.lineWidth = 2; mg.beginPath(); mg.arc(X(p.x), Y(p.z), 6, 0, 7); mg.fill(); mg.stroke(); }
   for (const b of bots) { if (b.ko > 0) continue; mg.fillStyle = b.boss ? '#ff2a2a' : b.state === 'chase' ? '#ff5a5a' : '#ffffff'; mg.beginPath(); mg.arc(X(b.x), Y(b.z), b.boss ? 7 : 3.5, 0, 7); mg.fill(); }
   for (const r of sameWorld()) { mg.fillStyle = '#3fd0ff'; mg.strokeStyle = '#000'; mg.lineWidth = 1.5; mg.beginPath(); mg.arc(X(r.x), Y(r.z), 5, 0, 7); mg.fill(); mg.stroke(); }
   mg.save(); mg.translate(X(P.x), Y(P.z)); mg.rotate(Math.PI - P.yaw);
@@ -1947,11 +2036,30 @@ const targets = () => NET.remotes.size ? [...bots, ...sameWorld()] : bots;
 
 // ---------- Loop ----------
 const clock = new THREE.Clock();
+// Hard cap per land: gains stop at the land's max; moving on to a bigger land lets you grow past it
+let capPrev = { fat: S.fat, str: S.str, spd: S.spd }, capToastT = 0;
+const STAT_NAME = { fat: 'Fat', str: 'Strength', spd: 'Speed' };
+function enforceCaps(dt) {
+  capToastT -= dt;
+  const cap = W().cap;
+  for (const k of ['fat', 'str', 'spd']) {
+    if (S[k] > cap[k] && S[k] > capPrev[k]) {
+      S[k] = Math.max(capPrev[k], cap[k]);
+      if (capToastT <= 0) {
+        const next = WORLDS[S.world + 1];
+        toast(`${STAT_NAME[k]} is maxed in ${W().name}! ${next ? (S.worldMax > S.world ? `Walk through the ${next.name} portal to grow more` : `Rebirth ${next.need} times to unlock ${next.name}`) : 'You are as big as it gets'}`, '#ffd84a');
+        capToastT = 8;
+      }
+    }
+    capPrev[k] = S[k];
+  }
+  for (const [k, id] of [['fat', 's-fat'], ['str', 's-str'], ['spd', 's-spd']]) $(id)?.classList.toggle('maxed', S[k] >= cap[k]);
+}
 function frame() {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, clock.getDelta());
   if (started) {
-    updatePlayer(dt);
+    updatePlayer(dt); enforceCaps(dt); updatePortals(dt);
     for (const b of bots) updateBot(b, dt);
     for (const r of sameWorld()) if (!r.ko && P.ko <= 0) separate(P, r, S.fat * 1.5 + S.str + 10, 1e30);
     for (const b of bots) if (b.ko <= 0 && P.ko <= 0) separate(P, b, S.fat * 1.5 + S.str + 10, b.fat * 1.5 + b.str + 10);
@@ -1965,6 +2073,7 @@ function frame() {
   }
   for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.t += dt * 2.2; r.m.scale.setScalar(1 + r.t * r.r); r.m.material.opacity = 0.85 * (1 - r.t); if (r.t >= 1) { scene.remove(r.m); r.m.material.dispose(); rings.splice(i, 1); } }
   updateParts(dt);
+  if (!started) for (const p of PORTALS) p.g.visible = p.world !== S.world;
   for (const c of clouds) { c.position.x += dt * 3; if (c.position.x > 950) c.position.x = -950; }
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('show'); }
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('banner').classList.remove('show'); }
@@ -1990,7 +2099,7 @@ if (S.world > 0 && S.world <= S.worldMax) setWorld(S.world); else S.world = 0;
 P.av.root.position.set(P.x, 0, P.z);
 refreshHotbar(); refreshLook();
 frame();
-window.__game = { NET, startGame, cam: (y, p) => { camYaw = y; camPitch = p; }, reshape: () => reshapeP(true), S, P, bots, ZONES, PADS, useTool, rebirth, ascend, selectTool, slam, punch, pound, charge, upper, interact, get contest() { return contest; } };
+window.__game = { PORTALS, setWorld, crowdUsed, botCost, get world() { return W(); }, NET, startGame, cam: (y, p) => { camYaw = y; camPitch = p; }, reshape: () => reshapeP(true), S, P, bots, ZONES, PADS, useTool, rebirth, ascend, selectTool, slam, punch, pound, charge, upper, interact, get contest() { return contest; } };
 </script>
 </body>
 </html>
