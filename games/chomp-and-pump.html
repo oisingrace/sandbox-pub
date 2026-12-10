@@ -11,13 +11,15 @@
     :root {
       --ink: #ffffff;
       --dim: #d6e2f0;
-      --panel: rgba(20, 26, 40, 0.86);
+      --panel: rgba(20, 26, 40, 0.9);
       --line: rgba(255, 255, 255, 0.14);
       --fat: #ffb02e;
       --str: #ff4f5e;
+      --spd: #3fd0ff;
       --coin: #ffd84a;
       --good: #4fdc6a;
       --blue: #3d8bff;
+      --purple: #b15cff;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body { margin: 0; height: 100%; overflow: hidden; background: #9fd8ff; font-family: 'Fredoka', system-ui, sans-serif; color: var(--ink); user-select: none; -webkit-user-select: none; touch-action: none; }
@@ -25,49 +27,72 @@
     #game canvas { display: block; }
     .hidden { display: none !important; }
     .outline { text-shadow: 0 2px 0 rgba(0,0,0,.45), 0 0 6px rgba(0,0,0,.35); }
+    #flash { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(circle, transparent 55%, rgba(255,0,0,.45)); opacity: 0; transition: opacity .25s; }
 
     /* Stats, top left */
-    #stats { position: fixed; top: 12px; left: 12px; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
-    .stat { display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,.35); border-radius: 12px; padding: 4px 12px 4px 6px; font-weight: 700; font-size: 20px; min-width: 170px; }
-    .stat .ico { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-size: 18px; }
-    .stat small { font-size: 12px; font-weight: 600; color: var(--dim); margin-left: auto; padding-left: 8px; }
+    #stats { position: fixed; top: 12px; left: 12px; display: flex; flex-direction: column; gap: 5px; pointer-events: none; }
+    .stat { display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,.35); border-radius: 12px; padding: 3px 12px 3px 5px; font-weight: 700; font-size: 19px; min-width: 176px; }
+    .stat .ico { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; font-size: 16px; }
+    .stat b { display: inline-block; transition: transform .12s; }
+    .stat b.bump { transform: scale(1.18); }
+    .stat small { font-size: 11px; font-weight: 600; color: var(--dim); margin-left: auto; padding-left: 8px; }
     #s-fat .ico { background: var(--fat); }
     #s-str .ico { background: var(--str); }
+    #s-spd .ico { background: var(--spd); }
     #s-coin .ico { background: var(--coin); }
-    #hpwrap { width: 170px; height: 14px; background: rgba(0,0,0,.45); border-radius: 8px; overflow: hidden; border: 2px solid rgba(255,255,255,.5); }
+    #hpwrap { width: 176px; height: 13px; background: rgba(0,0,0,.45); border-radius: 8px; overflow: hidden; border: 2px solid rgba(255,255,255,.5); }
     #hpbar { height: 100%; width: 100%; background: linear-gradient(#6ff07f, #2fbf4a); transition: width .15s; }
-    #zone { font-size: 14px; font-weight: 600; background: rgba(0,0,0,.35); border-radius: 10px; padding: 4px 10px; align-self: flex-start; }
+    #zone { font-size: 14px; font-weight: 600; background: rgba(0,0,0,.35); border-radius: 10px; padding: 4px 10px; align-self: flex-start; max-width: 260px; }
+    #boosts { display: flex; flex-wrap: wrap; gap: 4px; max-width: 260px; }
+    #boosts span { font-size: 12px; font-weight: 700; background: rgba(177,92,255,.7); border-radius: 8px; padding: 2px 7px; }
 
-    /* Leaderboard, top right */
-    #board { position: fixed; top: 12px; right: 12px; width: 210px; background: rgba(0,0,0,.38); border-radius: 12px; padding: 8px 10px; font-size: 14px; pointer-events: none; }
-    #board h3 { margin: 0 0 4px; font-size: 13px; letter-spacing: .08em; color: var(--dim); font-weight: 600; }
+    /* Leaderboard + minimap, top right */
+    #right { position: fixed; top: 12px; right: 12px; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; pointer-events: none; }
+    #board { width: 210px; background: rgba(0,0,0,.38); border-radius: 12px; padding: 8px 10px; font-size: 13px; }
+    #board h3 { margin: 0 0 4px; font-size: 12px; letter-spacing: .08em; color: var(--dim); font-weight: 600; }
     #board .row { display: flex; gap: 6px; padding: 1px 0; }
     #board .row .n { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
     #board .row.me { color: var(--coin); font-weight: 700; }
+    #board .row.boss { color: #ff7a7a; }
+    #mini { width: 170px; height: 170px; border-radius: 14px; background: rgba(0,0,0,.35); border: 2px solid rgba(255,255,255,.35); }
 
     /* Side buttons */
-    #side { position: fixed; left: 12px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 10px; }
-    .bigbtn { border: 0; border-radius: 16px; width: 74px; height: 64px; font: 700 14px 'Fredoka', sans-serif; color: #fff; cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,.3); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
-    .bigbtn span { font-size: 24px; line-height: 1; }
+    #side { position: fixed; left: 12px; top: 54%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 9px; }
+    .bigbtn { border: 0; border-radius: 16px; width: 74px; height: 60px; font: 700 13px 'Fredoka', sans-serif; color: #fff; cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,.3); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+    .bigbtn span { font-size: 22px; line-height: 1; }
     .bigbtn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.3); }
-    #b-shop { background: #22b8ff; }
-    #b-rebirth { background: #b15cff; }
-    #b-rebirth.ready { animation: pulse 1s infinite; }
+    .b-shop { background: #22b8ff; }
+    .b-rebirth { background: var(--purple); }
+    .b-mute { background: #56607a; height: 40px; }
+    .b-rebirth.ready { animation: pulse 1s infinite; }
     @keyframes pulse { 50% { filter: brightness(1.35); transform: scale(1.06); } }
 
-    /* Hotbar */
-    #hotbar { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; align-items: flex-end; }
-    .slot { width: 92px; height: 78px; border-radius: 14px; background: rgba(0,0,0,.45); border: 3px solid rgba(255,255,255,.25); display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; position: relative; font-size: 12px; font-weight: 600; text-align: center; line-height: 1.1; padding: 2px; }
-    .slot .e { font-size: 28px; }
+    /* Hotbar + abilities */
+    #bottom { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    #abil { display: flex; gap: 8px; }
+    .ab { width: 54px; height: 54px; border-radius: 14px; background: rgba(0,0,0,.45); border: 3px solid rgba(255,255,255,.25); position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 22px; cursor: pointer; }
+    .ab small { font-size: 10px; font-weight: 700; color: var(--dim); }
+    .ab .k { position: absolute; top: 2px; left: 5px; font-size: 11px; color: var(--dim); }
+    .ab .cdv { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.6); height: 0; }
+    .ab.locked { opacity: .45; }
+    #hotbar { display: flex; gap: 8px; align-items: flex-end; }
+    .slot { width: 92px; height: 74px; border-radius: 14px; background: rgba(0,0,0,.45); border: 3px solid rgba(255,255,255,.25); display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; position: relative; font-size: 12px; font-weight: 600; text-align: center; line-height: 1.1; padding: 2px; }
+    .slot .e { font-size: 26px; }
     .slot .k { position: absolute; top: 3px; left: 7px; font-size: 12px; color: var(--dim); }
     .slot.on { border-color: #fff; background: rgba(61,139,255,.55); }
     .slot .cd { position: absolute; left: 0; bottom: 0; height: 4px; background: #fff; border-radius: 0 0 0 10px; width: 0; }
     #auto { width: 64px; height: 44px; border-radius: 12px; border: 3px solid rgba(255,255,255,.25); background: rgba(0,0,0,.45); color: #fff; font: 700 13px 'Fredoka', sans-serif; cursor: pointer; }
     #auto.on { background: var(--good); border-color: #fff; }
 
-    /* Toasts and popups */
-    #toast { position: fixed; top: 18%; left: 50%; transform: translateX(-50%); font-size: 26px; font-weight: 700; text-align: center; pointer-events: none; transition: opacity .3s; opacity: 0; white-space: nowrap; }
+    /* Prompts, toasts, banners, popups */
+    #prompt { position: fixed; left: 50%; bottom: 190px; transform: translateX(-50%); background: rgba(0,0,0,.55); border-radius: 12px; padding: 8px 16px; font-weight: 700; font-size: 17px; pointer-events: auto; cursor: pointer; }
+    #prompt b { background: #fff; color: #222; border-radius: 6px; padding: 0 7px; margin-right: 6px; }
+    #toast { position: fixed; top: 16%; left: 50%; transform: translateX(-50%); font-size: 24px; font-weight: 700; text-align: center; pointer-events: none; transition: opacity .3s; opacity: 0; white-space: nowrap; }
     #toast.show { opacity: 1; }
+    #banner { position: fixed; top: 30%; left: 50%; transform: translate(-50%, -50%) scale(.8); text-align: center; pointer-events: none; opacity: 0; transition: opacity .4s, transform .4s; }
+    #banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    #banner .t { font-size: clamp(34px, 6vw, 60px); font-weight: 700; }
+    #banner .s { font-size: 18px; font-weight: 600; }
     #pops, #tags { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
     .pop { position: absolute; font-weight: 700; font-size: 22px; transform: translate(-50%, -50%); animation: rise 1s ease-out forwards; white-space: nowrap; }
     @keyframes rise { to { transform: translate(-50%, -160%); opacity: 0; } }
@@ -75,18 +100,31 @@
     .tag .hb { width: 60px; height: 6px; margin: 2px auto 0; background: rgba(0,0,0,.5); border-radius: 4px; overflow: hidden; }
     .tag .hb i { display: block; height: 100%; background: #5fe36f; }
     .tag.angry .nm { color: #ff5a5a; }
+    .tag.boss .nm { color: #ff5a5a; font-size: 18px; }
+    .tag.boss .hb { width: 160px; height: 10px; }
     .tag .sz { font-size: 11px; color: var(--dim); }
 
+    /* Contest box */
+    #contest { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); width: min(360px, 60vw); background: var(--panel); border: 2px solid var(--line); border-radius: 16px; padding: 10px 14px; text-align: center; }
+    #contest h4 { margin: 0 0 6px; font-size: 18px; }
+    #contest .row { display: flex; justify-content: space-between; font-size: 14px; font-weight: 600; padding: 1px 0; }
+    #contest .row.me { color: var(--coin); }
+    #tug { height: 22px; border-radius: 11px; background: #ff4f5e; position: relative; overflow: hidden; margin: 6px 0; }
+    #tug i { position: absolute; inset: 0 auto 0 0; background: var(--good); width: 50%; }
+    #tug::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; background: #fff; }
+    #contest p { margin: 4px 0 0; font-size: 13px; color: var(--dim); }
+
     /* Panels */
-    .panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, 94vw); max-height: 86vh; background: var(--panel); border: 2px solid var(--line); border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 10px; backdrop-filter: blur(6px); }
+    .panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(600px, 94vw); max-height: 88vh; background: var(--panel); border: 2px solid var(--line); border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 10px; backdrop-filter: blur(6px); }
     .panel h2 { margin: 0; font-size: 26px; text-align: center; }
     .x { position: absolute; top: 10px; right: 12px; width: 36px; height: 36px; border-radius: 10px; border: 0; background: #ff4f5e; color: #fff; font: 700 18px 'Fredoka', sans-serif; cursor: pointer; }
-    .tabs { display: flex; gap: 6px; }
-    .tabs button { flex: 1; border: 0; border-radius: 10px; padding: 8px; font: 700 15px 'Fredoka', sans-serif; background: rgba(255,255,255,.1); color: #fff; cursor: pointer; }
+    .tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+    .tabs button { flex: 1; border: 0; border-radius: 10px; padding: 8px 4px; font: 700 14px 'Fredoka', sans-serif; background: rgba(255,255,255,.1); color: #fff; cursor: pointer; white-space: nowrap; }
     .tabs button.on { background: var(--blue); }
     #shoplist { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
+    .coinline { text-align: center; font-weight: 700; color: var(--coin); }
     .item { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.07); border-radius: 12px; padding: 8px 10px; }
-    .item .e { font-size: 30px; width: 40px; text-align: center; }
+    .item .e { font-size: 28px; width: 40px; text-align: center; }
     .item .t { flex: 1; }
     .item .t b { display: block; font-size: 16px; }
     .item .t span { font-size: 13px; color: var(--dim); }
@@ -94,21 +132,26 @@
     .item button.eq { background: var(--blue); }
     .item button[disabled] { background: rgba(255,255,255,.15); color: rgba(255,255,255,.5); cursor: default; }
     .item.locked { opacity: .55; }
-    #rebirth p { margin: 0; text-align: center; color: var(--dim); }
-    #rebirth .mult { text-align: center; font-size: 34px; font-weight: 700; }
+    .swatch { width: 34px; height: 34px; border-radius: 9px; border: 2px solid #fff; margin: 0 3px; }
+    #rebirth p { margin: 0; text-align: center; color: var(--dim); font-size: 14px; }
+    #rebirth .mult { text-align: center; font-size: 32px; font-weight: 700; }
     #rebirth .mult em { color: var(--good); font-style: normal; }
-    .wide { border: 0; border-radius: 14px; padding: 12px; font: 700 18px 'Fredoka', sans-serif; color: #fff; background: #b15cff; cursor: pointer; }
+    .rbrow { display: flex; gap: 6px; }
+    .wide { flex: 1; border: 0; border-radius: 14px; padding: 11px 6px; font: 700 16px 'Fredoka', sans-serif; color: #fff; background: var(--purple); cursor: pointer; }
+    .wide small { display: block; font-size: 11px; font-weight: 600; opacity: .85; }
+    .wide.asc { background: linear-gradient(90deg, #ff9a3d, #ff4fa3); }
     .wide[disabled] { background: rgba(255,255,255,.15); color: rgba(255,255,255,.5); cursor: default; }
     .reqbar { height: 18px; background: rgba(0,0,0,.4); border-radius: 9px; overflow: hidden; position: relative; }
     .reqbar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #b15cff, #ff7ae0); }
     .reqbar span { position: relative; display: block; text-align: center; font-size: 12px; font-weight: 700; line-height: 18px; }
+    hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100%; }
 
     /* Start screen */
-    #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: radial-gradient(circle at 50% 40%, rgba(255,214,90,.35), rgba(20,26,40,.55)); text-align: center; padding: 20px; }
+    #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: radial-gradient(circle at 50% 40%, rgba(255,214,90,.35), rgba(20,26,40,.6)); text-align: center; padding: 20px; }
     #start h1 { margin: 0; font-size: clamp(44px, 10vw, 92px); line-height: .95; letter-spacing: .02em; }
     #start h1 .a { color: var(--fat); } #start h1 .b { color: var(--str); }
     #start .sub { font-size: 20px; font-weight: 600; }
-    #start .ctl { font-size: 14px; color: #fff; background: rgba(0,0,0,.35); border-radius: 12px; padding: 10px 14px; line-height: 1.6; max-width: 520px; }
+    #start .ctl { font-size: 14px; color: #fff; background: rgba(0,0,0,.4); border-radius: 12px; padding: 10px 14px; line-height: 1.6; max-width: 600px; }
     #play { border: 0; border-radius: 18px; padding: 16px 56px; font: 700 28px 'Fredoka', sans-serif; color: #fff; background: var(--good); box-shadow: 0 6px 0 #2a9a40; cursor: pointer; }
     #play:active { transform: translateY(4px); box-shadow: 0 2px 0 #2a9a40; }
 
@@ -117,26 +160,45 @@
     #joy { position: absolute; left: 24px; bottom: 110px; width: 130px; height: 130px; border-radius: 50%; background: rgba(255,255,255,.14); border: 3px solid rgba(255,255,255,.35); pointer-events: auto; }
     #knob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px; border-radius: 50%; background: rgba(255,255,255,.6); }
     .tb { position: absolute; border-radius: 50%; border: 3px solid rgba(255,255,255,.5); color: #fff; font: 700 15px 'Fredoka', sans-serif; pointer-events: auto; display: grid; place-items: center; }
-    #t-use { right: 26px; bottom: 120px; width: 96px; height: 96px; background: rgba(79,220,106,.7); font-size: 18px; }
-    #t-jump { right: 136px; bottom: 100px; width: 66px; height: 66px; background: rgba(61,139,255,.65); }
-    #t-punch { right: 44px; bottom: 228px; width: 62px; height: 62px; background: rgba(255,79,94,.7); }
+    #t-use { right: 26px; bottom: 120px; width: 92px; height: 92px; background: rgba(79,220,106,.7); font-size: 18px; }
+    #t-jump { right: 132px; bottom: 96px; width: 64px; height: 64px; background: rgba(61,139,255,.65); }
 
-    body.touch #side { top: auto; bottom: 110px; transform: none; left: auto; right: 12px; flex-direction: row; display: none; }
-    body.touch .slot { width: 72px; height: 62px; font-size: 10px; }
-    body.touch .slot .e { font-size: 22px; }
+    body.touch #side { display: none; }
+    body.touch #abil { position: fixed; right: 14px; bottom: 228px; display: grid; grid-template-columns: repeat(2, 52px); gap: 6px; }
+    body.touch .ab { width: 52px; height: 52px; }
+    body.touch .ab .k { display: none; }
+    body.touch .slot { width: 70px; height: 58px; font-size: 10px; }
+    body.touch .slot .e { font-size: 20px; }
     body.touch .slot .k { display: none; }
-    body.touch #board { width: 160px; font-size: 12px; }
-    body.touch .stat { font-size: 16px; min-width: 130px; }
-    body.touch #hpwrap { width: 130px; }
-    #mside { position: fixed; top: 50%; right: 10px; transform: translateY(-50%); display: none; flex-direction: column; gap: 8px; }
-    body.touch #mside { display: flex; top: 42%; }
-    body.touch #mside .bigbtn { width: 60px; height: 52px; font-size: 11px; }
+    body.touch #board { width: 150px; font-size: 11px; }
+    body.touch #mini { width: 110px; height: 110px; }
+    body.touch .stat { font-size: 15px; min-width: 128px; }
+    body.touch #hpwrap { width: 128px; }
+    body.touch #prompt { bottom: 250px; }
+    #mside { position: fixed; top: 50%; left: 10px; transform: translateY(-50%); display: none; flex-direction: column; gap: 8px; }
+    body.touch #mside { display: flex; }
+    body.touch #mside .bigbtn { width: 58px; height: 50px; font-size: 11px; }
     body.touch #mside .bigbtn span { font-size: 18px; }
-    @media (max-height: 500px) { #board { display: none; } }
+    @media (max-height: 560px) { #board { display: none; } #stats .stat { font-size: 14px; } }
   </style>
 
   <script type="application/json" id="patch-notes">
   [
+    { "version": "0.2", "date": "2026-12-10", "title": "Bigger everything",
+      "notes": [
+        "New stat: Speed. You gain it just by running around, and it makes you faster and jump higher. Shoes are a new shop tab (Flip Flops up to Light Speed).",
+        "The map is about four times bigger, with ten areas instead of six. The new ones are Speedway, Candy Canyon, Volcano Forge and Titan's Throne at the far end.",
+        "Areas are bigger and have things to do. Snack Street, Feast Hall and Candy Canyon have eating contests, Iron Yard, Titan Gym and Volcano Forge have arm wrestling (mash click), and Speedway has a race track with gates and a lap timer. Each one pays out coins and stats.",
+        "Endgame boss: The Colossus lives in Titan's Throne. It punches, and it stomps out shockwaves that you have to jump over. Beat it for a huge coin prize.",
+        "Rebirth now resets your foods, weights and shoes too (gear and style stay). Each rebirth still costs 3× the last, and you can rebirth several times at once: +1, +3, +10 or Max.",
+        "Ascension: after 15 rebirths you can ascend. It resets your rebirths and run, and multiplies everything you gain ×3 forever, for each ascension.",
+        "New combat moves: G Ground Pound (leap and slam, fat-powered), C Charge (dash through people, speed-powered) and V Uppercut (launch someone, strength-powered), plus F punch and the jump-landing body slam.",
+        "30 AI players now live spread across all the areas, each with its own home. The ones in the late areas are enormous.",
+        "You can grow much bigger now, up to about 40 times your starting size.",
+        "Shop: 12 tiers of food, weights and shoes, new gear (Quick Feet, Thick Skin, Piggy Bank, Long Arms), timed boosts (2× Gains, 2× Coins, Iron Body) and a Style tab with shirt colours and auras.",
+        "Polish: crumbs, sweat and dust particles, a minimap, area banners when you walk into a new area, size-up announcements, a red flash when you're hit, number bumps, houses around the map and a mute button.",
+        "Q / E no longer turn the camera. E is now the interact key for contests and races. The arrow keys and right-drag still look around."
+      ] },
     { "version": "0.1.2", "date": "2026-12-10", "title": "Arrow keys look around",
       "notes": [
         "The arrow keys now move the camera: left and right turn it, up and down tilt it. Walk with WASD. Q / E and right-drag still turn the camera too."
@@ -171,63 +233,92 @@
   <div id="game"></div>
   <div id="tags"></div>
   <div id="pops"></div>
+  <div id="flash"></div>
 
   <div id="hud" class="hidden">
     <div id="stats">
       <div class="stat outline" id="s-fat"><div class="ico">🍔</div><b id="v-fat">0</b><small>FAT</small></div>
       <div class="stat outline" id="s-str"><div class="ico">💪</div><b id="v-str">0</b><small>STRENGTH</small></div>
+      <div class="stat outline" id="s-spd"><div class="ico">⚡</div><b id="v-spd">0</b><small>SPEED</small></div>
       <div class="stat outline" id="s-coin"><div class="ico">🪙</div><b id="v-coin">0</b><small id="v-mult">×1</small></div>
       <div id="hpwrap"><div id="hpbar"></div></div>
       <div id="zone" class="outline">Spawn Park</div>
+      <div id="boosts"></div>
     </div>
-    <div id="board" class="outline"><h3>BIGGEST PLAYERS</h3><div id="rows"></div></div>
+    <div id="right">
+      <div id="board" class="outline"><h3>BIGGEST PLAYERS</h3><div id="rows"></div></div>
+      <canvas id="mini" width="340" height="340"></canvas>
+    </div>
     <div id="side">
-      <button class="bigbtn" id="b-shop"><span>🛒</span>Shop</button>
-      <button class="bigbtn" id="b-rebirth"><span>🔁</span>Rebirth</button>
+      <button class="bigbtn b-shop" data-open="shop"><span>🛒</span>Shop</button>
+      <button class="bigbtn b-rebirth" data-open="rebirth"><span>🔁</span>Rebirth</button>
+      <button class="bigbtn b-mute"><span>🔊</span></button>
     </div>
     <div id="mside">
-      <button class="bigbtn" id="m-shop" style="background:#22b8ff"><span>🛒</span>Shop</button>
-      <button class="bigbtn" id="m-rebirth" style="background:#b15cff"><span>🔁</span>Rebirth</button>
+      <button class="bigbtn b-shop" data-open="shop"><span>🛒</span>Shop</button>
+      <button class="bigbtn b-rebirth" data-open="rebirth"><span>🔁</span>Rebirth</button>
+      <button class="bigbtn b-mute"><span>🔊</span></button>
     </div>
-    <div id="hotbar">
-      <div class="slot" data-t="0"><span class="k">1</span><span class="e" id="h-food-e">🥕</span><span id="h-food">Carrot</span><div class="cd" id="cd0"></div></div>
-      <div class="slot" data-t="1"><span class="k">2</span><span class="e" id="h-w-e">🏋️</span><span id="h-w">Dumbbell</span><div class="cd" id="cd1"></div></div>
-      <div class="slot" data-t="2"><span class="k">3</span><span class="e">👊</span><span>Fists</span><div class="cd" id="cd2"></div></div>
-      <button id="auto" class="hidden">AUTO</button>
+    <div id="bottom">
+      <div id="abil">
+        <div class="ab" data-a="punch"><span class="k">F</span>👊<small>Punch</small><div class="cdv"></div></div>
+        <div class="ab" data-a="pound"><span class="k">G</span>💥<small>Pound</small><div class="cdv"></div></div>
+        <div class="ab" data-a="charge"><span class="k">C</span>🏈<small>Charge</small><div class="cdv"></div></div>
+        <div class="ab" data-a="upper"><span class="k">V</span>🚀<small>Upper</small><div class="cdv"></div></div>
+      </div>
+      <div id="hotbar">
+        <div class="slot" data-t="0"><span class="k">1</span><span class="e" id="h-food-e">🥕</span><span id="h-food">Carrot</span><div class="cd" id="cd0"></div></div>
+        <div class="slot" data-t="1"><span class="k">2</span><span class="e" id="h-w-e">🏋️</span><span id="h-w">Dumbbell</span><div class="cd" id="cd1"></div></div>
+        <button id="auto" class="hidden">AUTO</button>
+      </div>
     </div>
+    <div id="prompt" class="hidden outline"></div>
+    <div id="contest" class="hidden"></div>
     <div id="toast" class="outline"></div>
+    <div id="banner" class="outline"><div class="t"></div><div class="s"></div></div>
   </div>
 
   <div id="touch" class="hidden">
     <div id="joy"><div id="knob"></div></div>
     <div class="tb" id="t-use">USE</div>
     <div class="tb" id="t-jump">JUMP</div>
-    <div class="tb" id="t-punch">👊</div>
   </div>
 
   <div class="panel hidden" id="shop">
     <button class="x" data-close>✕</button>
     <h2>🛒 Shop</h2>
-    <div class="tabs"><button data-tab="food" class="on">🍔 Food</button><button data-tab="weights">🏋️ Weights</button><button data-tab="gear">⚙️ Gear</button></div>
+    <div class="coinline" id="shopcoins"></div>
+    <div class="tabs">
+      <button data-tab="food" class="on">🍔 Food</button><button data-tab="weights">🏋️ Weights</button><button data-tab="shoes">👟 Shoes</button>
+      <button data-tab="gear">⚙️ Gear</button><button data-tab="boosts">🧪 Boosts</button><button data-tab="style">🎨 Style</button>
+    </div>
     <div id="shoplist"></div>
   </div>
 
   <div class="panel hidden" id="rebirth">
     <button class="x" data-close>✕</button>
     <h2>🔁 Rebirth</h2>
-    <p>Reset your Fat, Strength and coins to start again with a bigger multiplier. You keep your foods, weights and gear.</p>
+    <p>Reset your Fat, Strength, Speed, coins, foods, weights and shoes for a bigger multiplier. Gear and style stay.</p>
     <div class="mult" id="rb-mult"></div>
     <div class="reqbar"><i id="rb-bar"></i><span id="rb-text"></span></div>
-    <button class="wide" id="rb-go">Rebirth</button>
+    <div class="rbrow">
+      <button class="wide" data-rb="1"></button>
+      <button class="wide" data-rb="3"></button>
+      <button class="wide" data-rb="10"></button>
+      <button class="wide" data-rb="max"></button>
+    </div>
+    <hr />
+    <p id="asc-text"></p>
+    <div class="rbrow"><button class="wide asc" id="asc-go">✨ Ascend</button></div>
   </div>
 
   <div id="start">
     <h1 class="outline"><span class="a">CHOMP</span> &amp; <span class="b">PUMP</span></h1>
-    <div class="sub outline">Eat to get huge. Lift to get strong. Don't upset the big ones.</div>
+    <div class="sub outline">Eat to get huge. Lift to get strong. Run to get fast. Don't upset the big ones.</div>
     <div class="ctl" id="ctl">
-      <b>WASD</b> move · <b>Space</b> jump · <b>Click</b> (hold) eat or lift · <b>1 2 3</b> food, weight, fists<br />
-      <b>F</b> punch · <b>Arrow keys</b> or <b>right-drag</b> look around · <b>Wheel</b> zoom · <b>B</b> shop · <b>R</b> rebirth<br />
-      Jump and land near someone to body-slam them. The fatter you are, the harder it hits.
+      <b>WASD</b> move · <b>Space</b> jump · <b>Click</b> (hold) eat or lift · <b>1 2</b> food or weight · <b>E</b> contests and races<br />
+      <b>F</b> punch · <b>G</b> ground pound · <b>C</b> charge · <b>V</b> uppercut · land a jump on someone to body-slam<br />
+      <b>Arrow keys</b> or <b>right-drag</b> look around · <b>Wheel</b> zoom · <b>B</b> shop · <b>R</b> rebirth · <b>M</b> mute
     </div>
     <button id="play">PLAY</button>
   </div>
@@ -236,60 +327,74 @@
 import * as THREE from 'three';
 
 // ---------- Data ----------
-const FOODS = [
-  { name: 'Carrot', e: '🥕', gain: 1, cost: 0 },
-  { name: 'Donut', e: '🍩', gain: 3, cost: 150 },
-  { name: 'Burger', e: '🍔', gain: 8, cost: 900 },
-  { name: 'Pizza', e: '🍕', gain: 22, cost: 5000 },
-  { name: 'Roast Chicken', e: '🍗', gain: 60, cost: 30000 },
-  { name: 'Cake Tower', e: '🎂', gain: 160, cost: 180000 },
-  { name: 'Golden Feast', e: '👑', gain: 450, cost: 1.1e6 },
-  { name: 'Cosmic Buffet', e: '🌌', gain: 1300, cost: 7e6 },
-];
-const WEIGHTS = [
-  { name: 'Dumbbell', e: '🏋️', gain: 1, cost: 0 },
-  { name: 'Kettlebell', e: '🔔', gain: 3, cost: 150 },
-  { name: 'Barbell', e: '🏋️‍♂️', gain: 8, cost: 900 },
-  { name: 'Tractor Tyre', e: '🛞', gain: 22, cost: 5000 },
-  { name: 'Anvil', e: '⚒️', gain: 60, cost: 30000 },
-  { name: 'Old Car', e: '🚗', gain: 160, cost: 180000 },
-  { name: 'Boulder', e: '🪨', gain: 450, cost: 1.1e6 },
-  { name: 'Mini Moon', e: '🌕', gain: 1300, cost: 7e6 },
-];
+const GAINS = [1, 3, 8, 22, 60, 160, 450, 1300, 4000, 12000, 40000, 130000];
+const COSTS = [0, 150, 900, 5000, 30000, 180000, 1.1e6, 7e6, 45e6, 3e8, 2e9, 1.5e10];
+const line = list => list.map(([name, e], i) => ({ name, e, gain: GAINS[i], cost: COSTS[i] }));
+const FOODS = line([['Carrot', '🥕'], ['Donut', '🍩'], ['Burger', '🍔'], ['Pizza', '🍕'], ['Roast Chicken', '🍗'], ['Cake Tower', '🎂'], ['Golden Feast', '👑'], ['Cosmic Buffet', '🌌'], ['Dragon Steak', '🥩'], ['Mega Sundae', '🍨'], ['Planet Pie', '🥧'], ['Galaxy Gobstopper', '🍬']]);
+const WEIGHTS = line([['Dumbbell', '🏋️'], ['Kettlebell', '🔔'], ['Barbell', '🏋️‍♂️'], ['Tractor Tyre', '🛞'], ['Anvil', '⚒️'], ['Old Car', '🚗'], ['Boulder', '🪨'], ['Mini Moon', '🌕'], ['Shipping Container', '📦'], ['Stone Statue', '🗿'], ['Mountain', '⛰️'], ['Black Hole', '⚫']]);
+const SHOES = line([['Flip Flops', '🩴'], ['Sneakers', '👟'], ['Running Shoes', '🏃'], ['Spring Boots', '🦘'], ['Rocket Skates', '🛼'], ['Cloud Walkers', '☁️'], ['Lightning Boots', '⚡'], ['Warp Sneakers', '🌀'], ['Comet Kicks', '☄️'], ['Hyper Treads', '💨'], ['Time Skippers', '⌛'], ['Light Speed', '✨']]);
+const SHOE_COLORS = ['#3d8bff', '#ffffff', '#ff7a1a', '#4fdc6a', '#ff4fa3', '#e8f4ff', '#ffd84a', '#7d3cff', '#ff5a2a', '#3fd0ff', '#c0c0c0', '#fffbe0'];
 const GEAR = [
-  { id: 'speed', name: 'Speed Shoes', e: '👟', max: 10, base: 150, grow: 2.3, desc: l => `+8% walk speed per level (now +${l * 8}%)` },
   { id: 'mouth', name: 'Big Mouth', e: '👄', max: 12, base: 250, grow: 2.4, desc: l => `Eat faster (${cdFor(l).toFixed(2)}s per bite)` },
   { id: 'grip', name: 'Iron Grip', e: '🧤', max: 12, base: 250, grow: 2.4, desc: l => `Lift faster (${cdFor(l).toFixed(2)}s per rep)` },
+  { id: 'feet', name: 'Quick Feet', e: '🦶', max: 10, base: 300, grow: 2.6, desc: l => `+25% Speed from running per level (now +${l * 25}%)` },
+  { id: 'skin', name: 'Thick Skin', e: '🛡️', max: 8, base: 1000, grow: 3, desc: l => `Take 6% less damage per level (now -${l * 6}%)` },
+  { id: 'piggy', name: 'Piggy Bank', e: '🐷', max: 10, base: 2000, grow: 2.8, desc: l => `+10% coins per level (now +${l * 10}%)` },
+  { id: 'reach', name: 'Long Arms', e: '🦾', max: 5, base: 5000, grow: 4, desc: l => `+12% attack reach and slam size per level (now +${l * 12}%)` },
   { id: 'auto', name: 'Auto Train', e: '🤖', max: 1, base: 2500, grow: 1, desc: () => 'Adds an AUTO button that eats or lifts for you' },
 ];
-const ZONES = [
-  { id: 'park', name: 'Spawn Park', x: 0, z: 0, w: 80, d: 80, color: '#5cbf4a', need: {}, food: 1, lift: 1, safe: true },
-  { id: 'snack', name: 'Snack Street', x: -120, z: 0, w: 80, d: 80, color: '#f2a33a', need: { fat: 300 }, food: 3, lift: 1 },
-  { id: 'iron', name: 'Iron Yard', x: 120, z: 0, w: 80, d: 80, color: '#8d99a6', need: { str: 300 }, food: 1, lift: 3 },
-  { id: 'feast', name: 'Feast Hall', x: -120, z: -125, w: 80, d: 80, color: '#e0567a', need: { fat: 8000 }, food: 8, lift: 1 },
-  { id: 'titan', name: 'Titan Gym', x: 120, z: -125, w: 80, d: 80, color: '#4a6fd6', need: { str: 8000 }, food: 1, lift: 8 },
-  { id: 'summit', name: "Giants' Summit", x: 0, z: -235, w: 120, d: 90, color: '#9b59d0', need: { fat: 100000, str: 100000 }, food: 20, lift: 20 },
+const BOOSTS = [
+  { id: 'gain', name: '2× Gains', e: '🧪', desc: 'Double Fat, Strength and Speed for 5 minutes', k: 150 },
+  { id: 'coin', name: '2× Coins', e: '💰', desc: 'Double coins for 5 minutes', k: 100 },
+  { id: 'iron', name: 'Iron Body', e: '🛡️', desc: 'Take half damage for 5 minutes', k: 80 },
 ];
-const BOT_NAMES = ['ChunkyMunk', 'xXGainzXx', 'Noodle_Arms', 'SnackAttack', 'BigKev77', 'Muffin42', 'IronLiz', 'Gobbler9000', 'ToastyBoi', 'PuddingPal', 'Sir_Lifts', 'Bun_Bun', 'Meatball_Max', 'Crumbs', 'TheFridge'];
+const SHIRTS = [['Classic Blue', '#1e6bd6', 0], ['Tomato', '#e8424c', 500], ['Grass', '#26a65b', 500], ['Sunset', '#f39c12', 2000], ['Grape', '#8e44ad', 2000], ['Bubblegum', '#ff6fb5', 8000], ['Midnight', '#1b1f3a', 8000], ['Gold', '#f1c40f', 1e5], ['Snow', '#f4f7fb', 1e5], ['Lava', '#ff4000', 1e6]];
+const AURAS = [['None', null, 0], ['Fire', '#ff6a00', 1e6], ['Ice', '#7fe7ff', 1e6], ['Toxic', '#7dff3a', 2e7], ['Gold', '#ffd700', 5e8], ['Rainbow', 'rainbow', 1e10]];
+const ZONES = [
+  { id: 'park', name: 'Spawn Park', x: 0, z: 0, w: 130, d: 130, color: '#5cbf4a', need: {}, food: 1, lift: 1, run: 1, safe: true },
+  { id: 'snack', name: 'Snack Street', x: -300, z: 0, w: 190, d: 180, color: '#f2a33a', need: { fat: 300 }, food: 3, lift: 1, run: 1, pad: 'eat', diff: 1 },
+  { id: 'iron', name: 'Iron Yard', x: 300, z: 0, w: 190, d: 180, color: '#8d99a6', need: { str: 300 }, food: 1, lift: 3, run: 1, pad: 'arm', diff: 1 },
+  { id: 'speed', name: 'Speedway', x: 0, z: 310, w: 260, d: 200, color: '#3a8fd6', need: { spd: 300 }, food: 1, lift: 1, run: 4, pad: 'race' },
+  { id: 'feast', name: 'Feast Hall', x: -320, z: -320, w: 180, d: 180, color: '#e0567a', need: { fat: 15000 }, food: 10, lift: 1, run: 1, pad: 'eat', diff: 1.3 },
+  { id: 'titan', name: 'Titan Gym', x: 320, z: -320, w: 180, d: 180, color: '#4a6fd6', need: { str: 15000 }, food: 1, lift: 10, run: 1, pad: 'arm', diff: 1.3 },
+  { id: 'summit', name: "Giants' Summit", x: 0, z: -330, w: 200, d: 160, color: '#9b59d0', need: { fat: 2e5, str: 2e5 }, food: 30, lift: 30, run: 10 },
+  { id: 'candy', name: 'Candy Canyon', x: -420, z: -590, w: 200, d: 170, color: '#ff8fd0', need: { fat: 2e7 }, food: 120, lift: 1, run: 1, pad: 'eat', diff: 1.6 },
+  { id: 'volcano', name: 'Volcano Forge', x: 420, z: -590, w: 200, d: 170, color: '#c0392b', need: { str: 2e7 }, food: 1, lift: 120, run: 1, pad: 'arm', diff: 1.6 },
+  { id: 'throne', name: "Titan's Throne", x: 0, z: -600, w: 220, d: 190, color: '#2d2d3a', need: { fat: 5e8, str: 5e8, spd: 1e8 }, food: 500, lift: 500, run: 200, boss: true },
+];
+const NAME_A = ['Chunky', 'Big', 'Mega', 'Sir', 'Lil', 'Iron', 'Snack', 'Noodle', 'Buff', 'Turbo', 'Gravy', 'Pudding', 'Meatball', 'Toasty', 'Crumb', 'Bulk', 'Zoom', 'Waffle', 'Tank', 'Jelly'];
+const NAME_B = ['Munk', 'Kev', 'Liz', 'Bob', 'Arms', 'Gobbler', 'Pal', 'Lifts', 'Bun', 'Max', 'Boi', 'Queen', 'Fridge', 'Legs', 'Bites', 'Moose', 'Dash', 'Belly', 'Biceps', 'Nugget'];
 const SKINS = ['#f5cd30', '#f0c8a0', '#c68642', '#8d5524', '#ffdbac', '#e0ac69'];
-const SHIRTS = ['#e8424c', '#1e6bd6', '#26a65b', '#f39c12', '#8e44ad', '#16a085', '#ff6fb5', '#34495e', '#f1c40f', '#ffffff'];
+const BOT_SHIRTS = ['#e8424c', '#1e6bd6', '#26a65b', '#f39c12', '#8e44ad', '#16a085', '#ff6fb5', '#34495e', '#f1c40f', '#ffffff'];
 const PANTS = ['#2c3e50', '#1f3a93', '#3d3d3d', '#6b4226', '#145a32', '#4a235a'];
 
 // ---------- Save ----------
 const KEY = 'chomp-pump-save-v1';
-const S = { fat: 0, str: 0, coins: 0, rebirths: 0, food: 0, weight: 0, ownFood: [0], ownWeight: [0], gear: { speed: 0, mouth: 0, grip: 0, auto: 0 }, kos: 0 };
-try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d) { Object.assign(S, d); S.gear = Object.assign({ speed: 0, mouth: 0, grip: 0, auto: 0 }, d.gear || {}); } } catch (e) {}
+const DEF = () => ({ fat: 0, str: 0, spd: 0, coins: 0, rebirths: 0, asc: 0, food: 0, weight: 0, shoe: 0, ownFood: [0], ownWeight: [0], ownShoe: [0],
+  gear: { mouth: 0, grip: 0, feet: 0, skin: 0, piggy: 0, reach: 0, auto: 0 }, boost: { gain: 0, coin: 0, iron: 0 },
+  shirt: 0, ownShirt: [0], aura: 0, ownAura: [0], kos: 0, bossKills: 0, bestLap: 0, muted: false });
+const S = DEF();
+try {
+  const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (d) { const def = DEF(); Object.assign(S, d); S.gear = Object.assign(def.gear, d.gear || {}); S.boost = Object.assign(def.boost, d.boost || {}); for (const k of ['ownFood', 'ownWeight', 'ownShoe', 'ownShirt', 'ownAura']) if (!Array.isArray(S[k])) S[k] = [0]; }
+} catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 setInterval(save, 5000);
 addEventListener('visibilitychange', save);
 
-const fmt = n => { n = Math.floor(n); if (n < 1000) return '' + n; const u = ['K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx']; let i = -1; while (n >= 1000 && i < u.length - 1) { n /= 1000; i++; } return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n)) + u[i]; };
-const mult = () => 1 + S.rebirths;
+const fmt = n => { n = Math.floor(n); if (n < 1000) return '' + n; const u = ['K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc']; let i = -1; while (n >= 1000 && i < u.length - 1) { n /= 1000; i++; } return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n)) + u[i]; };
+const fmtT = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+const mult = () => (1 + S.rebirths) * Math.pow(3, S.asc);
+const gainBoost = () => S.boost.gain > 0 ? 2 : 1;
+const coinBoost = () => (S.boost.coin > 0 ? 2 : 1) * (1 + 0.1 * S.gear.piggy);
 const cdFor = l => Math.max(0.12, 0.6 * Math.pow(0.88, l));
-const rebirthNeed = () => 2000 * Math.pow(3, S.rebirths);
+const rebirthNeed = r => 2000 * Math.pow(3, r);
+const ASC_NEED = 15;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.floor(Math.random() * a.length)];
+const total = e => e.fat + e.str + e.spd;
+const $ = id => document.getElementById(id);
 
 // ---------- Three setup ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -298,18 +403,25 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-document.getElementById('game').appendChild(renderer.domElement);
+$('game').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x9fd8ff);
-scene.fog = new THREE.Fog(0x9fd8ff, 160, 560);
-const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 2000);
-scene.add(new THREE.HemisphereLight(0xdff2ff, 0x5a7a3a, 0.9));
-const sun = new THREE.DirectionalLight(0xffffff, 1.7);
+const SKY = 0xa8dcff;
+scene.background = new THREE.Color(SKY);
+scene.fog = new THREE.Fog(SKY, 260, 900);
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.3, 9000);
+scene.add(new THREE.HemisphereLight(0xe4f4ff, 0x5a7a3a, 0.95));
+const sun = new THREE.DirectionalLight(0xfff6e6, 1.7);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.bias = -0.0005;
 scene.add(sun, sun.target);
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+// Sky dome with a soft gradient
+const skyDome = new THREE.Mesh(new THREE.SphereGeometry(4000, 24, 12), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
+  uniforms: { top: { value: new THREE.Color(0x4aa3ff) }, bot: { value: new THREE.Color(SKY) } },
+  vertexShader: 'varying float h; void main(){ h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: 'uniform vec3 top; uniform vec3 bot; varying float h; void main(){ gl_FragColor = vec4(mix(bot, top, clamp(h*2.2,0.0,1.0)),1.0); }' }));
+skyDome.renderOrder = -1; scene.add(skyDome);
 
 const matCache = {};
 const mat = c => matCache[c] || (matCache[c] = new THREE.MeshLambertMaterial({ color: c }));
@@ -337,31 +449,44 @@ function studTex(base, rep) {
 }
 
 // ---------- World ----------
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), new THREE.MeshLambertMaterial({ map: studTex('#6fc25a', [175, 175]) }));
+const WORLD = 700;
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(2 * WORLD + 200, 2 * WORLD + 200), new THREE.MeshLambertMaterial({ map: studTex('#6fc25a', [400, 400]) }));
 ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
-
-function plate(x, z, w, d, color, y = 0.04) {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshLambertMaterial({ map: studTex(color, [w / 4, d / 4]) }));
-  m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; scene.add(m);
+function plate(x, z, w, d, color, y = 0.04, rot = 0) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshLambertMaterial({ map: studTex(color, [Math.max(1, w / 4), Math.max(1, d / 4)]) }));
+  m.rotation.x = -Math.PI / 2; m.rotation.z = rot; m.position.set(x, y, z); m.receiveShadow = true; scene.add(m); return m;
 }
-// Paths from the park to each area
-plate(-60, 0, 40, 14, '#b9b2a4', 0.03); plate(60, 0, 40, 14, '#b9b2a4', 0.03);
-plate(-120, -62, 14, 45, '#b9b2a4', 0.03); plate(120, -62, 14, 45, '#b9b2a4', 0.03);
-plate(0, -112, 14, 150, '#b9b2a4', 0.03);
+const PATHS = [];
+function path(a, b, w = 16) {
+  const dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz);
+  plate((a.x + b.x) / 2, (a.z + b.z) / 2, w, len, '#b9b2a4', 0.03, Math.atan2(dx, dz));
+  PATHS.push({ a, b, w });
+}
+const Zid = id => ZONES.find(z => z.id === id);
+for (const [a, b] of [['park', 'snack'], ['park', 'iron'], ['park', 'speed'], ['park', 'summit'], ['snack', 'feast'], ['iron', 'titan'], ['summit', 'throne'], ['feast', 'candy'], ['titan', 'volcano']]) path(Zid(a), Zid(b));
+function nearPath(x, z, pad) {
+  for (const p of PATHS) {
+    const dx = p.b.x - p.a.x, dz = p.b.z - p.a.z, L = dx * dx + dz * dz;
+    const t = clamp(((x - p.a.x) * dx + (z - p.a.z) * dz) / L, 0, 1);
+    if (Math.hypot(x - (p.a.x + t * dx), z - (p.a.z + t * dz)) < p.w / 2 + pad) return true;
+  }
+  return false;
+}
 
 function signTex(lines, color) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 192;
   const g = c.getContext('2d');
   g.fillStyle = color; g.fillRect(0, 0, 512, 192);
-  g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 150, 512, 42);
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(0, 140, 512, 52);
   g.strokeStyle = '#fff'; g.lineWidth = 10; g.strokeRect(5, 5, 502, 182);
-  g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '700 58px Fredoka, sans-serif';
-  g.fillText(lines[0], 256, 90);
-  g.font = '600 34px Fredoka, sans-serif'; g.fillText(lines[1] || '', 256, 150);
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '700 56px Fredoka, sans-serif';
+  g.fillText(lines[0], 256, 88);
+  g.font = '600 26px Fredoka, sans-serif'; g.fillText(lines[1] || '', 256, 176);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-const needText = z => z.need.fat && z.need.str ? `Need ${fmt(z.need.fat)} Fat + ${fmt(z.need.str)} Strength` : z.need.fat ? `Need ${fmt(z.need.fat)} Fat` : z.need.str ? `Need ${fmt(z.need.str)} Strength` : 'Safe zone';
-const multText = z => [z.food > 1 ? `Food ×${z.food}` : '', z.lift > 1 ? `Lifting ×${z.lift}` : ''].filter(Boolean).join('  ');
+const statName = { fat: 'Fat', str: 'Strength', spd: 'Speed' };
+const needText = z => { const p = Object.entries(z.need).map(([k, v]) => `${fmt(v)} ${statName[k]}`); return p.length ? 'Need ' + p.join(' + ') : 'Safe zone'; };
+const multText = z => [z.food > 1 ? `Food ×${z.food}` : '', z.lift > 1 ? `Lifting ×${z.lift}` : '', z.run > 1 ? `Running ×${z.run}` : ''].filter(Boolean).join(' · ');
 
 const STATIONS = [];
 function buffet(x, z, rot, parent) {
@@ -370,8 +495,7 @@ function buffet(x, z, rot, parent) {
   mesh(BOX, '#ffffff', 7.2, 0.08, 2.8, 0, 1.84, 0, g);
   for (const sx of [-3.2, 3.2]) for (const sz of [-1.1, 1.1]) mesh(BOX, '#6b4423', 0.3, 1.6, 0.3, sx, 0.8, sz, g);
   const cols = ['#d2691e', '#ff6fb5', '#f4d03f', '#c0392b', '#a0522d', '#f39c12'];
-  for (let i = 0; i < 5; i++) { mesh(CYL, '#eeeeee', 1, 0.08, 1, -2.6 + i * 1.3, 1.92, 0, g); mesh(SPH, cols[(i + Math.floor(x)) % cols.length], 0.8, 0.55, 0.8, -2.6 + i * 1.3, 2.15, 0, g); }
-  return g;
+  for (let i = 0; i < 5; i++) { mesh(CYL, '#eeeeee', 1, 0.08, 1, -2.6 + i * 1.3, 1.92, 0, g); mesh(SPH, cols[(i + Math.floor(Math.abs(x))) % cols.length], 0.8, 0.55, 0.8, -2.6 + i * 1.3, 2.15, 0, g); }
 }
 function rack(x, z, rot, parent) {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot; parent.add(g);
@@ -380,70 +504,137 @@ function rack(x, z, rot, parent) {
   for (const s of [-1.6, 1.6]) mesh(BOX, '#b2bec3', 0.25, 3.2, 0.25, s, 1.6, -1.8, g);
   const bar = mesh(CYL, '#dfe6e9', 0.16, 4.4, 0.16, 0, 3, -1.8, g); bar.rotation.z = Math.PI / 2;
   for (const s of [-1.9, 1.9]) { const p = mesh(CYL, '#e8424c', 1.3, 0.3, 1.3, s, 3, -1.8, g); p.rotation.z = Math.PI / 2; }
-  return g;
 }
+function treadmill(x, z, rot, parent) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot; parent.add(g);
+  mesh(BOX, '#2d3436', 2.4, 0.5, 5, 0, 0.25, 0, g);
+  mesh(BOX, '#111', 2, 0.1, 4.6, 0, 0.52, 0, g);
+  for (const s of [-1.1, 1.1]) mesh(BOX, '#b2bec3', 0.2, 3, 0.2, s, 1.5, -2.2, g);
+  mesh(BOX, '#3fd0ff', 2.4, 0.8, 0.4, 0, 3, -2.2, g);
+}
+
+// Areas
 const zoneWalls = [];
+const PADS = [];
+const GATES = [];
 for (const Z of ZONES) {
   plate(Z.x, Z.z, Z.w, Z.d, Z.color, 0.06);
   const grp = new THREE.Group(); scene.add(grp);
-  // Low border around every area
   const hw = Z.w / 2, hd = Z.d / 2;
-  for (const [x, z, w, d] of [[Z.x, Z.z - hd, Z.w, 0.8], [Z.x, Z.z + hd, Z.w, 0.8], [Z.x - hw, Z.z, 0.8, Z.d], [Z.x + hw, Z.z, 0.8, Z.d]]) mesh(BOX, '#ffffff', w, 0.6, d, x, 0.3, z, grp);
-  // Locked areas get see-through walls the player can't pass until they qualify
-  if (Z.need.fat || Z.need.str) {
-    const wm = new THREE.MeshBasicMaterial({ color: Z.color, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false });
+  const glow = Z.color === '#2d2d3a' ? '#7a3cff' : Z.color;
+  for (const [x, z, w, d] of [[Z.x, Z.z - hd, Z.w, 1], [Z.x, Z.z + hd, Z.w, 1], [Z.x - hw, Z.z, 1, Z.d], [Z.x + hw, Z.z, 1, Z.d]]) mesh(BOX, '#ffffff', w, 0.8, d, x, 0.4, z, grp);
+  for (const [cx, cz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { mesh(BOX, '#ffffff', 3, 10, 3, Z.x + cx * hw, 5, Z.z + cz * hd, grp); mesh(BOX, new THREE.MeshBasicMaterial({ color: glow }), 3.4, 2, 3.4, Z.x + cx * hw, 11, Z.z + cz * hd, grp); }
+  if (Object.keys(Z.need).length) {
+    const wm = new THREE.MeshBasicMaterial({ color: glow, transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false });
     const walls = new THREE.Group(); scene.add(walls);
-    for (const [x, z, w, d] of [[Z.x, Z.z - hd, Z.w, 0.2], [Z.x, Z.z + hd, Z.w, 0.2], [Z.x - hw, Z.z, 0.2, Z.d], [Z.x + hw, Z.z, 0.2, Z.d]]) { const m = new THREE.Mesh(BOX, wm); m.scale.set(w, 16, d); m.position.set(x, 8, z); walls.add(m); }
+    for (const [x, z, w, d] of [[Z.x, Z.z - hd, Z.w, 0.2], [Z.x, Z.z + hd, Z.w, 0.2], [Z.x - hw, Z.z, 0.2, Z.d], [Z.x + hw, Z.z, 0.2, Z.d]]) { const m = new THREE.Mesh(BOX, wm); m.scale.set(w, 36, d); m.position.set(x, 18, z); walls.add(m); }
     zoneWalls.push({ Z, walls });
   }
-  // Sign facing the park
-  const toPark = Math.atan2(-Z.x, -Z.z);
-  const sx = Z.id === 'park' ? 0 : Z.x + Math.sin(toPark) * (Math.abs(Z.x) > Math.abs(Z.z) * 0.9 ? hw : hd);
-  const sz = Z.id === 'park' ? -hd : Z.z + Math.cos(toPark) * (Math.abs(Z.x) > Math.abs(Z.z) * 0.9 ? hw : hd);
-  const sign = new THREE.Group(); sign.position.set(sx, 0, sz); sign.rotation.y = Z.id === 'park' ? 0 : toPark; scene.add(sign);
-  mesh(BOX, '#6b4423', 0.5, 9, 0.5, -5, 4.5, 0, sign); mesh(BOX, '#6b4423', 0.5, 9, 0.5, 5, 4.5, 0, sign);
-  const sp = new THREE.Mesh(new THREE.PlaneGeometry(12, 4.5), new THREE.MeshBasicMaterial({ map: signTex([Z.name, Z.safe ? 'Safe zone · No fighting' : needText(Z) + '  ·  ' + multText(Z)], Z.color), side: THREE.DoubleSide }));
-  sp.position.y = 9.5; sign.add(sp);
-  // Stations the AI players train at
-  const kinds = Z.id === 'park' || Z.id === 'summit' ? ['food', 'lift'] : [Z.food > 1 ? 'food' : 'lift'];
-  const n = Z.id === 'park' ? 4 : 6;
+  // Sign on the edge nearest the park, facing it
+  const sx = Z.id === 'park' ? 0 : clamp(0, Z.x - hw, Z.x + hw), sz = Z.id === 'park' ? -hd : clamp(0, Z.z - hd, Z.z + hd);
+  const sign = new THREE.Group(); sign.position.set(sx, 0, sz); sign.rotation.y = Z.id === 'park' ? 0 : Math.atan2(-sx, -sz); scene.add(sign);
+  mesh(BOX, '#6b4423', 0.8, 16, 0.8, -10, 8, 0, sign); mesh(BOX, '#6b4423', 0.8, 16, 0.8, 10, 8, 0, sign);
+  const sp = new THREE.Mesh(new THREE.PlaneGeometry(24, 9), new THREE.MeshBasicMaterial({ map: signTex([Z.name, Z.safe ? 'Safe zone · No fighting' : needText(Z) + '  ·  ' + multText(Z)], Z.color === '#2d2d3a' ? '#5b2bb0' : Z.color), side: THREE.DoubleSide }));
+  sp.position.y = 17; sign.add(sp);
+  // Training stations for the AI players
+  const kinds = Z.id === 'park' || Z.id === 'summit' || Z.id === 'throne' ? ['food', 'lift', 'run'] : Z.run > 1 ? ['run'] : [Z.food > 1 ? 'food' : 'lift'];
+  const n = Z.id === 'speed' ? 0 : 8;
   for (let i = 0; i < n; i++) {
     const kind = kinds[i % kinds.length];
-    const col = i % 3, row = Math.floor(i / 3);
-    const x = Z.x - Z.w * 0.3 + col * Z.w * 0.3, z = Z.z - Z.d * 0.2 + row * Z.d * 0.4 + (Z.id === 'park' ? 8 : 0);
-    if (Z.id === 'park' && Math.abs(x) < 6 && Math.abs(z) < 6) continue;
-    (kind === 'food' ? buffet : rack)(x, z, 0, grp);
-    STATIONS.push({ x, z: z + 3.2, kind, zone: Z });
+    const col = i % 4, row = Math.floor(i / 4);
+    const x = Z.x - Z.w * 0.36 + col * Z.w * 0.24, z = Z.z + (row ? 1 : -1) * Z.d * 0.22 + (Z.id === 'park' ? 12 : 0);
+    if (Z.boss && Math.abs(x - Z.x) < 40) continue;
+    if (Z.pad && Z.pad !== 'race' && Math.abs(x - (Z.x + Z.w * 0.3 * (Z.x < 0 ? 1 : -1))) < 22 && Math.abs(z - Z.z) < 30) continue;
+    ({ food: buffet, lift: rack, run: treadmill })[kind](x, z, 0, grp);
+    STATIONS.push({ x, z: z + 3.4, kind, zone: Z });
+  }
+  // Activity pads
+  if (Z.pad === 'eat' || Z.pad === 'arm') {
+    const px = Z.x + Z.w * 0.3 * (Z.x < 0 ? 1 : -1), pz = Z.z;
+    const g = new THREE.Group(); g.position.set(px, 0, pz); scene.add(g);
+    mesh(CYL, '#ffffff', 16, 0.3, 16, 0, 0.15, 0, g);
+    mesh(CYL, new THREE.MeshBasicMaterial({ color: Z.pad === 'eat' ? '#ffb02e' : '#ff4f5e' }), 14, 0.36, 14, 0, 0.18, 0, g);
+    if (Z.pad === 'eat') buffet(0, -2, 0, g); else { mesh(BOX, '#8b5a2b', 3, 2.4, 3, 0, 1.2, 0, g); mesh(BOX, '#6b4423', 3.4, 0.3, 3.4, 0, 2.5, 0, g); }
+    const lab = new THREE.Mesh(new THREE.PlaneGeometry(14, 5.25), new THREE.MeshBasicMaterial({ map: signTex([Z.pad === 'eat' ? 'Eating Contest' : 'Arm Wrestling', 'Stand here and press E'], Z.pad === 'eat' ? '#ff8a1a' : '#d63a48'), side: THREE.DoubleSide }));
+    lab.position.set(0, 9, -6); g.add(lab);
+    mesh(BOX, '#6b4423', 0.5, 7, 0.5, -6, 3.5, -6, g); mesh(BOX, '#6b4423', 0.5, 7, 0.5, 6, 3.5, -6, g);
+    PADS.push({ x: px, z: pz, r: 8, type: Z.pad, zone: Z, cd: 0 });
+  }
+  if (Z.pad === 'race') {
+    // Oval race track with gates
+    const a = Z.w * 0.38, b = Z.d * 0.36;
+    const track = new THREE.Mesh(new THREE.RingGeometry(0.86, 1.14, 64), new THREE.MeshLambertMaterial({ color: '#3a3f4a' }));
+    track.rotation.x = -Math.PI / 2; track.scale.set(a, b, 1); track.position.set(Z.x, 0.09, Z.z); track.receiveShadow = true; scene.add(track);
+    const N = 8;
+    for (let i = 0; i < N; i++) {
+      const t = i / N * Math.PI * 2, gx = Z.x + Math.sin(t) * a, gz = Z.z + Math.cos(t) * b;
+      const g = new THREE.Group(); g.position.set(gx, 0, gz);
+      g.rotation.y = Math.atan2(Math.cos(t) * a, -Math.sin(t) * b);
+      const mm = new THREE.MeshLambertMaterial({ color: i === 0 ? '#ffffff' : '#3fd0ff', emissive: '#000' });
+      for (const s of [-1, 1]) { const p = new THREE.Mesh(BOX, mm); p.scale.set(1.2, 12, 1.2); p.position.set(s * 13, 6, 0); p.castShadow = true; g.add(p); }
+      const top = new THREE.Mesh(BOX, mm); top.scale.set(27.4, 1.6, 1.2); top.position.y = 12.4; g.add(top);
+      scene.add(g); GATES.push({ x: gx, z: gz, mm });
+    }
+    const sx0 = Z.x + 22, sz0 = Z.z + b;
+    const g = new THREE.Group(); g.position.set(sx0, 0, sz0); scene.add(g);
+    mesh(CYL, new THREE.MeshBasicMaterial({ color: '#3fd0ff' }), 10, 0.36, 10, 0, 0.18, 0, g);
+    const lab = new THREE.Mesh(new THREE.PlaneGeometry(12, 4.5), new THREE.MeshBasicMaterial({ map: signTex(['Race', 'Stand here and press E'], '#1f7fd0'), side: THREE.DoubleSide }));
+    lab.position.set(14, 10, 0); g.add(lab);
+    mesh(BOX, '#6b4423', 0.5, 8, 0.5, 8.5, 4, 0, g); mesh(BOX, '#6b4423', 0.5, 8, 0.5, 19.5, 4, 0, g);
+    PADS.push({ x: sx0, z: sz0, r: 6, type: 'race', zone: Z, cd: 0, a, b });
+  }
+  if (Z.boss) {
+    const g = new THREE.Group(); g.position.set(Z.x, 0, Z.z - Z.d * 0.36); scene.add(g);
+    mesh(BOX, '#3b2b5c', 40, 6, 20, 0, 3, 0, g); mesh(BOX, '#ffd700', 24, 30, 6, 0, 21, -6, g); mesh(BOX, '#5b2bb0', 20, 4, 14, 0, 8, 0, g);
+    for (const s of [-1, 1]) mesh(BOX, '#ffd700', 4, 14, 14, s * 12, 13, 0, g);
   }
 }
 // Spawn pad
-mesh(CYL, '#ffffff', 10, 0.3, 10, 0, 0.15, 0, scene);
-mesh(CYL, '#3d8bff', 8, 0.34, 8, 0, 0.17, 0, scene);
+mesh(CYL, '#ffffff', 12, 0.3, 12, 0, 0.15, 0, scene);
+mesh(CYL, '#3d8bff', 10, 0.34, 10, 0, 0.17, 0, scene);
 
-// Trees, rocks and lamp posts outside the areas
-const TRUNK = new THREE.BoxGeometry(1.4, 6, 1.4);
+// Scenery: instanced trees, houses, hills, clouds
 function inAnyZone(x, z, pad = 0) { return ZONES.some(Z => Math.abs(x - Z.x) < Z.w / 2 + pad && Math.abs(z - Z.z) < Z.d / 2 + pad); }
-let placed = 0;
-for (let i = 0; i < 400 && placed < 110; i++) {
-  const x = rand(-320, 320), z = rand(-320, 200);
-  if (inAnyZone(x, z, 8) || (Math.abs(z) < 12 && Math.abs(x) < 170) || (Math.abs(x) < 12 && z < 0) || (Math.abs(Math.abs(x) - 120) < 12 && z < 0 && z > -90)) continue;
-  placed++;
-  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rand(0, 3); scene.add(g);
-  const s = rand(0.8, 1.8); g.scale.setScalar(s);
-  const t = new THREE.Mesh(TRUNK, mat('#7a4f2a')); t.position.y = 3; t.castShadow = true; g.add(t);
-  mesh(BOX, pick(['#2f9e44', '#37b24d', '#2b8a3e']), 6, 4, 6, 0, 7.5, 0, g);
-  mesh(BOX, pick(['#40c057', '#51cf66']), 4, 2.4, 4, 0, 10.2, 0, g);
+{
+  const spots = [];
+  for (let i = 0; i < 3000 && spots.length < 420; i++) {
+    const x = rand(-WORLD + 10, WORLD - 10), z = rand(-WORLD + 10, WORLD - 10);
+    if (inAnyZone(x, z, 12) || nearPath(x, z, 8)) continue;
+    spots.push([x, z, rand(0.8, 2.2), rand(0, 3)]);
+  }
+  const trunk = new THREE.InstancedMesh(new THREE.BoxGeometry(1.4, 6, 1.4), mat('#7a4f2a'), spots.length);
+  const leaf = new THREE.InstancedMesh(new THREE.BoxGeometry(6, 4, 6), new THREE.MeshLambertMaterial({ color: '#ffffff' }), spots.length);
+  const leaf2 = new THREE.InstancedMesh(new THREE.BoxGeometry(4, 2.4, 4), new THREE.MeshLambertMaterial({ color: '#ffffff' }), spots.length);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  const greens = ['#2f9e44', '#37b24d', '#2b8a3e', '#40c057', '#51cf66'].map(c => new THREE.Color(c));
+  spots.forEach(([x, z, s, r], i) => {
+    q.setFromAxisAngle(up, r); sc.set(s, s, s);
+    m4.compose(v.set(x, 3 * s, z), q, sc); trunk.setMatrixAt(i, m4);
+    m4.compose(v.set(x, 7.5 * s, z), q, sc); leaf.setMatrixAt(i, m4); leaf.setColorAt(i, pick(greens));
+    m4.compose(v.set(x, 10.2 * s, z), q, sc); leaf2.setMatrixAt(i, m4); leaf2.setColorAt(i, pick(greens));
+  });
+  for (const im of [trunk, leaf, leaf2]) { im.castShadow = true; im.receiveShadow = true; scene.add(im); }
+  let placed = 0;
+  for (let i = 0; i < 600 && placed < 36; i++) {
+    const x = rand(-WORLD + 30, WORLD - 30), z = rand(-WORLD + 30, WORLD - 30);
+    if (inAnyZone(x, z, 30) || nearPath(x, z, 14)) continue;
+    placed++;
+    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rand(0, 6); scene.add(g);
+    const w = rand(12, 20), d = rand(10, 16), h = rand(8, 14);
+    mesh(BOX, pick(['#f4e3c1', '#e9d5ff', '#cde7ff', '#ffe0cc', '#ffffff']), w, h, d, 0, h / 2, 0, g);
+    const roof = mesh(new THREE.ConeGeometry(0.72, 1, 4), pick(['#c0392b', '#2d3436', '#8e44ad', '#16a085']), w * 1.05, 7, d * 1.05, 0, h + 3.5, 0, g); roof.rotation.y = Math.PI / 4;
+    mesh(BOX, '#6b4423', 2.4, 4.5, 0.3, 0, 2.25, d / 2 + 0.1, g);
+    for (const s of [-1, 1]) mesh(BOX, '#a5d8ff', 2.6, 2.6, 0.3, s * w * 0.28, h * 0.6, d / 2 + 0.1, g);
+  }
 }
-// Distant hills so the edge of the world isn't a hard line
-for (let i = 0; i < 26; i++) {
-  const a = i / 26 * Math.PI * 2, r = rand(380, 430);
-  mesh(BOX, pick(['#5aa84a', '#4f9a40', '#66b356']), rand(60, 110), rand(25, 70), rand(60, 110), Math.sin(a) * r, 0, Math.cos(a) * r, scene).rotation.y = a;
+for (let i = 0; i < 40; i++) {
+  const a = i / 40 * Math.PI * 2, r = rand(800, 900);
+  mesh(BOX, pick(['#5aa84a', '#4f9a40', '#66b356']), rand(120, 220), rand(50, 140), rand(120, 220), Math.sin(a) * r, 0, Math.cos(a) * r, scene).rotation.y = a;
 }
-// Clouds
 const clouds = [];
-for (let i = 0; i < 18; i++) {
-  const g = new THREE.Group(); g.position.set(rand(-400, 400), rand(70, 110), rand(-400, 300)); scene.add(g);
-  for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(BOX, new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x666666 })); m.scale.set(rand(12, 24), rand(5, 8), rand(10, 16)); m.position.set(k * 9 - 13, rand(-2, 2), rand(-4, 4)); g.add(m); }
+for (let i = 0; i < 30; i++) {
+  const g = new THREE.Group(); g.position.set(rand(-900, 900), rand(110, 180), rand(-900, 900)); scene.add(g);
+  for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(BOX, new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x777777 })); m.scale.set(rand(18, 36), rand(7, 12), rand(14, 24)); m.position.set(k * 13 - 19, rand(-3, 3), rand(-6, 6)); g.add(m); }
   clouds.push(g);
 }
 
@@ -457,7 +648,11 @@ function foodMesh(i) {
   else if (i === 4) { mesh(SPH, '#b5651d', 1.3, 1, 1, 0, 0, 0, g); mesh(CYL, '#fff', 0.15, 0.7, 0.15, 0.75, 0.2, 0, g).rotation.z = 1.2; }
   else if (i === 5) { mesh(CYL, '#ffb3d1', 1.2, 0.5, 1.2, 0, 0, 0, g); mesh(CYL, '#fff0f6', 0.9, 0.45, 0.9, 0, 0.47, 0, g); mesh(CYL, '#ffb3d1', 0.6, 0.4, 0.6, 0, 0.9, 0, g); mesh(SPH, '#e8424c', 0.25, 0.25, 0.25, 0, 1.2, 0, g); }
   else if (i === 6) { mesh(CYL, '#e0e0e0', 1.5, 0.08, 1.5, 0, -0.3, 0, g); mesh(new THREE.SphereGeometry(0.6, 16, 8, 0, 6.3, 0, 1.6), new THREE.MeshStandardMaterial({ color: '#ffd700', metalness: 0.8, roughness: 0.3 }), 1, 1, 1, 0, -0.3, 0, g); }
-  else { mesh(new THREE.IcosahedronGeometry(0.7, 1), new THREE.MeshLambertMaterial({ color: '#7d3cff', emissive: '#3b0d99' }), 1, 1, 1, 0, 0, 0, g); }
+  else if (i === 7) { mesh(new THREE.IcosahedronGeometry(0.7, 1), new THREE.MeshLambertMaterial({ color: '#7d3cff', emissive: '#3b0d99' }), 1, 1, 1, 0, 0, 0, g); }
+  else if (i === 8) { mesh(BOX, '#8b1a1a', 1.4, 0.4, 1, 0, 0, 0, g); mesh(BOX, '#fff', 0.3, 0.42, 0.3, 0.6, 0, 0, g); mesh(SPH, '#ff5a2a', 0.5, 0.3, 0.5, -0.2, 0.25, 0, g); }
+  else if (i === 9) { mesh(new THREE.ConeGeometry(0.5, 1.2, 12), '#d4a373', 1, 1, 1, 0, -0.4, 0, g).rotation.x = Math.PI; for (let k = 0; k < 3; k++) mesh(SPH, ['#ffb3d1', '#fff', '#8b5a2b'][k], 0.8, 0.7, 0.8, 0, 0.3 + k * 0.45, 0, g); }
+  else if (i === 10) { mesh(CYL, '#d4a373', 1.8, 0.5, 1.8, 0, 0, 0, g); mesh(SPH, '#3d8bff', 1.3, 0.6, 1.3, 0, 0.3, 0, g); mesh(new THREE.TorusGeometry(0.9, 0.06, 6, 24), '#ffd84a', 1, 1, 1, 0, 0.35, 0, g).rotation.x = 1.3; }
+  else { mesh(SPH, new THREE.MeshLambertMaterial({ color: '#ff4fa3', emissive: '#5a0a3a' }), 1.6, 1.6, 1.6, 0, 0, 0, g); for (let k = 0; k < 6; k++) mesh(SPH, pick(['#3fd0ff', '#ffd84a', '#4fdc6a']), 0.3, 0.3, 0.3, Math.sin(k) * 0.75, Math.cos(k * 2) * 0.5, Math.cos(k) * 0.6, g); }
   return g;
 }
 function weightMesh(i) {
@@ -470,10 +665,13 @@ function weightMesh(i) {
   else if (i === 4) { mesh(BOX, '#555', 1.6, 0.5, 0.7, 0, 0.3, 0, g); mesh(BOX, '#444', 0.7, 0.6, 0.5, 0, -0.2, 0, g); mesh(BOX, '#555', 1.1, 0.3, 0.8, 0, -0.6, 0, g); }
   else if (i === 5) { mesh(BOX, '#c0392b', 2.6, 0.8, 1.3, 0, 0, 0, g); mesh(BOX, '#a5d8ff', 1.4, 0.6, 1.2, -0.1, 0.65, 0, g); for (const sx of [-0.9, 0.9]) for (const sz of [-0.65, 0.65]) mesh(CYL, '#111', 0.6, 0.25, 0.6, sx, -0.4, sz, g).rotation.x = Math.PI / 2; }
   else if (i === 6) { mesh(new THREE.DodecahedronGeometry(1.2), '#8c8c8c', 1, 0.85, 1, 0, 0, 0, g); }
-  else { mesh(new THREE.SphereGeometry(1.3, 20, 14), new THREE.MeshLambertMaterial({ color: '#d9d9d9', emissive: '#333' }), 1, 1, 1, 0, 0, 0, g); mesh(SPH, '#aaa', 0.5, 0.2, 0.5, 0.5, 0.9, 0.6, g); }
+  else if (i === 7) { mesh(new THREE.SphereGeometry(1.3, 20, 14), new THREE.MeshLambertMaterial({ color: '#d9d9d9', emissive: '#333' }), 1, 1, 1, 0, 0, 0, g); mesh(SPH, '#aaa', 0.5, 0.2, 0.5, 0.5, 0.9, 0.6, g); }
+  else if (i === 8) { mesh(BOX, '#1e6bd6', 4, 1.6, 1.6, 0, 0, 0, g); for (let k = -3; k <= 3; k++) mesh(BOX, '#174f9e', 0.12, 1.5, 1.65, k * 0.55, 0, 0, g); }
+  else if (i === 9) { mesh(BOX, '#9e9e9e', 1.6, 2.2, 1.2, 0, 0, 0, g); mesh(BOX, '#8a8a8a', 1.7, 0.6, 1.3, 0, 0.9, 0.1, g); mesh(BOX, '#555', 0.3, 0.3, 0.1, -0.35, 0.5, 0.62, g); mesh(BOX, '#555', 0.3, 0.3, 0.1, 0.35, 0.5, 0.62, g); }
+  else if (i === 10) { mesh(new THREE.ConeGeometry(1.8, 2.6, 6), '#7a7a7a', 1, 1, 1, 0, 0.4, 0, g); mesh(new THREE.ConeGeometry(0.7, 0.9, 6), '#ffffff', 1, 1, 1, 0, 1.35, 0, g); }
+  else { mesh(SPH, '#000000', 2, 2, 2, 0, 0, 0, g); mesh(new THREE.TorusGeometry(1.5, 0.18, 8, 32), new THREE.MeshBasicMaterial({ color: '#ff9a3d' }), 1, 1, 1, 0, 0, 0, g).rotation.x = 1.3; }
   return g;
 }
-function fistMesh() { return new THREE.Group(); }
 
 // ---------- Avatars ----------
 function faceTex(skin, mood) {
@@ -489,22 +687,21 @@ function faceTex(skin, mood) {
   g.stroke();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-const CAPS = new THREE.CapsuleGeometry(0.5, 1, 6, 14);
 const FORE = new THREE.CylinderGeometry(0.5, 0.36, 1, 14);
 const SPH_HI = new THREE.SphereGeometry(0.5, 20, 14);
 function lump(parent, m) { const l = new THREE.Mesh(SPH_HI, m); l.castShadow = true; parent.add(l); return l; }
-function limb(m, round) {
+function limb(m) {
   const p = new THREE.Group();
-  const me = new THREE.Mesh(round ? CAPS : BOX, m); me.castShadow = true; me.position.y = -0.9; me.scale.set(1, round ? 1 : 2, 1);
+  const me = new THREE.Mesh(BOX, m); me.castShadow = true; me.position.y = -1; me.scale.set(1, 2, 1);
   p.add(me); p.mesh = me; return p;
 }
 // Blocky head, hips and legs; rounded arms, chest, back and belly that grow with your stats
 function makeAvatar(skin, shirt, pants) {
   const root = new THREE.Group(); scene.add(root);
   const body = new THREE.Group(); root.add(body);
-  const mSkin = mat(skin), mShirt = mat(shirt), mPants = mat(pants);
+  const mSkin = mat(skin), mShirt = new THREE.MeshLambertMaterial({ color: shirt }), mPants = mat(pants), mShoe = new THREE.MeshLambertMaterial({ color: '#3d8bff' });
   const legL = limb(mPants), legR = limb(mPants);
-  legL.position.y = legR.position.y = 2; legL.mesh.position.y = legR.mesh.position.y = -1;
+  legL.position.y = legR.position.y = 2;
   const torso = new THREE.Mesh(BOX, mShirt); torso.position.y = 3; torso.castShadow = true;
   const faces = { happy: faceTex(skin, 'happy'), angry: faceTex(skin, 'angry') };
   const faceMat = new THREE.MeshLambertMaterial({ map: faces.happy });
@@ -516,38 +713,32 @@ function makeAvatar(skin, shirt, pants) {
   body.add(legL, legR, torso, head, neck, armL, armR);
   const M = {
     pecL: lump(body, mShirt), pecR: lump(body, mShirt), traps: lump(body, mSkin),
-    latL: lump(body, mShirt), latR: lump(body, mShirt), belly: lump(body, mShirt), bellyLow: lump(body, mSkin),
+    latL: lump(body, mShirt), latR: lump(body, mShirt), belly: lump(body, mShirt),
     handleL: lump(body, mShirt), handleR: lump(body, mShirt),
     abs: Array.from({ length: 6 }, () => lump(body, mShirt)),
     arms: [armL, armR].map(a => { const fore = new THREE.Mesh(FORE, mSkin), fist = new THREE.Mesh(BOX, mSkin); fore.castShadow = fist.castShadow = true; a.add(fore, fist); return { upper: lump(a, mSkin), delt: lump(a, mSkin), bi: lump(a, mSkin), tri: lump(a, mSkin), fore, fist }; }),
-    legs: [legL, legR].map(l => ({ quad: lump(l, mPants), calf: lump(l, mPants) })),
+    legs: [legL, legR].map(l => { const shoe = new THREE.Mesh(BOX, mShoe); shoe.castShadow = true; l.add(shoe); return { quad: lump(l, mPants), calf: lump(l, mPants), shoe }; }),
   };
-  return { root, body, legL, legR, torso, head, neck, armL, armR, hand, M, faces, faceMat, mood: 'happy', phase: 0, useT: 0, useKind: '', item: null, itemKey: '', scale: 1, radius: 1.3, tw: 2 };
+  return { root, body, legL, legR, torso, head, neck, armL, armR, hand, M, mShirt, mShoe, faces, faceMat, mood: 'happy', phase: 0, useT: 0, useKind: '', item: null, itemKey: '', scale: 1, radius: 1.3, tw: 2, extra: 1, pose: '' };
 }
-function shape(av, fat, str) {
-  const fF = Math.min(3, Math.log10(1 + fat / 15) * 0.75), sF = Math.min(3, Math.log10(1 + str / 15) * 0.75);
+const sizeOf = (fat, str) => Math.min(40, 1 + Math.pow(Math.log10(1 + (fat + str) / 40), 1.6) * 0.45);
+function shape(av, fat, str, spd = 0) {
+  const fF = Math.min(3, Math.log10(1 + fat / 15) * 0.75), sF = Math.min(3, Math.log10(1 + str / 15) * 0.75), pF = Math.min(3, Math.log10(1 + spd / 15) * 0.75);
   const M = av.M;
-  // Torso: the box gets a V-taper from strength; fat goes into the round belly instead
   const tw = 2 * (1 + 0.3 * fF + 0.28 * sF), td = 1 + 0.45 * fF + 0.3 * sF;
   av.torso.scale.set(tw * (1 - 0.06 * sF), 2 + 0.1 * fF, td);
-  const ty = 3, top = 4;
   av.neck.scale.set(0.7 + 0.25 * sF, 0.4, 0.7 + 0.2 * sF);
-  // Chest and back
-  const pw = tw * 0.44, pd = 0.08 + 0.12 * sF;
-  for (const [p, sx] of [[M.pecL, -1], [M.pecR, 1]]) { p.scale.set(pw, 0.65 + 0.2 * sF, pd * 2); p.position.set(sx * tw * 0.23, 3.45, td / 2 - pd * 0.3); }
-  M.traps.scale.set(tw * 0.5, 0.25 + 0.25 * sF, td * 0.7); M.traps.position.set(0, top - 0.05, -td * 0.05);
+  const pd = 0.08 + 0.12 * sF;
+  for (const [p, sx] of [[M.pecL, -1], [M.pecR, 1]]) { p.scale.set(tw * 0.44, 0.65 + 0.2 * sF, pd * 2); p.position.set(sx * tw * 0.23, 3.45, td / 2 - pd * 0.3); }
+  M.traps.scale.set(tw * 0.5, 0.25 + 0.25 * sF, td * 0.7); M.traps.position.set(0, 3.95, -td * 0.05);
   for (const [l, sx] of [[M.latL, -1], [M.latR, 1]]) { l.scale.set(tw * 0.38, 1.4, 0.1 + 0.14 * sF); l.position.set(sx * tw * 0.27, 3.25, -td / 2); }
-  // Abs show when you're stronger than you are fat
   const absOn = sF > 0.25 && fF < sF * 0.6;
   M.abs.forEach((a, i) => { a.visible = absOn; a.scale.set(tw * 0.19, 0.36, 0.1 + 0.12 * sF); a.position.set((i % 2 ? 1 : -1) * tw * 0.11, 2.95 - Math.floor(i / 2) * 0.42, td / 2); });
-  // Belly, with a bit of tummy poking out under the shirt, and love handles
   const bOn = fF > 0.08;
-  M.bellyLow.visible = false; M.belly.visible = M.handleL.visible = M.handleR.visible = bOn;
+  M.belly.visible = M.handleL.visible = M.handleR.visible = bOn;
   const bd = 0.2 + 1.5 * fF;
   M.belly.scale.set(tw * 0.92, 1.5 + 0.35 * fF, bd); M.belly.position.set(0, 2.75, td / 2 - bd * 0.18);
-  M.bellyLow.scale.set(tw * 0.7, 0.7 + 0.2 * fF, bd * 0.85); M.bellyLow.position.set(0, 2.2 - 0.12 * fF, td / 2 - bd * 0.2);
   for (const [h, sx] of [[M.handleL, -1], [M.handleR, 1]]) { h.scale.set(0.3 + 0.55 * fF, 0.8 + 0.2 * fF, td * 0.8); h.position.set(sx * tw / 2, 2.35, 0); }
-  // Arms: round capsules with deltoids, biceps, triceps and forearms
   const aw = 0.9 + 0.3 * sF + 0.15 * fF;
   for (const [a, sx, m] of [[av.armL, -1, M.arms[0]], [av.armR, 1, M.arms[1]]]) {
     a.position.x = sx * (tw / 2 + aw * 0.42);
@@ -560,16 +751,16 @@ function shape(av, fat, str) {
     m.fore.scale.set(aw * (0.85 + 0.08 * sF), 0.85, aw * (0.85 + 0.08 * sF)); m.fore.position.set(0, -1.45, 0);
     const fs = 0.6 + 0.35 * aw; m.fist.scale.set(fs, fs * 0.8, fs); m.fist.position.set(0, -2.0, 0);
   }
-  // Legs stay blocky, with quads and calves
-  const lw = 1 + 0.35 * fF + 0.25 * sF;
+  const lw = 1 + 0.35 * fF + 0.25 * sF + 0.1 * pF;
   for (const [l, m] of [[av.legL, M.legs[0]], [av.legR, M.legs[1]]]) {
     l.mesh.scale.set(lw, 2, lw);
-    m.quad.scale.set(lw * 0.85, 0.9, 0.2 + 0.3 * sF + 0.25 * fF); m.quad.position.set(0, -0.6, lw / 2);
-    m.calf.scale.set(lw * 0.7, 0.7, 0.15 + 0.3 * sF); m.calf.position.set(0, -1.35, -lw / 2);
+    m.quad.scale.set(lw * 0.85, 0.9, 0.2 + 0.3 * sF + 0.25 * fF + 0.15 * pF); m.quad.position.set(0, -0.6, lw / 2);
+    m.calf.scale.set(lw * 0.7, 0.7, 0.15 + 0.3 * sF + 0.3 * pF); m.calf.position.set(0, -1.35, -lw / 2);
+    m.shoe.scale.set(lw * 1.08, 0.45, lw * 1.35); m.shoe.position.set(0, -1.85, lw * 0.15);
   }
   const lx = Math.max(lw / 2, tw / 4);
   av.legL.position.x = -lx; av.legR.position.x = lx;
-  const s = Math.min(9, 1 + Math.log10(1 + (fat + str) / 40) * 0.9);
+  const s = sizeOf(fat, str) * av.extra;
   av.root.scale.setScalar(s);
   av.scale = s; av.tw = tw;
   av.radius = s * Math.max(tw / 2 + aw, td / 2 + bd * 0.4) * 0.85;
@@ -582,18 +773,22 @@ function setItem(av, key, builder) {
 }
 function setMood(av, m) { if (av.mood !== m) { av.mood = m; av.faceMat.map = av.faces[m]; av.faceMat.needsUpdate = true; } }
 function animAvatar(av, dt, moving, speed) {
-  av.phase += dt * (moving ? 9 + speed * 0.15 / av.scale : 0);
-  const sw = moving ? Math.sin(av.phase) * 0.8 : 0;
+  av.phase += dt * (moving ? 8 + Math.min(14, speed * 0.25 / av.scale) : 0);
+  const sw = moving ? Math.sin(av.phase) * 0.85 : 0;
   const ease = 1 - Math.exp(-dt * 14);
   const lerp = (o, t) => o + (t - o) * ease;
   av.legL.rotation.x = lerp(av.legL.rotation.x, sw); av.legR.rotation.x = lerp(av.legR.rotation.x, -sw);
   let aL = -sw * 0.7, aR = sw * 0.7, zR = 0, zL = 0;
+  if (av.pose === 'charge') { aL = aR = 0.9; }
+  if (av.pose === 'air') { aL = aR = -2.6; zL = 0.4; zR = -0.4; }
   if (av.useT > 0) {
     av.useT = Math.max(0, av.useT - dt / av.useDur);
     const k = Math.sin((1 - av.useT) * Math.PI);
     if (av.useKind === 'eat') { aR = -2.5 * k; zR = 0.35 * k; }
     else if (av.useKind === 'lift') { aR = aL = -3.0 * k; zR = -0.25 * k; zL = 0.25 * k; }
     else if (av.useKind === 'punch') { aR = -1.6 * k; }
+    else if (av.useKind === 'upper') { aR = -3.0 * k; zR = 0.2 * k; }
+    else if (av.useKind === 'wrestle') { aR = -1.3 - 0.3 * k; }
   }
   av.armL.rotation.x = lerp(av.armL.rotation.x, aL); av.armR.rotation.x = lerp(av.armR.rotation.x, aR);
   av.armR.rotation.z = lerp(av.armR.rotation.z, zR); av.armL.rotation.z = lerp(av.armL.rotation.z, zL);
@@ -601,14 +796,10 @@ function animAvatar(av, dt, moving, speed) {
 function startUse(av, kind, dur) { av.useKind = kind; av.useT = 1; av.useDur = dur; }
 
 // ---------- Combat helpers ----------
-const power = e => e.fat + e.str;
-function damage(att, def) {
-  const a = 10 + att.str, d = 10 + def.fat + def.str * 0.3;
-  return clamp(20 * a / d, 1, 45);
-}
+const defOf = e => 10 + e.fat + e.str * 0.3 + e.spd * 0.1;
+const hit = (a, d, m = 1) => clamp(20 * m * a / d, 1, 45 * m);
 function zoneAt(x, z) { for (let i = ZONES.length - 1; i >= 0; i--) { const Z = ZONES[i]; if (Math.abs(x - Z.x) < Z.w / 2 && Math.abs(z - Z.z) < Z.d / 2) return Z; } return null; }
-const meets = (Z, e) => (!Z.need.fat || e.fat >= Z.need.fat) && (!Z.need.str || e.str >= Z.need.str);
-// Keep an entity out of areas it doesn't qualify for (and inside the world)
+const meets = (Z, e) => Object.entries(Z.need).every(([k, v]) => e[k] >= v);
 function fence(e, r) {
   for (const Z of ZONES) {
     if (meets(Z, e)) continue;
@@ -620,44 +811,75 @@ function fence(e, r) {
       e.blocked = Z;
     }
   }
-  e.x = clamp(e.x, -330, 330); e.z = clamp(e.z, -330, 230);
+  e.x = clamp(e.x, -WORLD, WORLD); e.z = clamp(e.z, -WORLD, WORLD);
 }
-function speedOf(e, gearSpeed = 0) {
-  const share = e.fat / (e.fat + e.str + 1);
-  return 15 * Math.pow(e.av.scale, 0.55) * (1 - 0.35 * share) * (1 + 0.08 * gearSpeed);
+const spdBonus = e => 1 + 0.3 * Math.log10(1 + e.spd / 20);
+function speedOf(e) {
+  const share = e.fat / (total(e) + 1);
+  return 15 * Math.pow(e.av.scale, 0.55) * (1 - 0.35 * share) * spdBonus(e);
 }
 
 // ---------- Player ----------
-const P = { name: 'You', x: 0, z: 6, y: 0, vy: 0, yaw: Math.PI, kx: 0, kz: 0, hp: 100, hurtT: 0, ko: 0, invuln: 2, air: 0, get fat() { return S.fat; }, get str() { return S.str; } };
-P.av = makeAvatar('#f5cd30', '#1e6bd6', '#2c3e50');
-shape(P.av, S.fat, S.str);
-let tool = 0, useCd = [0, 0, 0], autoOn = false;
+const P = { name: 'You', x: 0, z: 8, y: 0, vy: 0, yaw: Math.PI, kx: 0, kz: 0, hp: 100, hurtT: 0, ko: 0, invuln: 2, air: 0, dash: 0, pounding: false,
+  get fat() { return S.fat; }, get str() { return S.str; }, get spd() { return S.spd; } };
+P.av = makeAvatar('#f5cd30', SHIRTS[S.shirt][1], '#2c3e50');
+let lastShapeTotal = -1;
+function reshapeP(force) { const t = total(S); if (force || Math.abs(t - lastShapeTotal) > Math.max(0.5, t * 0.002)) { shape(P.av, S.fat, S.str, S.spd); lastShapeTotal = t; } }
+reshapeP(true);
+let tool = 0, autoOn = false;
+const useCd = [0, 0];
+const abil = { punch: 0, pound: 0, charge: 0, upper: 0 };
+const ABIL_CD = { punch: 0.45, pound: 6, charge: 4, upper: 3 };
+// Aura: little glowing cubes orbiting your feet
+const aura = new THREE.Group(); P.av.root.add(aura);
+const auraBits = [];
+for (let i = 0; i < 10; i++) { const m = new THREE.Mesh(BOX, new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0.85 })); m.scale.setScalar(0.35); aura.add(m); auraBits.push(m); }
+function refreshLook() {
+  P.av.mShirt.color.set(SHIRTS[S.shirt][1]);
+  P.av.mShoe.color.set(SHOE_COLORS[S.shoe]);
+  const a = AURAS[S.aura][1]; aura.visible = !!a;
+  auraBits.forEach((m, i) => m.material.color.set(a === 'rainbow' ? `hsl(${i * 36},100%,60%)` : a || '#fff'));
+}
 
 // ---------- Bots ----------
 const bots = [];
-const FACTORS = [0.15, 0.3, 0.5, 0.7, 0.9, 1.2, 1.6, 2.2, 3, 4.5];
-const names = [...BOT_NAMES].sort(() => Math.random() - 0.5);
-function botTarget(b) { return Math.max(20, b.factor * (S.fat + S.str + 100)); }
-function setBotStats(b, total) { b.fat = total * b.bias; b.str = total * (1 - b.bias); shape(b.av, b.fat, b.str); }
-function spawnBot(b) {
-  let x, z; do { x = rand(-150, 150); z = rand(-80, 40); } while (zoneAt(x, z) && !meets(zoneAt(x, z), b));
-  b.x = x; b.z = z; b.y = 0; b.vy = 0; b.hp = 100; b.ko = 0; b.state = 'wander'; b.timer = rand(2, 5); b.goal = null; b.angry = 0;
-  b.av.body.rotation.x = 0; b.av.body.position.y = 0;
+const HOMES = [['park', 6], ['snack', 3], ['iron', 3], ['speed', 3], ['feast', 3], ['titan', 3], ['summit', 3], ['candy', 2], ['volcano', 2], ['throne', 1]];
+const usedNames = new Set();
+function botName() { let n; do { n = pick(NAME_A) + pick(NAME_B) + (Math.random() < 0.4 ? Math.floor(rand(2, 99)) : ''); } while (usedNames.has(n)); usedNames.add(n); return n; }
+function botTarget(b) { return Math.max(20, b.factor * (S.fat + S.str + S.spd + 100)); }
+function setBotStats(b, t) {
+  const n = b.home.need;
+  b.fat = Math.max(t * b.bias[0], (n.fat || 0) * b.over);
+  b.str = Math.max(t * b.bias[1], (n.str || 0) * b.over);
+  b.spd = Math.max(t * b.bias[2], (n.spd || 0) * b.over);
+  shape(b.av, b.fat, b.str, b.spd);
 }
-for (let i = 0; i < 10; i++) {
-  const b = { name: names[i], factor: FACTORS[i] * rand(0.85, 1.15), bias: rand(0.15, 0.85), temper: pick([0.05, 0.05, 0.25, 0.25, 0.25, 0.55]), kx: 0, kz: 0, yaw: rand(0, 6), punchCd: 0, think: rand(2, 6), repT: 0 };
-  b.av = makeAvatar(pick(SKINS), pick(SHIRTS), pick(PANTS));
-  setBotStats(b, botTarget(b) * rand(0.6, 1));
+function setBossStats(b) { const t = Math.max(3e9, (S.fat + S.str) * 3); b.fat = t * 0.5; b.str = t * 0.5; b.spd = 5e8; shape(b.av, b.fat, b.str, b.spd); }
+function homePoint(b, inset = 0.4) { const Z = b.home; return { x: Z.x + rand(-Z.w, Z.w) * inset, z: Z.z + rand(-Z.d, Z.d) * inset }; }
+function spawnBot(b) {
+  let p = homePoint(b, 0.45);
+  if (b.home.safe) { const a = rand(0, 6.28), r = rand(80, 200); p = { x: Math.sin(a) * r, z: Math.cos(a) * r }; }
+  b.x = p.x; b.z = p.z; b.y = 0; b.vy = 0; b.hp = 100; b.ko = 0; b.state = 'wander'; b.timer = rand(2, 5); b.goal = null;
+  b.av.body.rotation.x = 0; b.kx = b.kz = 0;
+}
+for (const [hid, n] of HOMES) for (let i = 0; i < n; i++) {
+  const home = Zid(hid);
+  const r = [rand(0.1, 1), rand(0.1, 1), rand(0.05, 0.6)], sum = r[0] + r[1] + r[2];
+  const b = { name: botName(), home, factor: rand(0.2, 3) * (home.safe ? 0.5 : 1), bias: r.map(v => v / sum), over: rand(1.05, 1.8), temper: pick([0.05, 0.05, 0.25, 0.25, 0.25, 0.55]), kx: 0, kz: 0, yaw: rand(0, 6), punchCd: 0, think: rand(2, 6), repT: 0, air: 0 };
+  if (home.id === 'throne') { b.boss = true; b.name = 'THE COLOSSUS'; b.temper = 1; }
+  b.av = makeAvatar(b.boss ? '#8a8aa0' : pick(SKINS), b.boss ? '#3b2b5c' : pick(BOT_SHIRTS), b.boss ? '#1b1b28' : pick(PANTS));
+  if (b.boss) { b.av.extra = 1.8; b.av.mShoe.color.set('#ffd700'); } else b.av.mShoe.color.set(pick(SHOE_COLORS));
+  if (b.boss) setBossStats(b); else setBotStats(b, botTarget(b) * rand(0.6, 1));
   spawnBot(b);
-  const tag = document.createElement('div'); tag.className = 'tag outline';
+  const tag = document.createElement('div'); tag.className = 'tag outline' + (b.boss ? ' boss' : '');
   tag.innerHTML = `<div class="nm"></div><div class="sz"></div><div class="hb"><i></i></div>`;
-  document.getElementById('tags').appendChild(tag);
+  $('tags').appendChild(tag);
   b.tag = tag; b.tagNm = tag.querySelector('.nm'); b.tagSz = tag.querySelector('.sz'); b.tagHp = tag.querySelector('i');
   bots.push(b);
 }
 
 // ---------- Effects ----------
-const popsEl = document.getElementById('pops');
+const popsEl = $('pops');
 const tmpV = new THREE.Vector3();
 function toScreen(x, y, z) { tmpV.set(x, y, z).project(camera); return { x: (tmpV.x + 1) / 2 * innerWidth, y: (1 - tmpV.y) / 2 * innerHeight, ok: tmpV.z < 1 }; }
 function pop(text, color, x, y, z, size) {
@@ -667,97 +889,187 @@ function pop(text, color, x, y, z, size) {
   d.style.left = (s.x + rand(-30, 30)) + 'px'; d.style.top = (s.y + rand(-10, 10)) + 'px'; if (size) d.style.fontSize = size + 'px';
   popsEl.appendChild(d); setTimeout(() => d.remove(), 1000);
 }
-let toastT = 0;
-function toast(t, color = '#fff') { const el = document.getElementById('toast'); el.textContent = t; el.style.color = color; el.classList.add('show'); toastT = 2.4; }
+let toastT = 0, bannerT = 0;
+function toast(t, color = '#fff') { const el = $('toast'); el.textContent = t; el.style.color = color; el.classList.add('show'); toastT = 2.4; }
+function banner(t, s, color = '#fff') { const el = $('banner'); el.querySelector('.t').textContent = t; el.querySelector('.s').textContent = s || ''; el.querySelector('.t').style.color = color; el.classList.add('show'); bannerT = 2.6; }
 const rings = [];
-function ring(x, z, r, color = 0xffffff) {
-  const m = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 40), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }));
-  m.rotation.x = -Math.PI / 2; m.position.set(x, 0.3, z); scene.add(m); rings.push({ m, t: 0, r });
+const RING = new THREE.RingGeometry(0.85, 1, 48);
+function ring(x, z, r, color = 0xffffff, y = 0.3) {
+  const m = new THREE.Mesh(RING, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); scene.add(m); rings.push({ m, t: 0, r });
+}
+// Particles: a pool of little cubes
+const parts = [];
+const PARTMAX = 260;
+const partMesh = new THREE.InstancedMesh(BOX, new THREE.MeshLambertMaterial({ color: '#ffffff' }), PARTMAX);
+partMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); partMesh.count = 0; partMesh.frustumCulled = false; scene.add(partMesh);
+partMesh.setColorAt(0, new THREE.Color('#fff'));
+function burst(x, y, z, color, n, speed, size, grav = 30, life = 0.8) {
+  const c = new THREE.Color(color);
+  for (let i = 0; i < n; i++) {
+    if (parts.length >= PARTMAX) parts.shift();
+    parts.push({ x, y, z, vx: rand(-1, 1) * speed, vy: rand(0.3, 1.2) * speed, vz: rand(-1, 1) * speed, s: size * rand(0.6, 1.2), t: 0, life: life * rand(0.7, 1.2), c, g: grav });
+  }
+}
+const pm4 = new THREE.Matrix4(), pq = new THREE.Quaternion(), pv = new THREE.Vector3(), ps = new THREE.Vector3();
+function updateParts(dt) {
+  for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.t += dt; if (p.t > p.life) { parts.splice(i, 1); continue; } p.vy -= p.g * dt; p.x += p.vx * dt; p.y = Math.max(0.1, p.y + p.vy * dt); p.z += p.vz * dt; }
+  parts.forEach((p, i) => { const k = p.s * (1 - p.t / p.life); pm4.compose(pv.set(p.x, p.y, p.z), pq, ps.set(k, k, k)); partMesh.setMatrixAt(i, pm4); partMesh.setColorAt(i, p.c); });
+  partMesh.count = parts.length; partMesh.instanceMatrix.needsUpdate = true; if (partMesh.instanceColor) partMesh.instanceColor.needsUpdate = true;
 }
 let shake = 0;
+function flash() { const f = $('flash'); f.style.opacity = 1; setTimeout(() => f.style.opacity = 0, 120); }
+function bump(id) { const el = $(id); el.classList.add('bump'); setTimeout(() => el.classList.remove('bump'), 120); }
 
 // ---------- Sound ----------
 let ac = null;
 function tone(f, dur, type = 'square', vol = 0.05, slide = 0, delay = 0) {
-  if (!ac) return;
+  if (!ac || S.muted) return;
   const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, f + slide), t + dur);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
 }
 const sfx = {
-  eat: () => { tone(220, 0.07, 'square', 0.04, -80); tone(160, 0.08, 'square', 0.04, -60, 0.08); },
-  lift: () => { tone(110, 0.18, 'sawtooth', 0.035, 90); },
+  eat: () => { tone(220, 0.07, 'square', 0.035, -80); tone(160, 0.08, 'square', 0.035, -60, 0.08); },
+  lift: () => { tone(110, 0.18, 'sawtooth', 0.03, 90); },
   punch: () => { tone(140, 0.12, 'square', 0.06, -100); },
   hurt: () => { tone(300, 0.2, 'sawtooth', 0.05, -220); },
   buy: () => { tone(660, 0.08, 'triangle', 0.06); tone(990, 0.12, 'triangle', 0.06, 0, 0.08); },
   slam: () => { tone(70, 0.35, 'sawtooth', 0.08, -40); },
   ko: () => { tone(500, 0.4, 'triangle', 0.06, -380); },
+  whoosh: () => { tone(400, 0.25, 'sawtooth', 0.03, 500); },
+  gate: () => { tone(880, 0.08, 'triangle', 0.05); },
+  win: () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.18, 'triangle', 0.06, 0, i * 0.11)); },
+  lose: () => { [400, 300, 200].forEach((f, i) => tone(f, 0.2, 'triangle', 0.05, 0, i * 0.14)); },
+  grow: () => { [392, 523, 659].forEach((f, i) => tone(f, 0.14, 'sine', 0.06, 0, i * 0.07)); },
 };
 
-// ---------- Actions ----------
+// ---------- Training ----------
 function zoneMult(kind) { const Z = zoneAt(P.x, P.z); return Z ? Z[kind] : 1; }
+function addCoins(n) { S.coins += n; bump('v-coin'); }
 function useTool() {
   if (P.ko > 0) return;
-  if (tool === 2) return punch();
+  if (contest) return contestPress();
   if (useCd[tool] > 0) return;
   const isFood = tool === 0;
   const cd = cdFor(isFood ? S.gear.mouth : S.gear.grip);
   useCd[tool] = cd;
   const base = isFood ? FOODS[S.food].gain : WEIGHTS[S.weight].gain;
-  const gain = base * mult() * zoneMult(isFood ? 'food' : 'lift');
-  if (isFood) S.fat += gain; else S.str += gain;
-  S.coins += gain * 2;
+  const gain = base * mult() * zoneMult(isFood ? 'food' : 'lift') * gainBoost();
+  if (isFood) { S.fat += gain; bump('v-fat'); } else { S.str += gain; bump('v-str'); }
+  addCoins(gain * 2 * coinBoost());
   startUse(P.av, isFood ? 'eat' : 'lift', Math.min(cd, 0.5));
   (isFood ? sfx.eat : sfx.lift)();
-  const h = P.y + 5.8 * P.av.scale;
+  const s = P.av.scale, h = P.y + 5.8 * s;
   pop(`+${fmt(gain)} ${isFood ? 'Fat' : 'Strength'}`, isFood ? '#ffb02e' : '#ff6b78', P.x, h, P.z);
+  const fx = P.x + Math.sin(P.yaw) * s * 0.8, fz = P.z + Math.cos(P.yaw) * s * 0.8;
+  if (isFood) burst(fx, P.y + 4.4 * s, fz, pick(['#d2a15b', '#ff6fb5', '#f4d03f', '#8b5a2b']), 5, 5 * Math.sqrt(s), 0.22 * s, 25 * Math.sqrt(s), 0.6);
+  else burst(P.x, P.y + 5.2 * s, P.z, '#9fe0ff', 4, 4 * Math.sqrt(s), 0.18 * s, 25 * Math.sqrt(s), 0.6);
   reshapeP();
 }
-let lastShapeTotal = -1;
-function reshapeP() { const t = S.fat + S.str; if (Math.abs(t - lastShapeTotal) > Math.max(0.5, t * 0.002)) { shape(P.av, S.fat, S.str); lastShapeTotal = t; } }
-function punch() {
-  if (useCd[2] > 0 || P.ko > 0) return;
-  useCd[2] = 0.45;
-  startUse(P.av, 'punch', 0.3);
-  sfx.punch();
+let runAcc = 0, runPop = 0, runPopT = 0;
+function runTrain(dt, moving) {
+  if (!moving || P.y > 0.05) return;
+  runAcc += dt;
+  if (runAcc >= 0.5) {
+    runAcc -= 0.5;
+    const g = SHOES[S.shoe].gain * mult() * zoneMult('run') * gainBoost() * (1 + 0.25 * S.gear.feet);
+    S.spd += g; runPop += g; addCoins(g * 2 * coinBoost()); bump('v-spd');
+    reshapeP();
+  }
+  runPopT += dt;
+  if (runPopT > 1 && runPop > 0) { pop(`+${fmt(runPop)} Speed`, '#5fdcff', P.x, P.y + 5.8 * P.av.scale, P.z); runPop = 0; runPopT = 0; }
+  if (Math.random() < dt * 12) burst(P.x, 0.3, P.z, '#d8cfc0', 1, 3 * Math.sqrt(P.av.scale), 0.4 * P.av.scale, 10, 0.5);
+}
+
+// ---------- Combat ----------
+const reachMult = () => 1 + 0.12 * S.gear.reach;
+function nearestBot(range) {
   let best = null, bd = Infinity;
   for (const b of bots) {
     if (b.ko > 0) continue;
     const d = Math.hypot(b.x - P.x, b.z - P.z);
-    const reach = P.av.radius + b.av.radius + 2.2 * P.av.scale;
-    if (d < reach && d < bd) { best = b; bd = d; }
+    if (d < P.av.radius + b.av.radius + range && d < bd) { best = b; bd = d; }
   }
-  if (!best) return;
-  if (zoneAt(P.x, P.z)?.safe || zoneAt(best.x, best.z)?.safe) { toast('No fighting in Spawn Park!', '#ffd84a'); return; }
-  P.yaw = Math.atan2(best.x - P.x, best.z - P.z);
-  hitBot(best, damage(P, best), 1);
+  return best;
 }
-function hitBot(b, dmg, kb) {
+const safeHere = (x, z) => !!zoneAt(x, z)?.safe;
+function canAct(name) { return started && P.ko <= 0 && !contest && abil[name] <= 0; }
+function punch() {
+  if (!canAct('punch')) return;
+  abil.punch = ABIL_CD.punch / Math.min(1.8, spdBonus(P));
+  startUse(P.av, 'punch', 0.3); sfx.punch();
+  const b = nearestBot(2.2 * P.av.scale * reachMult());
+  if (!b) return;
+  if (safeHere(P.x, P.z) || safeHere(b.x, b.z)) { toast('No fighting in Spawn Park!', '#ffd84a'); return; }
+  P.yaw = Math.atan2(b.x - P.x, b.z - P.z);
+  hitBot(b, hit(10 + S.str, defOf(b)), 1);
+}
+function upper() {
+  if (!canAct('upper')) return;
+  abil.upper = ABIL_CD.upper;
+  startUse(P.av, 'upper', 0.45); sfx.whoosh();
+  const b = nearestBot(2.6 * P.av.scale * reachMult());
+  if (!b) return;
+  if (safeHere(P.x, P.z) || safeHere(b.x, b.z)) { toast('No fighting in Spawn Park!', '#ffd84a'); return; }
+  P.yaw = Math.atan2(b.x - P.x, b.z - P.z);
+  hitBot(b, hit(10 + S.str * 1.4, defOf(b), 2.2), 0.6, 3.2);
+  burst(b.x, b.y + 3 * b.av.scale, b.z, '#ffd84a', 10, 8 * Math.sqrt(b.av.scale), 0.3 * b.av.scale);
+}
+function pound() {
+  if (!canAct('pound') || P.y > 0.05) return;
+  abil.pound = ABIL_CD.pound;
+  P.vy = 22 * Math.sqrt(P.av.scale) * Math.sqrt(spdBonus(P)); P.pounding = true; sfx.whoosh();
+}
+function charge() {
+  if (!canAct('charge')) return;
+  abil.charge = ABIL_CD.charge;
+  P.dash = 0.45; P.dashHit = new Set(); sfx.whoosh();
+}
+function slam(power) {
+  const s = P.av.scale, r = (3 + P.av.radius * 2.2) * power * reachMult();
+  ring(P.x, P.z, r, power > 1 ? 0xff9a3d : 0xffd27a); sfx.slam(); shake = Math.max(shake, 0.25 + Math.min(0.6, s * 0.03) * power);
+  burst(P.x, 0.5, P.z, '#d8cfc0', Math.round(14 * power), 10 * Math.sqrt(s), 0.5 * s, 25, 0.7);
+  if (safeHere(P.x, P.z)) return;
+  for (const b of bots) {
+    if (b.ko > 0 || safeHere(b.x, b.z)) continue;
+    if (Math.hypot(b.x - P.x, b.z - P.z) < r + b.av.radius) hitBot(b, hit(10 + S.fat * 0.8 + S.str * 0.2, defOf(b), 1.1 * power), 1.6 * power);
+  }
+}
+function hitBot(b, dmg, kb, lift = 1) {
+  if (b.boss) dmg *= 0.12;
   b.hp -= dmg;
   const dx = b.x - P.x, dz = b.z - P.z, d = Math.hypot(dx, dz) || 1;
-  const push = kb * 14 * clamp(power(P) / (power(b) + 1), 0.3, 3);
-  b.kx += dx / d * push; b.kz += dz / d * push; b.vy = Math.max(b.vy, 6 * Math.sqrt(b.av.scale) * clamp(kb, 0.5, 2));
+  const ratio = clamp(total(P) / (total(b) + 1), 0.3, 3) * (b.boss ? 0.1 : 1);
+  const push = kb * 14 * ratio * Math.sqrt(P.av.scale);
+  b.kx += dx / d * push; b.kz += dz / d * push; b.vy = Math.max(b.vy, 6 * lift * Math.sqrt(b.av.scale) * clamp(kb * ratio, 0.3, 2));
   pop(`-${Math.round(dmg)}`, '#ff5a5a', b.x, b.y + 5.5 * b.av.scale, b.z);
+  burst(b.x, b.y + 3 * b.av.scale, b.z, '#ffffff', 4, 6 * Math.sqrt(b.av.scale), 0.2 * b.av.scale);
   if (b.hp <= 0) return koBot(b);
-  // Bigger ones fight back, smaller ones run
-  if (power(b) > power(P) * 0.8 && !(b.temper < 0.1 && Math.random() < 0.5)) { b.state = 'chase'; b.timer = rand(8, 14); }
+  if (b.boss) { b.state = 'chase'; return; }
+  if (total(b) > total(P) * 0.8 && !(b.temper < 0.1 && Math.random() < 0.5)) { b.state = 'chase'; b.timer = rand(8, 14); }
   else { b.state = 'flee'; b.timer = rand(3, 6); }
 }
+function bestGains() { return FOODS[S.food].gain + WEIGHTS[S.weight].gain + SHOES[S.shoe].gain; }
 function koBot(b) {
-  b.ko = 4; b.state = 'ko'; b.hp = 0;
-  const reward = (25 + power(b) * 0.1) * mult();
-  S.coins += reward; S.kos++;
-  sfx.ko();
+  b.ko = b.boss ? 60 : 5; b.state = 'ko'; b.hp = 0;
+  const reward = b.boss ? bestGains() * mult() * 3000 * coinBoost() : (25 + total(b) * 0.1) * mult() * coinBoost();
+  addCoins(reward); S.kos++;
+  if (b.boss) { S.bossKills++; banner('COLOSSUS DEFEATED!', `+${fmt(reward)} coins`, '#ffd84a'); sfx.win(); }
+  else sfx.ko();
   pop(`KO! +${fmt(reward)} 🪙`, '#ffd84a', b.x, b.y + 6 * b.av.scale, b.z, 28);
+  burst(b.x, b.y + 3 * b.av.scale, b.z, '#ffd84a', 16, 10 * Math.sqrt(b.av.scale), 0.35 * b.av.scale);
 }
 function hurtPlayer(b, dmg) {
-  if (P.invuln > 0 || P.ko > 0) return;
+  if (P.invuln > 0 || P.ko > 0 || safeHere(P.x, P.z)) return;
+  dmg *= (1 - 0.06 * S.gear.skin) * (S.boost.iron > 0 ? 0.5 : 1);
+  if (contest) endContest(false, 'You got hit!');
   P.hp -= dmg; P.hurtT = 4;
   const dx = P.x - b.x, dz = P.z - b.z, d = Math.hypot(dx, dz) || 1;
-  const push = 14 * clamp(power(b) / (power(P) + 1), 0.3, 3);
+  const push = 14 * clamp(total(b) / (total(P) + 1), 0.3, 3) * Math.sqrt(b.av.scale);
   P.kx += dx / d * push; P.kz += dz / d * push; P.vy = Math.max(P.vy, 5 * Math.sqrt(P.av.scale));
-  sfx.hurt(); shake = Math.max(shake, 0.3);
+  sfx.hurt(); shake = Math.max(shake, 0.3); flash();
   pop(`-${Math.round(dmg)}`, '#ff3030', P.x, P.y + 5.5 * P.av.scale, P.z);
   if (P.hp <= 0) {
     P.hp = 0; P.ko = 2.5;
@@ -767,51 +1079,175 @@ function hurtPlayer(b, dmg) {
     for (const o of bots) if (o.state === 'chase') { o.state = 'wander'; o.timer = rand(2, 4); }
   }
 }
-function slam() {
-  if (S.fat < 20) return;
-  const r = 3 + P.av.radius * 2.2;
-  ring(P.x, P.z, r, 0xffd27a); sfx.slam(); shake = Math.max(shake, 0.25 + Math.min(0.5, P.av.scale * 0.05));
-  if (zoneAt(P.x, P.z)?.safe) return;
-  for (const b of bots) {
-    if (b.ko > 0 || zoneAt(b.x, b.z)?.safe) continue;
-    if (Math.hypot(b.x - P.x, b.z - P.z) < r + b.av.radius) {
-      const a = 10 + S.fat * 0.8 + S.str * 0.2, d = 10 + b.fat + b.str * 0.3;
-      hitBot(b, clamp(22 * a / d, 1, 50), 1.6);
-    }
+
+// ---------- Contests: eating, arm wrestling, races ----------
+let contest = null;
+function nearPad() { return PADS.find(p => Math.hypot(P.x - p.x, P.z - p.z) < p.r + P.av.radius * 0.6 && meets(p.zone, P)); }
+function interact() {
+  if (!started || contest || P.ko > 0) return;
+  const p = nearPad(); if (!p) return;
+  if (p.cd > 0) { toast(`Ready again in ${Math.ceil(p.cd)}s`, '#ffd84a'); return; }
+  const Z = p.zone;
+  if (p.type === 'eat') {
+    const base = 1 / cdFor(0);
+    contest = { type: 'eat', pad: p, t: 15, me: 0, rivals: [0.55, 0.75, 0.95].map(k => ({ name: botName(), rate: base * k * Z.diff * rand(0.92, 1.08), score: 0 })) };
+    tool = 0; refreshHotbar();
+    banner('EATING CONTEST!', 'Click as fast as you can eat!', '#ffb02e');
+  } else if (p.type === 'arm') {
+    const opp = Math.max(30, S.str * rand(0.6, 1.5) * Z.diff);
+    contest = { type: 'arm', pad: p, t: 25, bar: 0, opp, name: botName() };
+    banner('ARM WRESTLE!', `vs ${contest.name} (💪 ${fmt(opp)}) · mash click!`, '#ff4f5e');
+  } else {
+    contest = { type: 'race', pad: p, t: 0, next: 1 };
+    GATES.forEach((g, i) => g.mm.emissive.set(i === 1 ? '#1d6f99' : '#000'));
+    banner('RACE!', 'Run through every gate and back to the white one', '#3fd0ff');
+  }
+  sfx.buy();
+}
+function contestPress() {
+  const c = contest;
+  if (c.type === 'eat') {
+    if (useCd[0] > 0) return;
+    useCd[0] = cdFor(S.gear.mouth); c.me++;
+    startUse(P.av, 'eat', 0.3); sfx.eat();
+    burst(P.x, P.y + 4.4 * P.av.scale, P.z, pick(['#d2a15b', '#ff6fb5', '#f4d03f']), 4, 5 * Math.sqrt(P.av.scale), 0.22 * P.av.scale, 25 * Math.sqrt(P.av.scale), 0.6);
+  } else if (c.type === 'arm') {
+    if (c.pressed) return; c.pressed = true;
+    c.bar += 0.07 * clamp(Math.sqrt(Math.max(1, S.str) / c.opp), 0.4, 2.5);
+    startUse(P.av, 'wrestle', 0.2); tone(180 + c.bar * 120, 0.05, 'square', 0.03);
   }
 }
-function buy(kind, i) {
-  if (kind === 'food' || kind === 'weights') {
-    const list = kind === 'food' ? FOODS : WEIGHTS, own = kind === 'food' ? S.ownFood : S.ownWeight;
-    if (own.includes(i)) { if (kind === 'food') S.food = i; else S.weight = i; }
-    else if (S.coins >= list[i].cost && (i === 0 || own.includes(i - 1))) { S.coins -= list[i].cost; own.push(i); if (kind === 'food') S.food = i; else S.weight = i; sfx.buy(); toast(`Got ${list[i].name}!`, '#4fdc6a'); }
-    else return;
+function endContest(win, msg) {
+  const c = contest; contest = null;
+  if (!c) return;
+  c.pad.cd = c.type === 'race' ? 3 : 20;
+  GATES.forEach(g => g.mm.emissive.set('#000'));
+  $('contest').classList.add('hidden');
+  if (!win) { if (msg) toast(msg, '#ff8a8a'); sfx.lose(); return; }
+  const Z = c.pad.zone;
+  let reward = 0, extra = '';
+  if (c.type === 'eat') {
+    reward = FOODS[S.food].gain * mult() * Z.food * gainBoost() * (win === 1 ? 60 : win === 2 ? 25 : 10);
+    const f = reward * 0.25; S.fat += f; extra = ` and +${fmt(f)} Fat`;
+  } else if (c.type === 'arm') {
+    reward = WEIGHTS[S.weight].gain * mult() * Z.lift * gainBoost() * 60;
+    const s = reward * 0.25; S.str += s; extra = ` and +${fmt(s)} Strength`;
   } else {
+    const par = 2 * Math.PI * Math.sqrt((c.pad.a ** 2 + c.pad.b ** 2) / 2) / 26;
+    reward = SHOES[S.shoe].gain * mult() * Z.run * gainBoost() * 50 * clamp(par / c.t, 0.3, 2.5);
+    const s = reward * 0.25; S.spd += s; extra = ` and +${fmt(s)} Speed`;
+    if (!S.bestLap || c.t < S.bestLap) { S.bestLap = c.t; extra += ' · new best lap!'; }
+  }
+  reward *= coinBoost();
+  addCoins(reward); reshapeP();
+  sfx.win();
+  banner(c.type !== 'eat' || win === 1 ? 'YOU WIN!' : win === 2 ? '2ND PLACE!' : '3RD PLACE', `+${fmt(reward)} coins${extra}`, '#ffd84a');
+  burst(P.x, P.y + 6 * P.av.scale, P.z, '#ffd84a', 24, 10 * Math.sqrt(P.av.scale), 0.35 * P.av.scale);
+}
+function updateContest(dt) {
+  const c = contest; if (!c) return;
+  const box = $('contest'); box.classList.remove('hidden');
+  if (c.type === 'eat') {
+    c.t -= dt;
+    for (const r of c.rivals) r.score += r.rate * dt * rand(0.6, 1.4);
+    const all = [{ name: 'You', score: c.me, me: true }, ...c.rivals.map(r => ({ name: r.name, score: Math.floor(r.score) }))].sort((a, b) => b.score - a.score);
+    box.innerHTML = `<h4>🍔 Eating Contest · ${Math.ceil(c.t)}s</h4>` + all.map((e, i) => `<div class="row${e.me ? ' me' : ''}"><span>${i + 1}. ${e.name}</span><span>${e.score} bites</span></div>`).join('') + `<p>Click (or USE) to take a bite. Big Mouth helps!</p>`;
+    if (c.t <= 0) { const place = all.findIndex(e => e.me) + 1; endContest(place <= 3 ? place : false, 'You came last. Upgrade Big Mouth!'); }
+  } else if (c.type === 'arm') {
+    c.t -= dt;
+    c.bar -= 0.3 * dt * (0.8 + Math.sin(performance.now() / 300) * 0.25);
+    box.innerHTML = `<h4>💪 Arm Wrestle vs ${c.name} · ${Math.ceil(c.t)}s</h4><div id="tug"><i style="width:${(c.bar + 1) * 50}%"></i></div><p>Mash click (or USE)! You 💪 ${fmt(S.str)} vs ${fmt(c.opp)}</p>`;
+    if (c.bar >= 1) endContest(true); else if (c.bar <= -1 || c.t <= 0) endContest(false, `${c.name} wins!`);
+  } else {
+    c.t += dt;
+    const g = GATES[c.next];
+    if (Math.hypot(P.x - g.x, P.z - g.z) < 14 + P.av.radius * 0.5) {
+      sfx.gate(); g.mm.emissive.set('#000');
+      burst(g.x, 6, g.z, '#3fd0ff', 10, 8, 0.6);
+      if (c.next === 0) return endContest(true);
+      c.next = (c.next + 1) % GATES.length; GATES[c.next].mm.emissive.set('#1d6f99');
+    }
+    box.innerHTML = `<h4>🏁 Race · ${c.t.toFixed(1)}s</h4><p>Next: ${c.next === 0 ? 'the white FINISH gate' : 'gate ' + c.next + ' / ' + (GATES.length - 1)} · best lap ${S.bestLap ? S.bestLap.toFixed(1) + 's' : '–'}</p>`;
+    if (c.t > 120 || zoneAt(P.x, P.z)?.id !== 'speed') endContest(false, 'Race cancelled');
+  }
+}
+
+// ---------- Shop / rebirth ----------
+function boostCost(b) { return Math.max(300, b.k * bestGains() * mult()); }
+function buy(kind, i) {
+  if (kind === 'food' || kind === 'weights' || kind === 'shoes') {
+    const list = { food: FOODS, weights: WEIGHTS, shoes: SHOES }[kind], ok = { food: 'ownFood', weights: 'ownWeight', shoes: 'ownShoe' }[kind], cur = { food: 'food', weights: 'weight', shoes: 'shoe' }[kind];
+    const own = S[ok];
+    if (own.includes(i)) S[cur] = i;
+    else if (S.coins >= list[i].cost && (i === 0 || own.includes(i - 1))) { S.coins -= list[i].cost; own.push(i); S[cur] = i; sfx.buy(); toast(`Got ${list[i].name}!`, '#4fdc6a'); burst(P.x, P.y + 6 * P.av.scale, P.z, '#4fdc6a', 16, 8 * Math.sqrt(P.av.scale), 0.3 * P.av.scale); }
+    else return;
+  } else if (kind === 'gear') {
     const g = GEAR[i], l = S.gear[g.id];
     if (l >= g.max) return;
     const cost = Math.floor(g.base * Math.pow(g.grow, l));
     if (S.coins < cost) return;
     S.coins -= cost; S.gear[g.id]++; sfx.buy();
+  } else if (kind === 'boosts') {
+    const b = BOOSTS[i], cost = boostCost(b);
+    if (S.coins < cost) return;
+    S.coins -= cost; S.boost[b.id] += 300; sfx.buy(); toast(`${b.name} active!`, '#d9a6ff');
+  } else if (kind === 'shirt' || kind === 'aura') {
+    const list = kind === 'shirt' ? SHIRTS : AURAS, own = kind === 'shirt' ? S.ownShirt : S.ownAura;
+    if (own.includes(i)) S[kind] = i;
+    else if (S.coins >= list[i][2]) { S.coins -= list[i][2]; own.push(i); S[kind] = i; sfx.buy(); }
+    else return;
+    refreshLook();
   }
   save(); renderShop(); refreshHotbar();
 }
-function rebirth() {
-  if (S.fat + S.str < rebirthNeed()) return;
-  S.rebirths++; S.fat = 0; S.str = 0; S.coins = 0;
-  P.x = 0; P.z = 6; P.hp = 100; P.invuln = 2;
-  shape(P.av, 0, 0); lastShapeTotal = 0;
-  for (const b of bots) { setBotStats(b, botTarget(b) * rand(0.6, 1)); spawnBot(b); }
-  save(); closePanels(); sfx.buy();
-  toast(`Rebirth ${S.rebirths}! Everything ×${mult()}`, '#d9a6ff');
+// How many rebirths in a row you can afford (each one costs 3× the last)
+function rebirthsAffordable(max = 1e9) { let n = 0, need = 0; const t = S.fat + S.str + S.spd; while (n < max && need + rebirthNeed(S.rebirths + n) <= t) { need += rebirthNeed(S.rebirths + n); n++; } return n; }
+function wipeRun() {
+  S.fat = 0; S.str = 0; S.spd = 0; S.coins = 0;
+  S.food = S.weight = S.shoe = 0; S.ownFood = [0]; S.ownWeight = [0]; S.ownShoe = [0];
+  P.x = 0; P.z = 8; P.y = 0; P.hp = 100; P.invuln = 2; P.kx = P.kz = 0;
+  if (contest) endContest(false);
+  reshapeP(true); refreshLook(); refreshHotbar();
+  lastSize = Math.floor(P.av.scale);
+  for (const b of bots) { if (b.boss) setBossStats(b); else setBotStats(b, botTarget(b) * rand(0.6, 1)); spawnBot(b); }
+}
+function rebirth(n) {
+  const can = rebirthsAffordable(n === 'max' ? 1e9 : n);
+  if (can < 1 || (n !== 'max' && can < n)) return;
+  S.rebirths += can;
+  wipeRun(); save(); closePanels(); sfx.grow();
+  banner(`REBIRTH${can > 1 ? ' ×' + can : ''}!`, `Everything you gain is now ×${fmt(mult())}`, '#d9a6ff');
+  ring(0, 8, 30, 0xb15cff);
+}
+function ascend() {
+  if (S.rebirths < ASC_NEED) return;
+  S.asc++; S.rebirths = 0;
+  wipeRun(); save(); closePanels(); sfx.win();
+  banner('ASCENDED!', `Ascension ${S.asc} · everything ×${fmt(mult())}`, '#ffb36b');
+  ring(0, 8, 50, 0xff9a3d);
 }
 
 // ---------- UI ----------
-const $ = id => document.getElementById(id);
 let shopTab = 'food';
+function itemRows(L, list, own, cur, kind, unit) {
+  list.forEach((it, i) => {
+    const has = own.includes(i), prevOwned = i === 0 || own.includes(i - 1);
+    const row = document.createElement('div'); row.className = 'item' + (!has && !prevOwned ? ' locked' : '');
+    row.innerHTML = `<div class="e">${it.e}</div><div class="t"><b>${it.name}</b><span>+${fmt(it.gain)} ${unit}${!has && !prevOwned ? ' · buy the one above first' : ''}</span></div>`;
+    const btn = document.createElement('button');
+    if (has) { btn.textContent = cur === i ? 'Equipped' : 'Equip'; btn.className = 'eq'; btn.disabled = cur === i; }
+    else { btn.textContent = `🪙 ${fmt(it.cost)}`; btn.disabled = !prevOwned || S.coins < it.cost; }
+    btn.onclick = () => buy(kind, i); row.appendChild(btn); L.appendChild(row);
+  });
+}
 function renderShop() {
-  const L = $('shoplist'); L.innerHTML = '';
+  const L = $('shoplist'); const st = L.scrollTop; L.innerHTML = '';
+  $('shopcoins').textContent = `🪙 ${fmt(S.coins)}`;
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === shopTab));
-  if (shopTab === 'gear') {
+  if (shopTab === 'food') itemRows(L, FOODS, S.ownFood, S.food, 'food', 'Fat per bite');
+  else if (shopTab === 'weights') itemRows(L, WEIGHTS, S.ownWeight, S.weight, 'weights', 'Strength per rep');
+  else if (shopTab === 'shoes') itemRows(L, SHOES, S.ownShoe, S.shoe, 'shoes', 'Speed per half-second of running');
+  else if (shopTab === 'gear') {
     GEAR.forEach((g, i) => {
       const l = S.gear[g.id], max = l >= g.max, cost = Math.floor(g.base * Math.pow(g.grow, l));
       const row = document.createElement('div'); row.className = 'item';
@@ -821,76 +1257,138 @@ function renderShop() {
       btn.disabled = max || S.coins < cost;
       btn.onclick = () => buy('gear', i); row.appendChild(btn); L.appendChild(row);
     });
-    return;
+  } else if (shopTab === 'boosts') {
+    BOOSTS.forEach((b, i) => {
+      const cost = boostCost(b), left = S.boost[b.id];
+      const row = document.createElement('div'); row.className = 'item';
+      row.innerHTML = `<div class="e">${b.e}</div><div class="t"><b>${b.name}${left > 0 ? ` <small>${fmtT(left)} left</small>` : ''}</b><span>${b.desc}. Buying more adds time.</span></div>`;
+      const btn = document.createElement('button'); btn.textContent = `🪙 ${fmt(cost)}`; btn.disabled = S.coins < cost;
+      btn.onclick = () => buy('boosts', i); row.appendChild(btn); L.appendChild(row);
+    });
+  } else {
+    const head = t => { const h = document.createElement('div'); h.className = 'coinline'; h.style.color = '#fff'; h.textContent = t; L.appendChild(h); };
+    head('Shirt colour');
+    SHIRTS.forEach(([n, c, cost], i) => {
+      const has = S.ownShirt.includes(i);
+      const row = document.createElement('div'); row.className = 'item';
+      row.innerHTML = `<div class="swatch" style="background:${c}"></div><div class="t"><b>${n}</b></div>`;
+      const btn = document.createElement('button');
+      if (has) { btn.textContent = S.shirt === i ? 'Wearing' : 'Wear'; btn.className = 'eq'; btn.disabled = S.shirt === i; } else { btn.textContent = `🪙 ${fmt(cost)}`; btn.disabled = S.coins < cost; }
+      btn.onclick = () => buy('shirt', i); row.appendChild(btn); L.appendChild(row);
+    });
+    head('Aura');
+    AURAS.forEach(([n, c, cost], i) => {
+      const has = S.ownAura.includes(i);
+      const row = document.createElement('div'); row.className = 'item';
+      row.innerHTML = `<div class="swatch" style="background:${c === 'rainbow' ? 'linear-gradient(90deg,red,orange,yellow,lime,cyan,blue,violet)' : c || 'transparent'}"></div><div class="t"><b>${n}</b><span>${c ? 'Glowing cubes orbit your feet' : 'No aura'}</span></div>`;
+      const btn = document.createElement('button');
+      if (has) { btn.textContent = S.aura === i ? 'On' : 'Use'; btn.className = 'eq'; btn.disabled = S.aura === i; } else { btn.textContent = `🪙 ${fmt(cost)}`; btn.disabled = S.coins < cost; }
+      btn.onclick = () => buy('aura', i); row.appendChild(btn); L.appendChild(row);
+    });
   }
-  const list = shopTab === 'food' ? FOODS : WEIGHTS, own = shopTab === 'food' ? S.ownFood : S.ownWeight, cur = shopTab === 'food' ? S.food : S.weight;
-  list.forEach((it, i) => {
-    const has = own.includes(i), prevOwned = i === 0 || own.includes(i - 1);
-    const row = document.createElement('div'); row.className = 'item' + (!has && !prevOwned ? ' locked' : '');
-    row.innerHTML = `<div class="e">${it.e}</div><div class="t"><b>${it.name}</b><span>+${fmt(it.gain)} ${shopTab === 'food' ? 'Fat' : 'Strength'} per ${shopTab === 'food' ? 'bite' : 'rep'}${!has && !prevOwned ? ' · buy the one above first' : ''}</span></div>`;
-    const btn = document.createElement('button');
-    if (has) { btn.textContent = cur === i ? 'Equipped' : 'Equip'; btn.className = 'eq'; btn.disabled = cur === i; }
-    else { btn.textContent = `🪙 ${fmt(it.cost)}`; btn.disabled = !prevOwned || S.coins < it.cost; }
-    btn.onclick = () => buy(shopTab, i); row.appendChild(btn); L.appendChild(row);
-  });
+  L.scrollTop = st;
 }
 function renderRebirth() {
-  const need = rebirthNeed(), have = S.fat + S.str;
-  $('rb-mult').innerHTML = `×${mult()} → <em>×${mult() + 1}</em>`;
+  const need = rebirthNeed(S.rebirths), have = S.fat + S.str + S.spd;
+  $('rb-mult').innerHTML = `×${fmt(mult())} → <em>×${fmt((2 + S.rebirths) * Math.pow(3, S.asc))}</em>`;
   $('rb-bar').style.width = Math.min(100, have / need * 100) + '%';
-  $('rb-text').textContent = `${fmt(have)} / ${fmt(need)} Fat + Strength`;
-  $('rb-go').disabled = have < need;
+  $('rb-text').textContent = `${fmt(have)} / ${fmt(need)} Fat + Strength + Speed`;
+  const maxN = rebirthsAffordable();
+  document.querySelectorAll('[data-rb]').forEach(b => {
+    const k = b.dataset.rb, n = k === 'max' ? maxN : +k;
+    let cost = 0; for (let i = 0; i < Math.max(1, n); i++) cost += rebirthNeed(S.rebirths + i);
+    b.innerHTML = k === 'max' ? `Max (${maxN})<small>${maxN ? '+' + maxN + ' rebirths' : 'not enough yet'}</small>` : `+${n}<small>${fmt(cost)}</small>`;
+    b.disabled = k === 'max' ? maxN < 1 : maxN < n;
+  });
+  $('asc-text').innerHTML = `Ascension ${S.asc}: reach <b>${ASC_NEED} rebirths</b> (you have ${S.rebirths}) to ascend. It resets your rebirths and run, and multiplies everything ×3 forever.`;
+  $('asc-go').disabled = S.rebirths < ASC_NEED;
 }
 function openPanel(id) { closePanels(); $(id).classList.remove('hidden'); if (id === 'shop') renderShop(); else renderRebirth(); }
 function closePanels() { $('shop').classList.add('hidden'); $('rebirth').classList.add('hidden'); }
 const panelOpen = () => !$('shop').classList.contains('hidden') || !$('rebirth').classList.contains('hidden');
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = closePanels);
-document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { shopTab = b.dataset.tab; renderShop(); });
-$('b-shop').onclick = $('m-shop').onclick = () => openPanel('shop');
-$('b-rebirth').onclick = $('m-rebirth').onclick = () => openPanel('rebirth');
-$('rb-go').onclick = rebirth;
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { shopTab = b.dataset.tab; $('shoplist').scrollTop = 0; renderShop(); });
+document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openPanel(b.dataset.open));
+document.querySelectorAll('.b-mute').forEach(b => b.onclick = toggleMute);
+function toggleMute() { S.muted = !S.muted; document.querySelectorAll('.b-mute span').forEach(s => s.textContent = S.muted ? '🔇' : '🔊'); save(); }
+document.querySelectorAll('[data-rb]').forEach(b => b.onclick = () => rebirth(b.dataset.rb === 'max' ? 'max' : +b.dataset.rb));
+$('asc-go').onclick = ascend;
 document.querySelectorAll('.slot').forEach(s => s.onclick = () => selectTool(+s.dataset.t));
+document.querySelectorAll('.ab').forEach(a => a.addEventListener('pointerdown', e => { e.preventDefault(); ({ punch, pound, charge, upper })[a.dataset.a](); }));
 $('auto').onclick = () => { autoOn = !autoOn; $('auto').classList.toggle('on', autoOn); };
+$('prompt').onclick = interact;
 function selectTool(t) { tool = t; refreshHotbar(); }
 function refreshHotbar() {
   document.querySelectorAll('.slot').forEach(s => s.classList.toggle('on', +s.dataset.t === tool));
   $('h-food').textContent = FOODS[S.food].name; $('h-food-e').textContent = FOODS[S.food].e;
   $('h-w').textContent = WEIGHTS[S.weight].name; $('h-w-e').textContent = WEIGHTS[S.weight].e;
   $('auto').classList.toggle('hidden', !S.gear.auto);
-  setItem(P.av, tool === 0 ? 'f' + S.food : tool === 1 ? 'w' + S.weight : 'fist', tool === 0 ? () => foodMesh(S.food) : tool === 1 ? () => weightMesh(S.weight) : null);
+  setItem(P.av, tool === 0 ? 'f' + S.food : 'w' + S.weight, tool === 0 ? () => foodMesh(S.food) : () => weightMesh(S.weight));
+  P.av.mShoe.color.set(SHOE_COLORS[S.shoe]);
 }
-let uiT = 0;
+let uiT = 0, lastZone = null;
 function updateUI(dt) {
+  const cds = [cdFor(S.gear.mouth), cdFor(S.gear.grip)];
+  for (let i = 0; i < 2; i++) $('cd' + i).style.width = (useCd[i] / cds[i] * 100) + '%';
+  document.querySelectorAll('.ab').forEach(a => { const k = a.dataset.a; a.querySelector('.cdv').style.height = clamp(abil[k] / ABIL_CD[k], 0, 1) * 100 + '%'; });
   uiT -= dt; if (uiT > 0) return; uiT = 0.15;
-  $('v-fat').textContent = fmt(S.fat); $('v-str').textContent = fmt(S.str); $('v-coin').textContent = fmt(S.coins);
-  $('v-mult').textContent = `×${mult()}`;
-  $('hpbar').style.width = (P.hp) + '%';
+  $('v-fat').textContent = fmt(S.fat); $('v-str').textContent = fmt(S.str); $('v-spd').textContent = fmt(S.spd); $('v-coin').textContent = fmt(S.coins);
+  $('v-mult').textContent = `×${fmt(mult())}`;
+  $('hpbar').style.width = P.hp + '%';
   const Z = zoneAt(P.x, P.z);
   $('zone').textContent = Z ? `📍 ${Z.name}${Z.safe ? ' · safe zone' : multText(Z) ? ' · ' + multText(Z) : ''}` : '📍 Out and about';
-  const ready = S.fat + S.str >= rebirthNeed();
-  $('b-rebirth').classList.toggle('ready', ready); $('m-rebirth').classList.toggle('ready', ready);
-  const all = [{ name: 'You', p: S.fat + S.str, me: true }, ...bots.map(b => ({ name: b.name, p: power(b) }))].sort((a, b) => b.p - a.p);
-  $('rows').innerHTML = all.slice(0, 8).map((e, i) => `<div class="row${e.me ? ' me' : ''}"><span>${i + 1}.</span><span class="n">${e.name}</span><span>${fmt(e.p)}</span></div>`).join('') +
-    (all.slice(0, 8).some(e => e.me) ? '' : `<div class="row me"><span>${all.findIndex(e => e.me) + 1}.</span><span class="n">You</span><span>${fmt(S.fat + S.str)}</span></div>`);
+  if (Z !== lastZone) { if (Z) banner(Z.name, Z.safe ? 'Safe zone' : multText(Z), Z.color === '#2d2d3a' ? '#c9a6ff' : Z.color); lastZone = Z; }
+  $('boosts').innerHTML = BOOSTS.filter(b => S.boost[b.id] > 0).map(b => `<span>${b.e} ${b.name} ${fmtT(S.boost[b.id])}</span>`).join('');
+  const ready = rebirthsAffordable(1) > 0;
+  document.querySelectorAll('.b-rebirth').forEach(b => b.classList.toggle('ready', ready));
+  const all = [{ name: 'You', p: total(S), me: true }, ...bots.map(b => ({ name: b.name, p: total(b), boss: b.boss }))].sort((a, b) => b.p - a.p);
+  const top = all.slice(0, 8);
+  $('rows').innerHTML = top.map((e, i) => `<div class="row${e.me ? ' me' : ''}${e.boss ? ' boss' : ''}"><span>${i + 1}.</span><span class="n">${e.name}</span><span>${fmt(e.p)}</span></div>`).join('') +
+    (top.some(e => e.me) ? '' : `<div class="row me"><span>${all.findIndex(e => e.me) + 1}.</span><span class="n">You</span><span>${fmt(total(S))}</span></div>`);
+  document.querySelector('[data-a="pound"]').classList.toggle('locked', S.fat < 20);
+  document.querySelector('[data-a="charge"]').classList.toggle('locked', S.spd < 20);
+  document.querySelector('[data-a="upper"]').classList.toggle('locked', S.str < 20);
+  const pad = !contest && nearPad();
+  $('prompt').classList.toggle('hidden', !pad);
+  if (pad) $('prompt').innerHTML = `<b>${isTouch ? 'TAP' : 'E'}</b>${pad.cd > 0 ? 'Ready in ' + Math.ceil(pad.cd) + 's' : pad.type === 'eat' ? 'Eating Contest' : pad.type === 'arm' ? 'Arm Wrestle' : 'Start race'}`;
   if (!$('shop').classList.contains('hidden')) renderShop();
   if (!$('rebirth').classList.contains('hidden')) renderRebirth();
+  drawMini();
+}
+// Minimap
+const mini = $('mini'), mg = mini.getContext('2d');
+function drawMini() {
+  const W = mini.width, k = W / (2 * WORLD), X = x => (x + WORLD) * k, Y = z => (z + WORLD) * k;
+  mg.fillStyle = '#4f9a40'; mg.fillRect(0, 0, W, W);
+  mg.strokeStyle = '#b9b2a4'; mg.lineWidth = 16 * k * 1.5;
+  for (const p of PATHS) { mg.beginPath(); mg.moveTo(X(p.a.x), Y(p.a.z)); mg.lineTo(X(p.b.x), Y(p.b.z)); mg.stroke(); }
+  for (const Z of ZONES) {
+    const ok = meets(Z, P);
+    mg.globalAlpha = ok ? 1 : 0.45; mg.fillStyle = Z.color; mg.fillRect(X(Z.x - Z.w / 2), Y(Z.z - Z.d / 2), Z.w * k, Z.d * k);
+    mg.globalAlpha = 1; if (!ok) { mg.font = `${W * 0.06}px sans-serif`; mg.textAlign = 'center'; mg.fillText('🔒', X(Z.x), Y(Z.z) + W * 0.02); }
+  }
+  for (const b of bots) { if (b.ko > 0) continue; mg.fillStyle = b.boss ? '#ff2a2a' : b.state === 'chase' ? '#ff5a5a' : '#ffffff'; mg.beginPath(); mg.arc(X(b.x), Y(b.z), b.boss ? 7 : 3.5, 0, 7); mg.fill(); }
+  mg.save(); mg.translate(X(P.x), Y(P.z)); mg.rotate(Math.PI - P.yaw);
+  mg.fillStyle = '#ffd84a'; mg.strokeStyle = '#000'; mg.lineWidth = 2; mg.beginPath(); mg.moveTo(0, -10); mg.lineTo(7, 8); mg.lineTo(-7, 8); mg.closePath(); mg.fill(); mg.stroke(); mg.restore();
 }
 
 // ---------- Input ----------
 const keys = {};
 let holdUse = false, camYaw = Math.PI, camPitch = 0.38, camDist = 16, dragging = false, lastMX = 0, lastMY = 0;
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
-if (isTouch) { document.body.classList.add('touch'); $('ctl').innerHTML = 'Left stick moves · drag the screen to look · <b>USE</b> eats or lifts · <b>👊</b> punches<br />Tap the slots at the bottom to switch between food, weight and fists. Jump and land near someone to body-slam them.'; }
+if (isTouch) { document.body.classList.add('touch'); $('ctl').innerHTML = 'Left stick moves · drag the screen to look · <b>USE</b> eats or lifts · run to gain Speed<br />Buttons on the right: 👊 punch, 💥 ground pound, 🏈 charge, 🚀 uppercut. Tap the prompt on contest pads.'; }
 addEventListener('keydown', e => {
-  if (e.repeat && !['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) { keys[e.code] = true; return; }
-  keys[e.code] = true;
+  const first = !e.repeat; keys[e.code] = true;
   if (!started) return;
-  if (e.code === 'Digit1') selectTool(0); if (e.code === 'Digit2') selectTool(1); if (e.code === 'Digit3') selectTool(2);
-  if (e.code === 'KeyF') punch();
-  if (e.code === 'KeyB') panelOpen() && !$('shop').classList.contains('hidden') ? closePanels() : openPanel('shop');
-  if (e.code === 'KeyR') panelOpen() && !$('rebirth').classList.contains('hidden') ? closePanels() : openPanel('rebirth');
-  if (e.code === 'Escape') closePanels();
   if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+  if (!first) return;
+  if (e.code === 'Digit1') selectTool(0); if (e.code === 'Digit2') selectTool(1);
+  if (e.code === 'KeyF') punch(); if (e.code === 'KeyG') pound(); if (e.code === 'KeyC') charge(); if (e.code === 'KeyV') upper();
+  if (e.code === 'KeyE') interact();
+  if (e.code === 'KeyM') toggleMute();
+  if (e.code === 'KeyB') { if (!$('shop').classList.contains('hidden')) closePanels(); else openPanel('shop'); }
+  if (e.code === 'KeyR') { if (!$('rebirth').classList.contains('hidden')) closePanels(); else openPanel('rebirth'); }
+  if (e.code === 'Escape') closePanels();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 const cv = renderer.domElement;
@@ -899,7 +1397,7 @@ cv.addEventListener('pointerdown', e => {
   if (!started) return;
   if (e.pointerType === 'touch') { camTouch = { id: e.pointerId, x: e.clientX, y: e.clientY }; return; }
   if (e.button === 2) { dragging = true; lastMX = e.clientX; lastMY = e.clientY; }
-  if (e.button === 0) { holdUse = true; if (panelOpen()) closePanels(); }
+  if (e.button === 0) { holdUse = true; if (contest?.type === 'arm') contest.pressed = false; if (panelOpen()) closePanels(); }
 });
 addEventListener('pointermove', e => {
   if (dragging && e.pointerType !== 'touch') { camYaw -= (e.clientX - lastMX) * 0.006; camPitch = clamp(camPitch + (e.clientY - lastMY) * 0.004, -0.1, 1.3); lastMX = e.clientX; lastMY = e.clientY; }
@@ -912,8 +1410,7 @@ addEventListener('pointerup', e => {
   if (joyId === e.pointerId) { joyId = null; joy.x = joy.y = 0; $('knob').style.transform = ''; }
 });
 addEventListener('pointercancel', e => { if (joyId === e.pointerId) { joyId = null; joy.x = joy.y = 0; $('knob').style.transform = ''; } if (camTouch && e.pointerId === camTouch.id) camTouch = null; });
-cv.addEventListener('wheel', e => { camDist = clamp(camDist * (e.deltaY > 0 ? 1.1 : 0.9), 6, 40); }, { passive: true });
-// Touch controls
+cv.addEventListener('wheel', e => { camDist = clamp(camDist * (e.deltaY > 0 ? 1.1 : 0.9), 6, 50); }, { passive: true });
 let joyId = null, camTouch = null; const joy = { x: 0, y: 0 };
 function moveJoy(e) {
   const r = $('joy').getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
@@ -923,19 +1420,20 @@ function moveJoy(e) {
 }
 $('joy').addEventListener('pointerdown', e => { joyId = e.pointerId; moveJoy(e); e.preventDefault(); });
 let touchUse = false, touchJump = false;
-$('t-use').addEventListener('pointerdown', e => { touchUse = true; e.preventDefault(); });
+$('t-use').addEventListener('pointerdown', e => { touchUse = true; if (contest?.type === 'arm') contest.pressed = false; e.preventDefault(); });
 $('t-use').addEventListener('pointerup', () => touchUse = false); $('t-use').addEventListener('pointerleave', () => touchUse = false);
 $('t-jump').addEventListener('pointerdown', e => { touchJump = true; e.preventDefault(); });
 $('t-jump').addEventListener('pointerup', () => touchJump = false);
-$('t-punch').addEventListener('pointerdown', e => { punch(); e.preventDefault(); });
 
 let started = false;
 $('play').onclick = () => {
   started = true; $('start').classList.add('hidden'); $('hud').classList.remove('hidden');
   if (isTouch) $('touch').classList.remove('hidden');
   try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
-  refreshHotbar();
-  toast(S.rebirths || S.fat + S.str > 0 ? 'Welcome back!' : 'Eat and lift to grow!', '#ffd84a');
+  document.querySelectorAll('.b-mute span').forEach(s => s.textContent = S.muted ? '🔇' : '🔊');
+  refreshHotbar(); refreshLook();
+  lastZone = zoneAt(P.x, P.z);
+  banner('CHOMP & PUMP', total(S) > 0 || S.rebirths ? 'Welcome back!' : 'Eat, lift and run to grow!', '#ffd84a');
 };
 
 // ---------- Simulation ----------
@@ -944,8 +1442,8 @@ function physics(e, dt, mx, mz, spd, wantJump) {
   e.x += (mx * spd + e.kx) * dt; e.z += (mz * spd + e.kz) * dt;
   const decay = Math.exp(-dt * 5); e.kx *= decay; e.kz *= decay;
   const g = 50 * Math.sqrt(s);
-  if (e.y <= 0 && wantJump) { e.vy = 17 * Math.sqrt(s); }
-  e.vy -= g * dt; e.y += e.vy * dt;
+  if (e.y <= 0 && wantJump) e.vy = 17 * Math.sqrt(s) * Math.sqrt(spdBonus(e));
+  e.vy -= g * (e.pounding && e.vy < 0 ? 2.2 : 1) * dt; e.y += e.vy * dt;
   let landed = false;
   if (e.y <= 0) { if (e.vy < -8 * Math.sqrt(s) && e.air > 0.25) landed = true; e.y = 0; e.vy = 0; e.air = 0; } else e.air = (e.air || 0) + dt;
   fence(e, e.av.radius * 0.6);
@@ -959,112 +1457,151 @@ function separate(a, b, ma, mb) {
     b.x += dx / d * o * (1 - t); b.z += dz / d * o * (1 - t);
   }
 }
-function faceTo(e, tx, dt) {
-  let d = tx - e.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+function faceTo(e, target, dt) {
+  let d = target - e.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
   e.yaw += d * Math.min(1, dt * 12);
 }
-
+let lastSize = Math.floor(P.av.scale);
 function updatePlayer(dt) {
   P.invuln = Math.max(0, P.invuln - dt);
-  for (let i = 0; i < 3; i++) useCd[i] = Math.max(0, useCd[i] - dt);
+  for (let i = 0; i < 2; i++) useCd[i] = Math.max(0, useCd[i] - dt);
+  for (const k in abil) abil[k] = Math.max(0, abil[k] - dt);
+  for (const k in S.boost) S.boost[k] = Math.max(0, S.boost[k] - dt);
+  for (const p of PADS) p.cd = Math.max(0, p.cd - dt);
   if (P.ko > 0) {
     P.ko -= dt;
     P.av.body.rotation.x = Math.max(-Math.PI / 2, P.av.body.rotation.x - dt * 6);
-    if (P.ko <= 0) { P.x = 0; P.z = 6; P.y = 0; P.kx = P.kz = 0; P.hp = 100; P.invuln = 3; P.av.body.rotation.x = 0; }
+    if (P.ko <= 0) { P.x = 0; P.z = 8; P.y = 0; P.kx = P.kz = 0; P.hp = 100; P.invuln = 3; P.av.body.rotation.x = 0; P.dash = 0; P.pounding = false; }
+    P.av.root.position.set(P.x, P.y, P.z);
     return;
   }
   P.hurtT -= dt; if (P.hurtT <= 0) P.hp = Math.min(100, P.hp + dt * 6);
   let ix = 0, iz = 0;
+  const frozen = contest && contest.type !== 'race';
   if (!panelOpen() || isTouch) {
     if (keys.KeyW) iz -= 1; if (keys.KeyS) iz += 1;
     if (keys.KeyA) ix -= 1; if (keys.KeyD) ix += 1;
-    // Arrow keys (and Q / E) look around
-    if (keys.KeyQ || keys.ArrowLeft) camYaw += dt * 2.4; if (keys.KeyE || keys.ArrowRight) camYaw -= dt * 2.4;
+    if (keys.ArrowLeft) camYaw += dt * 2.4; if (keys.ArrowRight) camYaw -= dt * 2.4;
     if (keys.ArrowUp) camPitch = clamp(camPitch - dt * 1.4, -0.1, 1.3); if (keys.ArrowDown) camPitch = clamp(camPitch + dt * 1.4, -0.1, 1.3);
   }
   ix += joy.x; iz += joy.y;
+  if (frozen) ix = iz = 0;
   const m = Math.hypot(ix, iz); if (m > 1) { ix /= m; iz /= m; }
-  // Camera-relative movement
   const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw);
-  const mx = fx * -iz + -fz * ix, mz = fz * -iz + fx * ix;
-  const spd = speedOf(P, S.gear.speed);
-  if (m > 0.1) faceTo(P, Math.atan2(mx, mz), dt);
-  const landed = physics(P, dt, mx, mz, spd, (keys.Space || touchJump) && !panelOpen());
-  if (landed) slam();
+  let mx = fx * -iz + -fz * ix, mz = fz * -iz + fx * ix;
+  let spd = speedOf(P);
+  if (P.dash > 0) {
+    P.dash -= dt; mx = Math.sin(P.yaw); mz = Math.cos(P.yaw); spd *= 3.2;
+    if (Math.random() < 0.6) burst(P.x, 1, P.z, '#ffffff', 1, 4, 0.5 * P.av.scale, 5, 0.4);
+    if (!safeHere(P.x, P.z)) for (const b of bots) {
+      if (b.ko > 0 || P.dashHit.has(b) || safeHere(b.x, b.z)) continue;
+      if (Math.hypot(b.x - P.x, b.z - P.z) < (P.av.radius + b.av.radius) * 1.15 * reachMult()) { P.dashHit.add(b); hitBot(b, hit(10 + S.spd + S.str * 0.3, defOf(b), 1.6), 2.2, 1.5); shake = Math.max(shake, 0.2); }
+    }
+  } else if (m > 0.1) faceTo(P, Math.atan2(mx, mz), dt);
+  const landed = physics(P, dt, mx, mz, spd, (keys.Space || touchJump) && !panelOpen() && !frozen);
+  if (landed) { if (P.pounding) slam(2.2); else if (S.fat >= 20) slam(1); }
+  if (P.y <= 0) P.pounding = false;
+  P.av.pose = P.dash > 0 ? 'charge' : P.pounding ? 'air' : '';
   if (P.blocked) { if (!P.blockMsgT || P.blockMsgT <= 0) { toast(`${P.blocked.name}: ${needText(P.blocked)}`, '#ffd84a'); P.blockMsgT = 2.5; } P.blocked = null; }
   P.blockMsgT = (P.blockMsgT || 0) - dt;
-  if ((holdUse || touchUse || (autoOn && tool !== 2)) && !panelOpen()) useTool();
+  const moving = (m > 0.1 || P.dash > 0) && !frozen;
+  runTrain(dt, moving);
+  if ((holdUse || touchUse || (autoOn && !contest)) && !panelOpen() && contest?.type !== 'race') useTool();
   P.av.root.position.set(P.x, P.y, P.z); P.av.root.rotation.y = P.yaw;
-  animAvatar(P.av, dt, m > 0.1 && P.y <= 0.01, spd);
-  // Cooldown bars
-  const cds = [cdFor(S.gear.mouth), cdFor(S.gear.grip), 0.45];
-  for (let i = 0; i < 3; i++) $('cd' + i).style.width = (useCd[i] / cds[i] * 100) + '%';
+  animAvatar(P.av, dt, moving && P.y <= 0.01, spd);
+  if (aura.visible) {
+    const t = performance.now() / 1000, rb = AURAS[S.aura][1] === 'rainbow';
+    auraBits.forEach((b, i) => { const a = t * 1.6 + i / auraBits.length * Math.PI * 2; b.position.set(Math.sin(a) * 2.4, 0.4 + Math.sin(t * 3 + i) * 0.6 + (i % 2) * 1.5, Math.cos(a) * 2.4); b.rotation.set(t * 2, t * 3, 0); if (rb) b.material.color.setHSL((t * 0.3 + i / 10) % 1, 1, 0.6); });
+  }
+  const sz = Math.floor(P.av.scale);
+  if (sz > lastSize) { banner(`SIZE ${sz}!`, 'You grew!', '#7dff9a'); sfx.grow(); ring(P.x, P.z, 10 * P.av.scale, 0x7dff9a); burst(P.x, P.av.scale * 5, P.z, '#7dff9a', 20, 10 * Math.sqrt(P.av.scale), 0.3 * P.av.scale); }
+  lastSize = sz;
 }
 
 function updateBot(b, dt) {
   b.punchCd -= dt;
+  const dP = Math.hypot(b.x - P.x, b.z - P.z);
+  const far = dP > 420 * Math.max(1, P.av.scale / 3) && !b.boss;
+  b.av.root.visible = !far;
   if (b.ko > 0) {
     b.ko -= dt;
     b.av.body.rotation.x = Math.max(-Math.PI / 2, b.av.body.rotation.x - dt * 6);
     b.y = Math.max(0, b.y + (b.vy -= 40 * dt) * dt);
+    b.x += b.kx * dt; b.z += b.kz * dt; b.kx *= 0.95; b.kz *= 0.95;
     b.av.root.position.set(b.x, b.y, b.z);
-    if (b.ko <= 0) { b.factor = clamp(b.factor * rand(0.7, 1.3), 0.1, 6); setBotStats(b, botTarget(b) * rand(0.5, 0.9)); spawnBot(b); }
+    if (b.ko <= 0) { if (b.boss) setBossStats(b); else { b.factor = clamp(b.factor * rand(0.7, 1.3), 0.1, 6); setBotStats(b, botTarget(b) * rand(0.5, 0.9)); } spawnBot(b); }
     b.tag.style.display = 'none';
     return;
   }
-  if (b.hp < 100) b.hp = Math.min(100, b.hp + dt * 4);
-  const dP = Math.hypot(P.x - b.x, P.z - b.z);
-  const pSafe = zoneAt(P.x, P.z)?.safe;
-  // Now and then, a bigger player might decide to pick on you. Most don't.
+  if (b.hp < 100) b.hp = Math.min(100, b.hp + dt * (b.boss ? 0.6 : 4));
+  const pSafe = safeHere(P.x, P.z);
+  const inHome = Math.abs(P.x - b.home.x) < b.home.w / 2 + 60 && Math.abs(P.z - b.home.z) < b.home.d / 2 + 60;
   b.think -= dt;
-  if (b.think <= 0) {
+  if (b.think <= 0 && !b.boss) {
     b.think = rand(4, 8);
-    const ratio = power(b) / (power(P) + 1);
-    if (b.state !== 'chase' && P.ko <= 0 && !pSafe && dP < 40 * Math.max(1, b.av.scale / 2) && ratio > 1.25 && Math.random() < b.temper * Math.min(1, (ratio - 1) / 2)) { b.state = 'chase'; b.timer = rand(8, 15); }
+    const ratio = total(b) / (total(P) + 1);
+    if (b.state !== 'chase' && P.ko <= 0 && !pSafe && inHome && dP < 60 * Math.max(1, b.av.scale / 2) && ratio > 1.25 && Math.random() < b.temper * Math.min(1, (ratio - 1) / 2)) { b.state = 'chase'; b.timer = rand(8, 15); }
   }
-  let mx = 0, mz = 0, moving = false;
-  const spd = speedOf(b) * 0.82;
+  if (b.boss) {
+    // The Colossus only cares about people in its throne room
+    const inThrone = zoneAt(P.x, P.z) === b.home;
+    if (inThrone && P.ko <= 0) { if (b.state !== 'chase') { b.state = 'chase'; banner('THE COLOSSUS AWAKENS', 'Jump over its shockwaves!', '#ff6b6b'); } b.timer = 5; }
+    else if (b.state === 'chase') { b.state = 'wander'; b.timer = 2; }
+    b.stomp = (b.stomp ?? 6) - dt;
+    if (b.state === 'chase' && b.stomp <= 0) {
+      b.stomp = rand(5, 8); startUse(b.av, 'lift', 1.0);
+      const R = b.av.radius * 4;
+      ring(b.x, b.z, R * 0.12, 0xff3030);
+      setTimeout(() => {
+        if (b.ko > 0) return;
+        ring(b.x, b.z, R, 0xff5a2a); shake = Math.max(shake, 0.5); sfx.slam();
+        burst(b.x, 1, b.z, '#5b4a3a', 30, 30, 2.5, 25, 0.9);
+        if (Math.hypot(P.x - b.x, P.z - b.z) < R && P.y < 1.5 * P.av.scale) hurtPlayer(b, 40);
+      }, 900);
+    }
+  }
+  let mx = 0, mz = 0;
+  const spd = speedOf(b) * 0.82 * (b.boss ? 0.6 : 1);
   b.timer -= dt;
   if (b.state === 'chase') {
-    if (pSafe || P.ko > 0 || b.timer <= 0 || dP > 120) { b.state = 'wander'; b.timer = rand(2, 5); }
+    if (pSafe || P.ko > 0 || b.timer <= 0 || (!b.boss && !inHome)) { b.state = 'wander'; b.timer = rand(2, 5); }
     else {
       const reach = P.av.radius + b.av.radius + 1.8 * b.av.scale;
       if (dP > reach * 0.85) { mx = (P.x - b.x) / dP; mz = (P.z - b.z) / dP; }
       b.yaw = Math.atan2(P.x - b.x, P.z - b.z);
-      if (dP < reach && b.punchCd <= 0) { b.punchCd = 1.1; startUse(b.av, 'punch', 0.35); setTimeout(() => { if (b.ko <= 0 && Math.hypot(P.x - b.x, P.z - b.z) < reach * 1.2 && !zoneAt(P.x, P.z)?.safe) hurtPlayer(b, damage(b, P)); }, 150); }
+      if (dP < reach && b.punchCd <= 0) { b.punchCd = b.boss ? 1.6 : 1.1; startUse(b.av, 'punch', 0.35); setTimeout(() => { if (b.ko <= 0 && Math.hypot(P.x - b.x, P.z - b.z) < reach * 1.2) hurtPlayer(b, b.boss ? 30 : hit(10 + b.str, defOf(P))); }, 150); }
     }
   } else if (b.state === 'flee') {
     if (b.timer <= 0) { b.state = 'wander'; b.timer = 3; }
     mx = (b.x - P.x) / (dP || 1); mz = (b.z - P.z) / (dP || 1);
   } else if (b.state === 'train') {
     const st = b.goal, d = Math.hypot(st.x - b.x, st.z - b.z);
-    if (d > 1.5 + b.av.radius && b.repT <= 0) { mx = (st.x - b.x) / d; mz = (st.z - b.z) / d; if (b.timer <= -20) { b.state = 'wander'; b.timer = 2; } }
+    if (d > 1.5 + b.av.radius && b.repT <= 0) { mx = (st.x - b.x) / d; mz = (st.z - b.z) / d; if (b.timer <= -25) { b.state = 'wander'; b.timer = 2; } }
     else {
-      if (b.repT <= 0) { b.repT = rand(6, 12); setItem(b.av, st.kind + b.name, () => st.kind === 'food' ? foodMesh(Math.min(7, Math.floor(Math.log10(power(b) + 10)))) : weightMesh(Math.min(7, Math.floor(Math.log10(power(b) + 10))))); }
-      b.repT -= dt;
-      b.yaw = Math.PI;
-      if (b.av.useT <= 0) {
-        startUse(b.av, st.kind === 'food' ? 'eat' : 'lift', 0.6);
-        const target = botTarget(b), tot = power(b);
-        if (tot < target) setBotStats(b, tot + Math.max(1, (target - tot) * 0.06));
-      }
+      const tier = Math.min(11, Math.floor(Math.log10(total(b) + 10) * 1.1));
+      if (b.repT <= 0) { b.repT = rand(6, 12); setItem(b.av, st.kind + tier, st.kind === 'food' ? () => foodMesh(tier) : st.kind === 'lift' ? () => weightMesh(tier) : null); }
+      b.repT -= dt; b.yaw = Math.PI;
+      if (st.kind !== 'run' && b.av.useT <= 0) startUse(b.av, st.kind === 'food' ? 'eat' : 'lift', 0.6);
+      b.growT = (b.growT || 0) - dt;
+      if (b.growT <= 0) { b.growT = 0.6; const target = botTarget(b), tot = total(b); if (tot < target) setBotStats(b, tot + Math.max(1, (target - tot) * 0.06)); }
       if (b.repT <= 0) { b.state = 'wander'; b.timer = rand(3, 7); setItem(b.av, '', null); }
     }
   } else {
     if (!b.goal || b.timer <= 0 || Math.hypot(b.goal.x - b.x, b.goal.z - b.z) < 2 + b.av.radius) {
-      if (Math.random() < 0.6) {
-        const ok = STATIONS.filter(s => meets(s.zone, b));
-        b.goal = pick(ok); b.state = 'train'; b.timer = 0; b.repT = 0;
-      } else { b.goal = { x: clamp(b.x + rand(-50, 50), -200, 200), z: clamp(b.z + rand(-50, 50), -260, 60) }; b.timer = rand(5, 10); }
+      const sts = STATIONS.filter(s => s.zone === b.home);
+      if (sts.length && Math.random() < 0.55 && !b.boss) { b.goal = pick(sts); b.state = 'train'; b.timer = 0; b.repT = 0; }
+      else if (b.home.safe) { const a = rand(0, 6.28), r = rand(80, 260); b.goal = { x: Math.sin(a) * r, z: Math.cos(a) * r }; b.timer = rand(6, 12); }
+      else { b.goal = homePoint(b, 0.42); b.timer = rand(6, 12); }
     }
-    if (b.state !== 'train') { const d = Math.hypot(b.goal.x - b.x, b.goal.z - b.z) || 1; mx = (b.goal.x - b.x) / d * 0.6; mz = (b.goal.z - b.z) / d * 0.6; }
+    if (b.state !== 'train') { const d = Math.hypot(b.goal.x - b.x, b.goal.z - b.z) || 1; const k = b.home.id === 'speed' ? 1 : 0.6; mx = (b.goal.x - b.x) / d * k; mz = (b.goal.z - b.z) / d * k; }
   }
-  moving = Math.hypot(mx, mz) > 0.1;
+  const moving = Math.hypot(mx, mz) > 0.1;
   if (moving) faceTo(b, Math.atan2(mx, mz), dt);
   physics(b, dt, mx, mz, spd, false);
+  if (b.boss) { const Z = b.home; b.x = clamp(b.x, Z.x - Z.w / 2 + b.av.radius, Z.x + Z.w / 2 - b.av.radius); b.z = clamp(b.z, Z.z - Z.d / 2 + b.av.radius, Z.z + Z.d / 2 - b.av.radius); }
   b.av.root.position.set(b.x, b.y, b.z); b.av.root.rotation.y = b.yaw;
   setMood(b.av, b.state === 'chase' ? 'angry' : 'happy');
-  animAvatar(b.av, dt, moving, spd);
+  if (!far) animAvatar(b.av, dt, moving || (b.state === 'train' && b.goal?.kind === 'run' && b.repT > 0), spd);
 }
 
 function updateTags() {
@@ -1072,20 +1609,19 @@ function updateTags() {
     if (b.ko > 0) continue;
     const h = b.y + 5.6 * b.av.scale + 0.8;
     const s = toScreen(b.x, h, b.z), dist = camera.position.distanceTo(b.av.root.position);
-    if (!s.ok || dist > 260 || s.x < -50 || s.x > innerWidth + 50) { b.tag.style.display = 'none'; continue; }
+    if (!s.ok || !b.av.root.visible || dist > 300 * Math.max(1, P.av.scale / 3) * (b.boss ? 3 : 1) || s.x < -80 || s.x > innerWidth + 80 || s.y < -20) { b.tag.style.display = 'none'; continue; }
     b.tag.style.display = '';
     b.tag.style.left = s.x + 'px'; b.tag.style.top = s.y + 'px';
     const angry = b.state === 'chase';
     b.tag.classList.toggle('angry', angry);
-    const nm = (angry ? '❗ ' : '') + b.name; if (b.tagNm.textContent !== nm) b.tagNm.textContent = nm;
-    const sz = `💪 ${fmt(b.str)} · 🍔 ${fmt(b.fat)}`; if (b.tagSz.textContent !== sz) b.tagSz.textContent = sz;
+    const nm = (b.boss ? '👑 ' : angry ? '❗ ' : '') + b.name; if (b.tagNm.textContent !== nm) b.tagNm.textContent = nm;
+    const sz = `💪 ${fmt(b.str)} · 🍔 ${fmt(b.fat)} · ⚡ ${fmt(b.spd)}`; if (b.tagSz.textContent !== sz) b.tagSz.textContent = sz;
     b.tagHp.style.width = b.hp + '%';
   }
 }
 
 // ---------- Loop ----------
 const clock = new THREE.Clock();
-let camYawSmooth = camYaw;
 function frame() {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, clock.getDelta());
@@ -1093,17 +1629,20 @@ function frame() {
     updatePlayer(dt);
     for (const b of bots) updateBot(b, dt);
     for (const b of bots) if (b.ko <= 0 && P.ko <= 0) separate(P, b, S.fat * 1.5 + S.str + 10, b.fat * 1.5 + b.str + 10);
-    for (let i = 0; i < bots.length; i++) for (let j = i + 1; j < bots.length; j++) if (bots[i].ko <= 0 && bots[j].ko <= 0) separate(bots[i], bots[j], power(bots[i]) + 10, power(bots[j]) + 10);
+    for (let i = 0; i < bots.length; i++) for (let j = i + 1; j < bots.length; j++) if (bots[i].ko <= 0 && bots[j].ko <= 0) separate(bots[i], bots[j], total(bots[i]) + 10, total(bots[j]) + 10);
+    updateContest(dt);
     updateUI(dt);
   } else {
     camYaw += dt * 0.12;
-    for (const b of bots) { b.av.root.position.set(b.x, b.y, b.z); }
+    for (const b of bots) b.av.root.position.set(b.x, b.y, b.z);
   }
-  // Effects
-  for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.t += dt * 2.5; r.m.scale.setScalar(1 + r.t * r.r); r.m.material.opacity = 0.8 * (1 - r.t); if (r.t >= 1) { scene.remove(r.m); rings.splice(i, 1); } }
-  for (const c of clouds) { c.position.x += dt * 2; if (c.position.x > 450) c.position.x = -450; }
+  for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.t += dt * 2.2; r.m.scale.setScalar(1 + r.t * r.r); r.m.material.opacity = 0.85 * (1 - r.t); if (r.t >= 1) { scene.remove(r.m); r.m.material.dispose(); rings.splice(i, 1); } }
+  updateParts(dt);
+  for (const c of clouds) { c.position.x += dt * 3; if (c.position.x > 950) c.position.x = -950; }
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('show'); }
-  // Camera: follows you and pulls back as you grow
+  if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('banner').classList.remove('show'); }
+  for (const w of zoneWalls) w.walls.visible = !meets(w.Z, P);
+  // Camera follows you and pulls back as you grow
   const s = P.av.scale;
   const dist = camDist * (0.45 + s * 0.6);
   const tx = P.x, ty = P.y + 4.2 * s, tz = P.z;
@@ -1111,18 +1650,18 @@ function frame() {
   if (camera.position.y < 1) camera.position.y = 1;
   if (shake > 0) { shake -= dt; camera.position.x += rand(-1, 1) * shake * s; camera.position.y += rand(-1, 1) * shake * s; }
   camera.lookAt(tx, ty, tz);
-  const fogK = Math.max(1, s / 2.5); scene.fog.near = 160 * fogK; scene.fog.far = 560 * fogK;
-  // Shadows follow the player
-  const sr = 60 + s * 12;
-  sun.position.set(P.x + 60, 120, P.z + 40); sun.target.position.set(P.x, 0, P.z);
-  const sc = sun.shadow.camera; if (sc.right !== sr) { sc.left = -sr; sc.right = sr; sc.top = sr; sc.bottom = -sr; sc.far = 400; sc.updateProjectionMatrix(); }
+  skyDome.position.copy(camera.position);
+  const fogK = Math.max(1, s / 2.5); scene.fog.near = 260 * fogK; scene.fog.far = 900 * fogK;
+  const sr = 70 + s * 14;
+  sun.position.set(P.x + 80, 160 + s * 10, P.z + 50); sun.target.position.set(P.x, 0, P.z);
+  const sc = sun.shadow.camera; if (sc.right !== sr) { sc.left = -sr; sc.right = sr; sc.top = sr; sc.bottom = -sr; sc.far = 600 + s * 30; sc.updateProjectionMatrix(); }
   renderer.render(scene, camera);
   if (started) updateTags();
 }
 P.av.root.position.set(P.x, 0, P.z);
-refreshHotbar();
+refreshHotbar(); refreshLook();
 frame();
-window.__game = { cam: (y, p) => { camYaw = y; camPitch = p; }, reshape: () => shape(P.av, S.fat, S.str), S, P, bots, ZONES, useTool, rebirth, selectTool, slam, punch };
+window.__game = { cam: (y, p) => { camYaw = y; camPitch = p; }, reshape: () => reshapeP(true), S, P, bots, ZONES, PADS, useTool, rebirth, ascend, selectTool, slam, punch, pound, charge, upper, interact, get contest() { return contest; } };
 </script>
 </body>
 </html>
