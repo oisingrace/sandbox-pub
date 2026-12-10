@@ -63,7 +63,10 @@
     .bigbtn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.3); }
     .b-shop { background: #22b8ff; }
     .b-rebirth { background: var(--purple); }
-    .b-mute { background: #56607a; height: 40px; }
+    .b-set { background: #56607a; }
+    .danger { background: #e8424c !important; }
+    #settings .wide { flex: none; }
+    #settings p { margin: 0; text-align: center; color: var(--dim); font-size: 13px; }
     .b-rebirth.ready { animation: pulse 1s infinite; }
     @keyframes pulse { 50% { filter: brightness(1.35); transform: scale(1.06); } }
 
@@ -153,6 +156,11 @@
     #start .sub { font-size: 20px; font-weight: 600; }
     #start .ctl { font-size: 14px; color: #fff; background: rgba(0,0,0,.4); border-radius: 12px; padding: 10px 14px; line-height: 1.6; max-width: 600px; }
     #play { border: 0; border-radius: 18px; padding: 16px 56px; font: 700 28px 'Fredoka', sans-serif; color: #fff; background: var(--good); box-shadow: 0 6px 0 #2a9a40; cursor: pointer; }
+    #offline { border: 0; background: rgba(0,0,0,.35); color: #fff; font: 600 16px 'Fredoka', sans-serif; border-radius: 12px; padding: 8px 18px; cursor: pointer; }
+    .namebox { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+    .namebox input { font: 600 18px 'Fredoka', sans-serif; border-radius: 10px; border: 2px solid rgba(255,255,255,.6); background: rgba(0,0,0,.35); color: #fff; padding: 6px 10px; width: 200px; text-align: center; }
+    #net { font-size: 13px; font-weight: 600; background: rgba(0,0,0,.35); border-radius: 10px; padding: 3px 10px; align-self: flex-start; }
+    .tag.remote .nm { color: #9fe0ff; }
     #play:active { transform: translateY(4px); box-shadow: 0 2px 0 #2a9a40; }
 
     /* Touch controls */
@@ -184,6 +192,17 @@
 
   <script type="application/json" id="patch-notes">
   [
+    { "version": "0.3", "date": "2026-12-10", "title": "Online + new worlds",
+      "notes": [
+        "Online multiplayer: PLAY ONLINE puts everyone in the same server automatically. You can see, punch and KO other real players (Spawn Park stays safe).",
+        "Offline mode button on the start screen, plus a name box so others see who you are.",
+        "If the host leaves, another player takes over and the server keeps going.",
+        "New Settings panel: sound toggle and a Reset progress button (tap twice to confirm).",
+        "NPCs now come in much more varied sizes, from tiny to rare whales, and there are fewer of them at the start.",
+        "NPCs join and leave the server over time. The top 3 on the leaderboard never leave unless someone outranks them.",
+        "New worlds: Big Land unlocks at 5 rebirths and Titan Realm at 12. Everything there is bigger, gains are 10x and 100x, and your max size is much higher.",
+        "World portals in Spawn Park let you travel back and forth between unlocked worlds."
+      ] },
     { "version": "0.2", "date": "2026-12-10", "title": "Bigger everything",
       "notes": [
         "New stat: Speed. You gain it just by running around, and it makes you faster and jump higher. Shoes are a new shop tab (Flip Flops up to Light Speed).",
@@ -223,6 +242,7 @@
   ]
   </script>
 
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script type="importmap">
     { "imports": {
       "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
@@ -243,6 +263,7 @@
       <div class="stat outline" id="s-coin"><div class="ico">🪙</div><b id="v-coin">0</b><small id="v-mult">×1</small></div>
       <div id="hpwrap"><div id="hpbar"></div></div>
       <div id="zone" class="outline">Spawn Park</div>
+      <div id="net" class="outline">📴 Offline</div>
       <div id="boosts"></div>
     </div>
     <div id="right">
@@ -252,12 +273,12 @@
     <div id="side">
       <button class="bigbtn b-shop" data-open="shop"><span>🛒</span>Shop</button>
       <button class="bigbtn b-rebirth" data-open="rebirth"><span>🔁</span>Rebirth</button>
-      <button class="bigbtn b-mute"><span>🔊</span></button>
+      <button class="bigbtn b-set" data-open="settings"><span>⚙️</span>Settings</button>
     </div>
     <div id="mside">
       <button class="bigbtn b-shop" data-open="shop"><span>🛒</span>Shop</button>
       <button class="bigbtn b-rebirth" data-open="rebirth"><span>🔁</span>Rebirth</button>
-      <button class="bigbtn b-mute"><span>🔊</span></button>
+      <button class="bigbtn b-set" data-open="settings"><span>⚙️</span>Settings</button>
     </div>
     <div id="bottom">
       <div id="abil">
@@ -312,6 +333,16 @@
     <div class="rbrow"><button class="wide asc" id="asc-go">✨ Ascend</button></div>
   </div>
 
+  <div class="panel hidden" id="settings">
+    <button class="x" data-close>✕</button>
+    <h2>⚙️ Settings</h2>
+    <button class="wide" id="set-mute" style="background:#3d8bff"></button>
+    <p id="set-info"></p>
+    <hr />
+    <button class="wide danger" id="set-reset">🗑️ Reset all progress</button>
+    <p>Wipes your stats, coins, rebirths, ascensions, worlds, shop items and style on this device. It can't be undone.</p>
+  </div>
+
   <div id="start">
     <h1 class="outline"><span class="a">CHOMP</span> &amp; <span class="b">PUMP</span></h1>
     <div class="sub outline">Eat to get huge. Lift to get strong. Run to get fast. Don't upset the big ones.</div>
@@ -320,7 +351,9 @@
       <b>F</b> punch · <b>G</b> ground pound · <b>C</b> charge · <b>V</b> uppercut · land a jump on someone to body-slam<br />
       <b>Arrow keys</b> or <b>right-drag</b> look around · <b>Wheel</b> zoom · <b>B</b> shop · <b>R</b> rebirth · <b>M</b> mute
     </div>
-    <button id="play">PLAY</button>
+    <div class="namebox"><label for="pname">Your name</label><input id="pname" maxlength="16" autocomplete="off" spellcheck="false" /></div>
+    <button id="play">PLAY ONLINE</button>
+    <button id="offline">Play offline</button>
   </div>
 
 <script type="module">
@@ -362,6 +395,11 @@ const ZONES = [
   { id: 'volcano', name: 'Volcano Forge', x: 420, z: -590, w: 200, d: 170, color: '#c0392b', need: { str: 2e7 }, food: 1, lift: 120, run: 1, pad: 'arm', diff: 1.6 },
   { id: 'throne', name: "Titan's Throne", x: 0, z: -600, w: 220, d: 190, color: '#2d2d3a', need: { fat: 5e8, str: 5e8, spd: 1e8 }, food: 500, lift: 500, run: 200, boss: true },
 ];
+const WORLDS = [
+  { name: 'Home Town', ws: 1, size: 1, gain: 1, need: 0, sky: 0xa8dcff, top: 0x4aa3ff, ground: '#ffffff', e: '🏡' },
+  { name: 'Big Land', ws: 3, size: 2, gain: 10, need: 5, sky: 0xffd9a8, top: 0xff9a5a, ground: '#fff0c8', e: '🏔️' },
+  { name: 'Titan Realm', ws: 8, size: 4, gain: 100, need: 12, sky: 0xd9c2ff, top: 0x7a4dff, ground: '#e4d8ff', e: '🪐' },
+];
 const NAME_A = ['Chunky', 'Big', 'Mega', 'Sir', 'Lil', 'Iron', 'Snack', 'Noodle', 'Buff', 'Turbo', 'Gravy', 'Pudding', 'Meatball', 'Toasty', 'Crumb', 'Bulk', 'Zoom', 'Waffle', 'Tank', 'Jelly'];
 const NAME_B = ['Munk', 'Kev', 'Liz', 'Bob', 'Arms', 'Gobbler', 'Pal', 'Lifts', 'Bun', 'Max', 'Boi', 'Queen', 'Fridge', 'Legs', 'Bites', 'Moose', 'Dash', 'Belly', 'Biceps', 'Nugget'];
 const SKINS = ['#f5cd30', '#f0c8a0', '#c68642', '#8d5524', '#ffdbac', '#e0ac69'];
@@ -372,19 +410,20 @@ const PANTS = ['#2c3e50', '#1f3a93', '#3d3d3d', '#6b4226', '#145a32', '#4a235a']
 const KEY = 'chomp-pump-save-v1';
 const DEF = () => ({ fat: 0, str: 0, spd: 0, coins: 0, rebirths: 0, asc: 0, food: 0, weight: 0, shoe: 0, ownFood: [0], ownWeight: [0], ownShoe: [0],
   gear: { mouth: 0, grip: 0, feet: 0, skin: 0, piggy: 0, reach: 0, auto: 0 }, boost: { gain: 0, coin: 0, iron: 0 },
-  shirt: 0, ownShirt: [0], aura: 0, ownAura: [0], kos: 0, bossKills: 0, bestLap: 0, muted: false });
+  name: '', world: 0, worldMax: 0, shirt: 0, ownShirt: [0], aura: 0, ownAura: [0], kos: 0, bossKills: 0, bestLap: 0, muted: false });
 const S = DEF();
 try {
   const d = JSON.parse(localStorage.getItem(KEY) || 'null');
   if (d) { const def = DEF(); Object.assign(S, d); S.gear = Object.assign(def.gear, d.gear || {}); S.boost = Object.assign(def.boost, d.boost || {}); for (const k of ['ownFood', 'ownWeight', 'ownShoe', 'ownShirt', 'ownAura']) if (!Array.isArray(S[k])) S[k] = [0]; }
 } catch (e) {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const save = () => { if (window.__noSave) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 setInterval(save, 5000);
 addEventListener('visibilitychange', save);
 
 const fmt = n => { n = Math.floor(n); if (n < 1000) return '' + n; const u = ['K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc']; let i = -1; while (n >= 1000 && i < u.length - 1) { n /= 1000; i++; } return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n)) + u[i]; };
 const fmtT = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-const mult = () => (1 + S.rebirths) * Math.pow(3, S.asc);
+const W = () => WORLDS[S.world] || WORLDS[0];
+const mult = () => (1 + S.rebirths) * Math.pow(3, S.asc) * W().gain;
 const gainBoost = () => S.boost.gain > 0 ? 2 : 1;
 const coinBoost = () => (S.boost.coin > 0 ? 2 : 1) * (1 + 0.1 * S.gear.piggy);
 const cdFor = l => Math.max(0.12, 0.6 * Math.pow(0.88, l));
@@ -450,6 +489,7 @@ function studTex(base, rep) {
 
 // ---------- World ----------
 const WORLD = 700;
+let WR = WORLD, curWS = 1;
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(2 * WORLD + 200, 2 * WORLD + 200), new THREE.MeshLambertMaterial({ map: studTex('#6fc25a', [400, 400]) }));
 ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 function plate(x, z, w, d, color, y = 0.04, rot = 0) {
@@ -535,7 +575,7 @@ for (const Z of ZONES) {
   const sign = new THREE.Group(); sign.position.set(sx, 0, sz); sign.rotation.y = Z.id === 'park' ? 0 : Math.atan2(-sx, -sz); scene.add(sign);
   mesh(BOX, '#6b4423', 0.8, 16, 0.8, -10, 8, 0, sign); mesh(BOX, '#6b4423', 0.8, 16, 0.8, 10, 8, 0, sign);
   const sp = new THREE.Mesh(new THREE.PlaneGeometry(24, 9), new THREE.MeshBasicMaterial({ map: signTex([Z.name, Z.safe ? 'Safe zone · No fighting' : needText(Z) + '  ·  ' + multText(Z)], Z.color === '#2d2d3a' ? '#5b2bb0' : Z.color), side: THREE.DoubleSide }));
-  sp.position.y = 17; sign.add(sp);
+  sp.position.y = 17; sign.add(sp); Z.signMat = sp.material; Z.base = { ...Z.need };
   // Training stations for the AI players
   const kinds = Z.id === 'park' || Z.id === 'summit' || Z.id === 'throne' ? ['food', 'lift', 'run'] : Z.run > 1 ? ['run'] : [Z.food > 1 ? 'food' : 'lift'];
   const n = Z.id === 'speed' ? 0 : 8;
@@ -638,6 +678,53 @@ for (let i = 0; i < 30; i++) {
   clouds.push(g);
 }
 
+// World portals in Spawn Park
+{
+  const park = Zid('park');
+  WORLDS.forEach((Wd, i) => {
+    const x = -40 + i * 40, z = -40;
+    const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
+    const col = ['#4fdc6a', '#ff9a3d', '#9b6bff'][i];
+    mesh(CYL, '#ffffff', 14, 0.3, 14, 0, 0.15, 0, g);
+    const ringM = new THREE.MeshBasicMaterial({ color: col });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(5, 0.7, 10, 32), ringM); ring.position.y = 6; g.add(ring);
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(4.4, 32), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.45, side: THREE.DoubleSide })); disc.position.y = 6; g.add(disc);
+    const lab = new THREE.Mesh(new THREE.PlaneGeometry(12, 4.5), new THREE.MeshBasicMaterial({ map: signTex([`${Wd.name}`, i ? `Unlocks at ${Wd.need} rebirths · everything ×${Wd.gain}` : 'The starting world'], col), side: THREE.DoubleSide }));
+    lab.position.y = 14; g.add(lab);
+    PADS.push({ x, z, r: 7, type: 'portal', world: i, zone: park, cd: 0, disc, ring });
+  });
+}
+// Everything built so far is the world: put it in one group so bigger worlds can scale it up
+const worldRoot = new THREE.Group();
+for (const o of [...scene.children]) if (o !== sun && o !== sun.target && o !== skyDome && !o.isHemisphereLight) worldRoot.add(o);
+scene.add(worldRoot);
+function updateSigns() {
+  for (const Z of ZONES) { Z.signMat.map?.dispose(); Z.signMat.map = signTex([Z.name, Z.safe ? 'Safe zone · No fighting' : needText(Z) + '  ·  ' + multText(Z)], Z.color === '#2d2d3a' ? '#5b2bb0' : Z.color); Z.signMat.needsUpdate = true; }
+}
+function unlockWorlds() { WORLDS.forEach((Wd, i) => { if (S.rebirths >= Wd.need || S.asc > 0) S.worldMax = Math.max(S.worldMax, i); }); }
+function setWorld(w) {
+  const nw = WORLDS[w].ws, k = nw / curWS;
+  S.world = w; curWS = nw;
+  worldRoot.scale.setScalar(nw);
+  for (const Z of ZONES) { Z.x *= k; Z.z *= k; Z.w *= k; Z.d *= k; Z.need = Object.fromEntries(Object.entries(Z.base).map(([a, v]) => [a, v * WORLDS[w].gain])); }
+  for (const p of PADS) { p.x *= k; p.z *= k; p.r *= k; if (p.a) { p.a *= k; p.b *= k; } }
+  for (const g of GATES) { g.x *= k; g.z *= k; }
+  for (const s of STATIONS) { s.x *= k; s.z *= k; }
+  for (const p of PATHS) p.w *= k;
+  WR = WORLD * nw;
+  scene.background.set(WORLDS[w].sky); scene.fog.color.set(WORLDS[w].sky);
+  skyDome.material.uniforms.bot.value.set(WORLDS[w].sky); skyDome.material.uniforms.top.value.set(WORLDS[w].top); skyDome.scale.setScalar(nw);
+  ground.material.color.set(WORLDS[w].ground);
+  camera.far = 9000 * nw; camera.updateProjectionMatrix();
+  updateSigns();
+  if (contest) endContest(false);
+  P.x = 0; P.z = 8 * nw; P.y = 0; P.kx = P.kz = 0; P.vy = 0;
+  reshapeP(true); lastSize = Math.floor(P.av.scale);
+  for (const b of bots) { if (b.boss) setBossStats(b); else setBotStats(b, botTarget(b) * rand(0.6, 1)); spawnBot(b); }
+  for (const r of NET.remotes.values()) r.shapeT = -1;
+  save();
+}
+
 // ---------- Items held in hand ----------
 function foodMesh(i) {
   const g = new THREE.Group();
@@ -721,7 +808,8 @@ function makeAvatar(skin, shirt, pants) {
   };
   return { root, body, legL, legR, torso, head, neck, armL, armR, hand, M, mShirt, mShoe, faces, faceMat, mood: 'happy', phase: 0, useT: 0, useKind: '', item: null, itemKey: '', scale: 1, radius: 1.3, tw: 2, extra: 1, pose: '' };
 }
-const sizeOf = (fat, str) => Math.min(40, 1 + Math.pow(Math.log10(1 + (fat + str) / 40), 1.6) * 0.45);
+// Bigger worlds make everyone bigger and raise the size cap
+const sizeOf = (fat, str) => Math.min(40 * W().ws, (1 + Math.pow(Math.log10(1 + (fat + str) / 40), 1.6) * 0.45) * W().size);
 function shape(av, fat, str, spd = 0) {
   const fF = Math.min(3, Math.log10(1 + fat / 15) * 0.75), sF = Math.min(3, Math.log10(1 + str / 15) * 0.75), pF = Math.min(3, Math.log10(1 + spd / 15) * 0.75);
   const M = av.M;
@@ -811,7 +899,7 @@ function fence(e, r) {
       e.blocked = Z;
     }
   }
-  e.x = clamp(e.x, -WORLD, WORLD); e.z = clamp(e.z, -WORLD, WORLD);
+  e.x = clamp(e.x, -WR, WR); e.z = clamp(e.z, -WR, WR);
 }
 const spdBonus = e => 1 + 0.3 * Math.log10(1 + e.spd / 20);
 function speedOf(e) {
@@ -842,8 +930,10 @@ function refreshLook() {
 }
 
 // ---------- Bots ----------
+// The server's AI players come and go: new ones join, small ones leave, but the top few stay until someone outranks them.
 const bots = [];
-const HOMES = [['park', 6], ['snack', 3], ['iron', 3], ['speed', 3], ['feast', 3], ['titan', 3], ['summit', 3], ['candy', 2], ['volcano', 2], ['throne', 1]];
+const START_HOMES = ['park', 'park', 'park', 'snack', 'snack', 'iron', 'iron', 'speed', 'speed', 'feast', 'titan', 'summit', 'candy', 'volcano'];
+const JOIN_HOMES = ['park', 'park', 'park', 'park', 'snack', 'snack', 'iron', 'iron', 'speed', 'speed', 'feast', 'titan', 'summit', 'candy', 'volcano'];
 const usedNames = new Set();
 function botName() { let n; do { n = pick(NAME_A) + pick(NAME_B) + (Math.random() < 0.4 ? Math.floor(rand(2, 99)) : ''); } while (usedNames.has(n)); usedNames.add(n); return n; }
 function botTarget(b) { return Math.max(20, b.factor * (S.fat + S.str + S.spd + 100)); }
@@ -854,28 +944,55 @@ function setBotStats(b, t) {
   b.spd = Math.max(t * b.bias[2], (n.spd || 0) * b.over);
   shape(b.av, b.fat, b.str, b.spd);
 }
-function setBossStats(b) { const t = Math.max(3e9, (S.fat + S.str) * 3); b.fat = t * 0.5; b.str = t * 0.5; b.spd = 5e8; shape(b.av, b.fat, b.str, b.spd); }
+function setBossStats(b) { const t = Math.max(3e9 * W().gain, (S.fat + S.str) * 3); b.fat = t * 0.5; b.str = t * 0.5; b.spd = 5e8 * W().gain; shape(b.av, b.fat, b.str, b.spd); }
 function homePoint(b, inset = 0.4) { const Z = b.home; return { x: Z.x + rand(-Z.w, Z.w) * inset, z: Z.z + rand(-Z.d, Z.d) * inset }; }
 function spawnBot(b) {
   let p = homePoint(b, 0.45);
-  if (b.home.safe) { const a = rand(0, 6.28), r = rand(80, 200); p = { x: Math.sin(a) * r, z: Math.cos(a) * r }; }
+  if (b.home.safe) { const a = rand(0, 6.28), r = rand(80, 200) * curWS; p = { x: Math.sin(a) * r, z: Math.cos(a) * r }; }
   b.x = p.x; b.z = p.z; b.y = 0; b.vy = 0; b.hp = 100; b.ko = 0; b.state = 'wander'; b.timer = rand(2, 5); b.goal = null;
   b.av.body.rotation.x = 0; b.kx = b.kz = 0;
 }
-for (const [hid, n] of HOMES) for (let i = 0; i < n; i++) {
+// Sizes vary a lot: most are around your size, some are tiny newcomers, a few are whales
+const randFactor = () => Math.random() < 0.07 ? rand(12, 30) : Math.pow(10, rand(-1.6, 0.9));
+function addBot(hid, fresh) {
   const home = Zid(hid);
   const r = [rand(0.1, 1), rand(0.1, 1), rand(0.05, 0.6)], sum = r[0] + r[1] + r[2];
-  const b = { name: botName(), home, factor: rand(0.2, 3) * (home.safe ? 0.5 : 1), bias: r.map(v => v / sum), over: rand(1.05, 1.8), temper: pick([0.05, 0.05, 0.25, 0.25, 0.25, 0.55]), kx: 0, kz: 0, yaw: rand(0, 6), punchCd: 0, think: rand(2, 6), repT: 0, air: 0 };
+  const b = { name: botName(), home, factor: randFactor() * (home.safe ? 0.4 : 1), bias: r.map(v => v / sum), over: rand(1.05, 3), temper: pick([0.05, 0.05, 0.25, 0.25, 0.25, 0.55]), kx: 0, kz: 0, yaw: rand(0, 6), punchCd: 0, think: rand(2, 6), repT: 0, air: 0 };
   if (home.id === 'throne') { b.boss = true; b.name = 'THE COLOSSUS'; b.temper = 1; }
   b.av = makeAvatar(b.boss ? '#8a8aa0' : pick(SKINS), b.boss ? '#3b2b5c' : pick(BOT_SHIRTS), b.boss ? '#1b1b28' : pick(PANTS));
   if (b.boss) { b.av.extra = 1.8; b.av.mShoe.color.set('#ffd700'); } else b.av.mShoe.color.set(pick(SHOE_COLORS));
-  if (b.boss) setBossStats(b); else setBotStats(b, botTarget(b) * rand(0.6, 1));
+  if (b.boss) setBossStats(b); else setBotStats(b, botTarget(b) * (fresh ? rand(0.05, 0.4) : rand(0.6, 1)));
   spawnBot(b);
   const tag = document.createElement('div'); tag.className = 'tag outline' + (b.boss ? ' boss' : '');
   tag.innerHTML = `<div class="nm"></div><div class="sz"></div><div class="hb"><i></i></div>`;
   $('tags').appendChild(tag);
   b.tag = tag; b.tagNm = tag.querySelector('.nm'); b.tagSz = tag.querySelector('.sz'); b.tagHp = tag.querySelector('i');
   bots.push(b);
+  return b;
+}
+function removeBot(b) {
+  scene.remove(b.av.root); b.tag.remove(); usedNames.delete(b.name);
+  bots.splice(bots.indexOf(b), 1);
+}
+for (const h of START_HOMES) addBot(h);
+addBot('throne');
+let popT = rand(20, 40);
+function botPopulation(dt) {
+  popT -= dt; if (popT > 0) return;
+  popT = rand(18, 45);
+  const regular = bots.filter(b => !b.boss);
+  const ranked = [...regular, { me: true, t: total(S) }].sort((a, b) => (b.t ?? total(b)) - (a.t ?? total(a)));
+  const top = new Set(ranked.slice(0, 3));
+  const canLeave = regular.filter(b => !top.has(b) && b.state !== 'chase' && b.ko <= 0);
+  const join = regular.length < 9 || (regular.length < 22 && Math.random() < 0.55) || !canLeave.length;
+  if (join && regular.length < 22) {
+    const b = addBot(pick(JOIN_HOMES), Math.random() < 0.7);
+    if (b.home.safe || Math.hypot(b.x - P.x, b.z - P.z) < 400 * curWS) toast(`${b.name} joined the server`, '#cfe8ff');
+  } else if (canLeave.length) {
+    const b = pick(canLeave);
+    if (Math.hypot(b.x - P.x, b.z - P.z) < 400 * curWS) { toast(`${b.name} left the server`, '#cfe8ff'); burst(b.x, b.y + 3 * b.av.scale, b.z, '#ffffff', 14, 8 * Math.sqrt(b.av.scale), 0.4 * b.av.scale); }
+    removeBot(b);
+  }
 }
 
 // ---------- Effects ----------
@@ -959,7 +1076,7 @@ function useTool() {
   const gain = base * mult() * zoneMult(isFood ? 'food' : 'lift') * gainBoost();
   if (isFood) { S.fat += gain; bump('v-fat'); } else { S.str += gain; bump('v-str'); }
   addCoins(gain * 2 * coinBoost());
-  startUse(P.av, isFood ? 'eat' : 'lift', Math.min(cd, 0.5));
+  startUse(P.av, isFood ? 'eat' : 'lift', Math.min(cd, 0.5)); NET.useN++;
   (isFood ? sfx.eat : sfx.lift)();
   const s = P.av.scale, h = P.y + 5.8 * s;
   pop(`+${fmt(gain)} ${isFood ? 'Fat' : 'Strength'}`, isFood ? '#ffb02e' : '#ff6b78', P.x, h, P.z);
@@ -987,7 +1104,7 @@ function runTrain(dt, moving) {
 const reachMult = () => 1 + 0.12 * S.gear.reach;
 function nearestBot(range) {
   let best = null, bd = Infinity;
-  for (const b of bots) {
+  for (const b of targets()) {
     if (b.ko > 0) continue;
     const d = Math.hypot(b.x - P.x, b.z - P.z);
     if (d < P.av.radius + b.av.radius + range && d < bd) { best = b; bd = d; }
@@ -999,7 +1116,7 @@ function canAct(name) { return started && P.ko <= 0 && !contest && abil[name] <=
 function punch() {
   if (!canAct('punch')) return;
   abil.punch = ABIL_CD.punch / Math.min(1.8, spdBonus(P));
-  startUse(P.av, 'punch', 0.3); sfx.punch();
+  startUse(P.av, 'punch', 0.3); NET.useN++; sfx.punch();
   const b = nearestBot(2.2 * P.av.scale * reachMult());
   if (!b) return;
   if (safeHere(P.x, P.z) || safeHere(b.x, b.z)) { toast('No fighting in Spawn Park!', '#ffd84a'); return; }
@@ -1009,7 +1126,7 @@ function punch() {
 function upper() {
   if (!canAct('upper')) return;
   abil.upper = ABIL_CD.upper;
-  startUse(P.av, 'upper', 0.45); sfx.whoosh();
+  startUse(P.av, 'upper', 0.45); NET.useN++; sfx.whoosh();
   const b = nearestBot(2.6 * P.av.scale * reachMult());
   if (!b) return;
   if (safeHere(P.x, P.z) || safeHere(b.x, b.z)) { toast('No fighting in Spawn Park!', '#ffd84a'); return; }
@@ -1032,12 +1149,13 @@ function slam(power) {
   ring(P.x, P.z, r, power > 1 ? 0xff9a3d : 0xffd27a); sfx.slam(); shake = Math.max(shake, 0.25 + Math.min(0.6, s * 0.03) * power);
   burst(P.x, 0.5, P.z, '#d8cfc0', Math.round(14 * power), 10 * Math.sqrt(s), 0.5 * s, 25, 0.7);
   if (safeHere(P.x, P.z)) return;
-  for (const b of bots) {
+  for (const b of targets()) {
     if (b.ko > 0 || safeHere(b.x, b.z)) continue;
     if (Math.hypot(b.x - P.x, b.z - P.z) < r + b.av.radius) hitBot(b, hit(10 + S.fat * 0.8 + S.str * 0.2, defOf(b), 1.1 * power), 1.6 * power);
   }
 }
 function hitBot(b, dmg, kb, lift = 1) {
+  if (b.remote) return netHit(b, dmg, kb);
   if (b.boss) dmg *= 0.12;
   b.hp -= dmg;
   const dx = b.x - P.x, dz = b.z - P.z, d = Math.hypot(dx, dz) || 1;
@@ -1061,13 +1179,13 @@ function koBot(b) {
   pop(`KO! +${fmt(reward)} 🪙`, '#ffd84a', b.x, b.y + 6 * b.av.scale, b.z, 28);
   burst(b.x, b.y + 3 * b.av.scale, b.z, '#ffd84a', 16, 10 * Math.sqrt(b.av.scale), 0.35 * b.av.scale);
 }
-function hurtPlayer(b, dmg) {
+function hurtPlayer(b, dmg, kb = 1) {
   if (P.invuln > 0 || P.ko > 0 || safeHere(P.x, P.z)) return;
   dmg *= (1 - 0.06 * S.gear.skin) * (S.boost.iron > 0 ? 0.5 : 1);
   if (contest) endContest(false, 'You got hit!');
   P.hp -= dmg; P.hurtT = 4;
   const dx = P.x - b.x, dz = P.z - b.z, d = Math.hypot(dx, dz) || 1;
-  const push = 14 * clamp(total(b) / (total(P) + 1), 0.3, 3) * Math.sqrt(b.av.scale);
+  const push = 14 * kb * clamp(total(b) / (total(P) + 1), 0.3, 3) * Math.sqrt(b.av.scale);
   P.kx += dx / d * push; P.kz += dz / d * push; P.vy = Math.max(P.vy, 5 * Math.sqrt(P.av.scale));
   sfx.hurt(); shake = Math.max(shake, 0.3); flash();
   pop(`-${Math.round(dmg)}`, '#ff3030', P.x, P.y + 5.5 * P.av.scale, P.z);
@@ -1087,6 +1205,14 @@ function interact() {
   if (!started || contest || P.ko > 0) return;
   const p = nearPad(); if (!p) return;
   if (p.cd > 0) { toast(`Ready again in ${Math.ceil(p.cd)}s`, '#ffd84a'); return; }
+  if (p.type === 'portal') {
+    const Wd = WORLDS[p.world];
+    if (p.world === S.world) { toast(`You're already in ${Wd.name}`, '#ffd84a'); return; }
+    if (p.world > S.worldMax) { toast(`${Wd.name} unlocks at ${Wd.need} rebirths`, '#ffd84a'); return; }
+    setWorld(p.world); sfx.win();
+    banner(`${Wd.e} ${Wd.name.toUpperCase()}`, p.world ? `Everything is bigger here · gains ×${Wd.gain}` : 'Back home', '#fff');
+    return;
+  }
   const Z = p.zone;
   if (p.type === 'eat') {
     const base = 1 / cdFor(0);
@@ -1109,7 +1235,7 @@ function contestPress() {
   if (c.type === 'eat') {
     if (useCd[0] > 0) return;
     useCd[0] = cdFor(S.gear.mouth); c.me++;
-    startUse(P.av, 'eat', 0.3); sfx.eat();
+    startUse(P.av, 'eat', 0.3); NET.useN++; sfx.eat();
     burst(P.x, P.y + 4.4 * P.av.scale, P.z, pick(['#d2a15b', '#ff6fb5', '#f4d03f']), 4, 5 * Math.sqrt(P.av.scale), 0.22 * P.av.scale, 25 * Math.sqrt(P.av.scale), 0.6);
   } else if (c.type === 'arm') {
     if (c.pressed) return; c.pressed = true;
@@ -1161,7 +1287,7 @@ function updateContest(dt) {
   } else {
     c.t += dt;
     const g = GATES[c.next];
-    if (Math.hypot(P.x - g.x, P.z - g.z) < 14 + P.av.radius * 0.5) {
+    if (Math.hypot(P.x - g.x, P.z - g.z) < 14 * curWS + P.av.radius * 0.5) {
       sfx.gate(); g.mm.emissive.set('#000');
       burst(g.x, 6, g.z, '#3fd0ff', 10, 8, 0.6);
       if (c.next === 0) return endContest(true);
@@ -1205,7 +1331,7 @@ function rebirthsAffordable(max = 1e9) { let n = 0, need = 0; const t = S.fat + 
 function wipeRun() {
   S.fat = 0; S.str = 0; S.spd = 0; S.coins = 0;
   S.food = S.weight = S.shoe = 0; S.ownFood = [0]; S.ownWeight = [0]; S.ownShoe = [0];
-  P.x = 0; P.z = 8; P.y = 0; P.hp = 100; P.invuln = 2; P.kx = P.kz = 0;
+  P.x = 0; P.z = 8 * curWS; P.y = 0; P.hp = 100; P.invuln = 2; P.kx = P.kz = 0;
   if (contest) endContest(false);
   reshapeP(true); refreshLook(); refreshHotbar();
   lastSize = Math.floor(P.av.scale);
@@ -1214,14 +1340,14 @@ function wipeRun() {
 function rebirth(n) {
   const can = rebirthsAffordable(n === 'max' ? 1e9 : n);
   if (can < 1 || (n !== 'max' && can < n)) return;
-  S.rebirths += can;
+  S.rebirths += can; const before = S.worldMax; unlockWorlds();
   wipeRun(); save(); closePanels(); sfx.grow();
-  banner(`REBIRTH${can > 1 ? ' ×' + can : ''}!`, `Everything you gain is now ×${fmt(mult())}`, '#d9a6ff');
+  banner(`REBIRTH${can > 1 ? ' ×' + can : ''}!`, S.worldMax > before ? `New world unlocked: ${WORLDS[S.worldMax].name}! Find its portal in Spawn Park` : `Everything you gain is now ×${fmt(mult())}`, '#d9a6ff');
   ring(0, 8, 30, 0xb15cff);
 }
 function ascend() {
   if (S.rebirths < ASC_NEED) return;
-  S.asc++; S.rebirths = 0;
+  S.asc++; S.rebirths = 0; unlockWorlds();
   wipeRun(); save(); closePanels(); sfx.win();
   banner('ASCENDED!', `Ascension ${S.asc} · everything ×${fmt(mult())}`, '#ffb36b');
   ring(0, 8, 50, 0xff9a3d);
@@ -1290,7 +1416,7 @@ function renderShop() {
 }
 function renderRebirth() {
   const need = rebirthNeed(S.rebirths), have = S.fat + S.str + S.spd;
-  $('rb-mult').innerHTML = `×${fmt(mult())} → <em>×${fmt((2 + S.rebirths) * Math.pow(3, S.asc))}</em>`;
+  $('rb-mult').innerHTML = `×${fmt(mult())} → <em>×${fmt((2 + S.rebirths) * Math.pow(3, S.asc) * W().gain)}</em>`;
   $('rb-bar').style.width = Math.min(100, have / need * 100) + '%';
   $('rb-text').textContent = `${fmt(have)} / ${fmt(need)} Fat + Strength + Speed`;
   const maxN = rebirthsAffordable();
@@ -1303,14 +1429,26 @@ function renderRebirth() {
   $('asc-text').innerHTML = `Ascension ${S.asc}: reach <b>${ASC_NEED} rebirths</b> (you have ${S.rebirths}) to ascend. It resets your rebirths and run, and multiplies everything ×3 forever.`;
   $('asc-go').disabled = S.rebirths < ASC_NEED;
 }
-function openPanel(id) { closePanels(); $(id).classList.remove('hidden'); if (id === 'shop') renderShop(); else renderRebirth(); }
-function closePanels() { $('shop').classList.add('hidden'); $('rebirth').classList.add('hidden'); }
-const panelOpen = () => !$('shop').classList.contains('hidden') || !$('rebirth').classList.contains('hidden');
+const PANELS = ['shop', 'rebirth', 'settings'];
+function openPanel(id) { closePanels(); $(id).classList.remove('hidden'); if (id === 'shop') renderShop(); else if (id === 'rebirth') renderRebirth(); else renderSettings(); }
+function closePanels() { PANELS.forEach(p => $(p).classList.add('hidden')); resetArmed = false; }
+const panelOpen = () => PANELS.some(p => !$(p).classList.contains('hidden'));
+let resetArmed = false;
+function renderSettings() {
+  $('set-mute').textContent = S.muted ? '🔇 Sound: off' : '🔊 Sound: on';
+  $('set-info').textContent = `Playing as ${S.name || 'Player'} · ${NET.on ? 'online' : 'offline'} · ${S.kos} knockouts · ${S.bossKills} Colossus wins`;
+  $('set-reset').textContent = resetArmed ? '⚠️ Tap again to wipe everything' : '🗑️ Reset all progress';
+}
+$('set-mute').onclick = () => { toggleMute(); renderSettings(); };
+$('set-reset').onclick = () => {
+  if (!resetArmed) { resetArmed = true; renderSettings(); return; }
+  try { localStorage.removeItem(KEY); } catch (e) {}
+  window.__noSave = true; location.reload();
+};
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = closePanels);
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { shopTab = b.dataset.tab; $('shoplist').scrollTop = 0; renderShop(); });
 document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openPanel(b.dataset.open));
-document.querySelectorAll('.b-mute').forEach(b => b.onclick = toggleMute);
-function toggleMute() { S.muted = !S.muted; document.querySelectorAll('.b-mute span').forEach(s => s.textContent = S.muted ? '🔇' : '🔊'); save(); }
+function toggleMute() { S.muted = !S.muted; save(); toast(S.muted ? 'Sound off' : 'Sound on'); }
 document.querySelectorAll('[data-rb]').forEach(b => b.onclick = () => rebirth(b.dataset.rb === 'max' ? 'max' : +b.dataset.rb));
 $('asc-go').onclick = ascend;
 document.querySelectorAll('.slot').forEach(s => s.onclick = () => selectTool(+s.dataset.t));
@@ -1341,7 +1479,7 @@ function updateUI(dt) {
   $('boosts').innerHTML = BOOSTS.filter(b => S.boost[b.id] > 0).map(b => `<span>${b.e} ${b.name} ${fmtT(S.boost[b.id])}</span>`).join('');
   const ready = rebirthsAffordable(1) > 0;
   document.querySelectorAll('.b-rebirth').forEach(b => b.classList.toggle('ready', ready));
-  const all = [{ name: 'You', p: total(S), me: true }, ...bots.map(b => ({ name: b.name, p: total(b), boss: b.boss }))].sort((a, b) => b.p - a.p);
+  const all = [{ name: 'You', p: total(S), me: true }, ...bots.map(b => ({ name: b.name, p: total(b), boss: b.boss })), ...sameWorld().map(r => ({ name: '🌐 ' + r.name, p: total(r) }))].sort((a, b) => b.p - a.p);
   const top = all.slice(0, 8);
   $('rows').innerHTML = top.map((e, i) => `<div class="row${e.me ? ' me' : ''}${e.boss ? ' boss' : ''}"><span>${i + 1}.</span><span class="n">${e.name}</span><span>${fmt(e.p)}</span></div>`).join('') +
     (top.some(e => e.me) ? '' : `<div class="row me"><span>${all.findIndex(e => e.me) + 1}.</span><span class="n">You</span><span>${fmt(total(S))}</span></div>`);
@@ -1350,7 +1488,7 @@ function updateUI(dt) {
   document.querySelector('[data-a="upper"]').classList.toggle('locked', S.str < 20);
   const pad = !contest && nearPad();
   $('prompt').classList.toggle('hidden', !pad);
-  if (pad) $('prompt').innerHTML = `<b>${isTouch ? 'TAP' : 'E'}</b>${pad.cd > 0 ? 'Ready in ' + Math.ceil(pad.cd) + 's' : pad.type === 'eat' ? 'Eating Contest' : pad.type === 'arm' ? 'Arm Wrestle' : 'Start race'}`;
+  if (pad) $('prompt').innerHTML = `<b>${isTouch ? 'TAP' : 'E'}</b>${pad.cd > 0 ? 'Ready in ' + Math.ceil(pad.cd) + 's' : pad.type === 'portal' ? `${WORLDS[pad.world].e} ${WORLDS[pad.world].name}${pad.world === S.world ? ' (you are here)' : pad.world > S.worldMax ? ` · 🔒 ${WORLDS[pad.world].need} rebirths` : ''}` : pad.type === 'eat' ? 'Eating Contest' : pad.type === 'arm' ? 'Arm Wrestle' : 'Start race'}`;
   if (!$('shop').classList.contains('hidden')) renderShop();
   if (!$('rebirth').classList.contains('hidden')) renderRebirth();
   drawMini();
@@ -1358,7 +1496,7 @@ function updateUI(dt) {
 // Minimap
 const mini = $('mini'), mg = mini.getContext('2d');
 function drawMini() {
-  const W = mini.width, k = W / (2 * WORLD), X = x => (x + WORLD) * k, Y = z => (z + WORLD) * k;
+  const W = mini.width, k = W / (2 * WR), X = x => (x + WR) * k, Y = z => (z + WR) * k;
   mg.fillStyle = '#4f9a40'; mg.fillRect(0, 0, W, W);
   mg.strokeStyle = '#b9b2a4'; mg.lineWidth = 16 * k * 1.5;
   for (const p of PATHS) { mg.beginPath(); mg.moveTo(X(p.a.x), Y(p.a.z)); mg.lineTo(X(p.b.x), Y(p.b.z)); mg.stroke(); }
@@ -1368,6 +1506,7 @@ function drawMini() {
     mg.globalAlpha = 1; if (!ok) { mg.font = `${W * 0.06}px sans-serif`; mg.textAlign = 'center'; mg.fillText('🔒', X(Z.x), Y(Z.z) + W * 0.02); }
   }
   for (const b of bots) { if (b.ko > 0) continue; mg.fillStyle = b.boss ? '#ff2a2a' : b.state === 'chase' ? '#ff5a5a' : '#ffffff'; mg.beginPath(); mg.arc(X(b.x), Y(b.z), b.boss ? 7 : 3.5, 0, 7); mg.fill(); }
+  for (const r of sameWorld()) { mg.fillStyle = '#3fd0ff'; mg.strokeStyle = '#000'; mg.lineWidth = 1.5; mg.beginPath(); mg.arc(X(r.x), Y(r.z), 5, 0, 7); mg.fill(); mg.stroke(); }
   mg.save(); mg.translate(X(P.x), Y(P.z)); mg.rotate(Math.PI - P.yaw);
   mg.fillStyle = '#ffd84a'; mg.strokeStyle = '#000'; mg.lineWidth = 2; mg.beginPath(); mg.moveTo(0, -10); mg.lineTo(7, 8); mg.lineTo(-7, 8); mg.closePath(); mg.fill(); mg.stroke(); mg.restore();
 }
@@ -1426,15 +1565,20 @@ $('t-jump').addEventListener('pointerdown', e => { touchJump = true; e.preventDe
 $('t-jump').addEventListener('pointerup', () => touchJump = false);
 
 let started = false;
-$('play').onclick = () => {
+$('pname').value = S.name || (S.name = pick(NAME_A) + pick(NAME_B) + Math.floor(rand(10, 999)));
+function startGame(online) {
+  S.name = ($('pname').value.trim() || S.name).replace(/[<>]/g, '').slice(0, 16); save();
+  if (online) netStart();
   started = true; $('start').classList.add('hidden'); $('hud').classList.remove('hidden');
   if (isTouch) $('touch').classList.remove('hidden');
   try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
-  document.querySelectorAll('.b-mute span').forEach(s => s.textContent = S.muted ? '🔇' : '🔊');
   refreshHotbar(); refreshLook();
   lastZone = zoneAt(P.x, P.z);
   banner('CHOMP & PUMP', total(S) > 0 || S.rebirths ? 'Welcome back!' : 'Eat, lift and run to grow!', '#ffd84a');
-};
+}
+$('play').onclick = () => startGame(true);
+$('offline').onclick = () => startGame(false);
+$('pname').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') startGame(true); });
 
 // ---------- Simulation ----------
 function physics(e, dt, mx, mz, spd, wantJump) {
@@ -1471,7 +1615,7 @@ function updatePlayer(dt) {
   if (P.ko > 0) {
     P.ko -= dt;
     P.av.body.rotation.x = Math.max(-Math.PI / 2, P.av.body.rotation.x - dt * 6);
-    if (P.ko <= 0) { P.x = 0; P.z = 8; P.y = 0; P.kx = P.kz = 0; P.hp = 100; P.invuln = 3; P.av.body.rotation.x = 0; P.dash = 0; P.pounding = false; }
+    if (P.ko <= 0) { P.x = 0; P.z = 8 * curWS; P.y = 0; P.kx = P.kz = 0; P.hp = 100; P.invuln = 3; P.av.body.rotation.x = 0; P.dash = 0; P.pounding = false; }
     P.av.root.position.set(P.x, P.y, P.z);
     return;
   }
@@ -1493,7 +1637,7 @@ function updatePlayer(dt) {
   if (P.dash > 0) {
     P.dash -= dt; mx = Math.sin(P.yaw); mz = Math.cos(P.yaw); spd *= 3.2;
     if (Math.random() < 0.6) burst(P.x, 1, P.z, '#ffffff', 1, 4, 0.5 * P.av.scale, 5, 0.4);
-    if (!safeHere(P.x, P.z)) for (const b of bots) {
+    if (!safeHere(P.x, P.z)) for (const b of targets()) {
       if (b.ko > 0 || P.dashHit.has(b) || safeHere(b.x, b.z)) continue;
       if (Math.hypot(b.x - P.x, b.z - P.z) < (P.av.radius + b.av.radius) * 1.15 * reachMult()) { P.dashHit.add(b); hitBot(b, hit(10 + S.spd + S.str * 0.3, defOf(b), 1.6), 2.2, 1.5); shake = Math.max(shake, 0.2); }
     }
@@ -1505,6 +1649,7 @@ function updatePlayer(dt) {
   if (P.blocked) { if (!P.blockMsgT || P.blockMsgT <= 0) { toast(`${P.blocked.name}: ${needText(P.blocked)}`, '#ffd84a'); P.blockMsgT = 2.5; } P.blocked = null; }
   P.blockMsgT = (P.blockMsgT || 0) - dt;
   const moving = (m > 0.1 || P.dash > 0) && !frozen;
+  P.moving = moving;
   runTrain(dt, moving);
   if ((holdUse || touchUse || (autoOn && !contest)) && !panelOpen() && contest?.type !== 'race') useTool();
   P.av.root.position.set(P.x, P.y, P.z); P.av.root.rotation.y = P.yaw;
@@ -1590,7 +1735,7 @@ function updateBot(b, dt) {
     if (!b.goal || b.timer <= 0 || Math.hypot(b.goal.x - b.x, b.goal.z - b.z) < 2 + b.av.radius) {
       const sts = STATIONS.filter(s => s.zone === b.home);
       if (sts.length && Math.random() < 0.55 && !b.boss) { b.goal = pick(sts); b.state = 'train'; b.timer = 0; b.repT = 0; }
-      else if (b.home.safe) { const a = rand(0, 6.28), r = rand(80, 260); b.goal = { x: Math.sin(a) * r, z: Math.cos(a) * r }; b.timer = rand(6, 12); }
+      else if (b.home.safe) { const a = rand(0, 6.28), r = rand(80, 260) * curWS; b.goal = { x: Math.sin(a) * r, z: Math.cos(a) * r }; b.timer = rand(6, 12); }
       else { b.goal = homePoint(b, 0.42); b.timer = rand(6, 12); }
     }
     if (b.state !== 'train') { const d = Math.hypot(b.goal.x - b.x, b.goal.z - b.z) || 1; const k = b.home.id === 'speed' ? 1 : 0.6; mx = (b.goal.x - b.x) / d * k; mz = (b.goal.z - b.z) / d * k; }
@@ -1620,6 +1765,186 @@ function updateTags() {
   }
 }
 
+// ---------- Online: everyone joins one shared server ----------
+// PeerJS star network. The first player to arrive claims the room id and hosts; everyone else
+// connects to them. Each player simulates themselves (and their own AI players); the host relays
+// everyone's state 10 times a second and passes hits between players. If the host leaves, the
+// next player to notice claims the room and the rest reconnect.
+const ROOM = 'chomp-pump-v1-pub-';
+const MAX_ROOM = 16;
+const params = new URLSearchParams(location.search);
+const NET = { on: false, peer: null, host: false, conns: new Map(), states: new Map(), hostConn: null, id: null, room: 1, remotes: new Map(), sendT: 0, useN: 0 };
+function peerOpts() {
+  const h = params.get('peerhost');
+  if (!h) return { debug: 0 };
+  const [host, port] = h.split(':');
+  return { host, port: +port, path: '/', secure: false, debug: 0 };
+}
+function setNet(text) { $('net').textContent = text; }
+function netStatus() {
+  if (!NET.on) return;
+  if (!NET.host && !NET.hostConn) return setNet('🌐 Connecting…');
+  const n = NET.remotes.size + 1;
+  setNet(`🌐 Online · ${n} player${n > 1 ? 's' : ''}`);
+}
+function netStart() {
+  if (typeof Peer === 'undefined') { setNet('📴 Offline (could not reach the server)'); return; }
+  NET.on = true; joinRoom(NET.room);
+  setInterval(netTick, 100);
+  addEventListener('pagehide', () => NET.peer?.destroy());
+}
+function joinRoom(room) {
+  if (!NET.on) return;
+  NET.room = room; setNet('🌐 Connecting…');
+  const peer = new Peer(undefined, peerOpts()); NET.peer = peer;
+  let settled = false;
+  const fallback = () => { if (settled) return; settled = true; peer.destroy(); hostRoom(room); };
+  peer.on('open', id => {
+    NET.id = id;
+    const c = peer.connect(ROOM + room, { reliable: true, serialization: 'json' });
+    const to = setTimeout(fallback, 4500);
+    c.on('open', () => { settled = true; clearTimeout(to); NET.heard = performance.now(); NET.hostConn = c; NET.host = false; c.send({ t: 'hi', n: S.name }); netStatus(); });
+    c.on('data', d => onNet(d, c));
+    c.on('close', () => { if (NET.hostConn === c) hostLost(); });
+  });
+  peer.on('error', e => {
+    if (e.type === 'peer-unavailable') return fallback();
+    if (!settled) { settled = true; peer.destroy(); setNet('📴 Offline (could not reach the server)'); NET.on = false; }
+  });
+}
+function hostRoom(room) {
+  if (!NET.on) return;
+  const peer = new Peer(ROOM + room, peerOpts()); NET.peer = peer;
+  peer.on('open', id => { NET.id = id; NET.host = true; NET.hostConn = null; netStatus(); });
+  peer.on('error', e => {
+    // Someone else claimed the room first: join them instead
+    if (e.type === 'unavailable-id') { peer.destroy(); setTimeout(() => joinRoom(room), rand(300, 1200)); }
+  });
+  peer.on('disconnected', () => { if (!peer.destroyed) peer.reconnect(); });
+  peer.on('connection', c => {
+    c.on('open', () => {
+      if (NET.conns.size >= MAX_ROOM - 1) { c.send({ t: 'full' }); setTimeout(() => c.close(), 500); return; }
+      NET.conns.set(c.peer, c);
+    });
+    c.on('data', d => onNet(d, c));
+    c.on('close', () => { NET.conns.delete(c.peer); NET.states.delete(c.peer); dropRemote(c.peer); });
+  });
+}
+function hostLost() {
+  if (!NET.hostConn) return;
+  for (const id of [...NET.remotes.keys()]) dropRemote(id);
+  NET.hostConn = null;
+  if (NET.peer) NET.peer.destroy();
+  setNet('🌐 Reconnecting…');
+  setTimeout(() => joinRoom(NET.room), rand(200, 1500));
+}
+function netSend(msg) {
+  if (NET.host) for (const c of NET.conns.values()) { if (c.open) c.send(msg); }
+  else if (NET.hostConn?.open) NET.hostConn.send(msg);
+}
+function route(msg) {
+  // Deliver a message to one player (through the host if we're not it)
+  if (msg.to === NET.id) return onNet(msg, null);
+  if (NET.host) { const c = NET.conns.get(msg.to); if (c?.open) c.send(msg); }
+  else if (NET.hostConn?.open) NET.hostConn.send(msg);
+}
+function myState() {
+  return { id: NET.id, n: S.name, x: +P.x.toFixed(2), y: +P.y.toFixed(2), z: +P.z.toFixed(2), r: +P.yaw.toFixed(3), f: S.fat, s: S.str, p: S.spd,
+    w: S.world, sh: S.shirt, au: S.aura, sk: S.shoe, it: P.av.itemKey, u: NET.useN, uk: P.av.useKind, ko: P.ko > 0 ? 1 : 0, hp: Math.round(P.hp), po: P.av.pose, m: P.moving ? 1 : 0 };
+}
+function onNet(d, c) {
+  if (!d || typeof d !== 'object') return;
+  if (d.t === 'full') { if (NET.peer) NET.peer.destroy(); NET.hostConn = null; joinRoom(NET.room + 1); return; }
+  if (c && !NET.host) NET.heard = performance.now();
+  if (NET.host && c && d.t === 'me') { d.id = c.peer; d.at = performance.now(); NET.states.set(c.peer, d); return; }
+  if (d.t === 'all' && !NET.host) {
+    const seen = new Set();
+    for (const st of d.ps) { if (st.id === NET.id) continue; seen.add(st.id); updateRemote(st); }
+    for (const id of [...NET.remotes.keys()]) if (!seen.has(id)) dropRemote(id);
+    return;
+  }
+  if (d.to && d.to !== NET.id) { if (NET.host) route(d); return; }
+  if (d.t === 'hit') {
+    const att = NET.remotes.get(d.from) || { name: cleanName(d.n), x: d.x, z: d.z, fat: 0, str: 0, spd: 0, av: { scale: 1 } };
+    const before = P.ko;
+    hurtPlayer(att, clamp(+d.dmg || 0, 0, 60), clamp(+d.kb || 1, 0, 4));
+    if (P.ko > 0 && before <= 0) route({ t: 'kod', to: d.from, from: NET.id, n: S.name, v: total(S) });
+  } else if (d.t === 'kod') {
+    const reward = (25 + clamp(+d.v || 0, 0, total(S) * 10 + 1e4) * 0.1) * mult() * coinBoost();
+    addCoins(reward); S.kos++; sfx.ko();
+    banner('KNOCKOUT!', `You knocked out ${cleanName(d.n)} · +${fmt(reward)} coins`, '#ffd84a');
+  }
+}
+// Runs on a timer rather than the render loop so a hidden tab keeps hosting
+function netTick() {
+  if (!NET.on || !NET.id) return;
+  const now = performance.now();
+  if (!NET.host && NET.hostConn && now - NET.heard > 6000) return hostLost();
+  if (NET.host) for (const [id, st] of NET.states) if (now - st.at > 10000) { NET.conns.get(id)?.close(); NET.conns.delete(id); NET.states.delete(id); dropRemote(id); }
+  if (NET.host) {
+    const ps = [myState(), ...[...NET.states.values()].map(({ at, t, ...st }) => st)];
+    netSend({ t: 'all', ps });
+    const seen = new Set();
+    for (const st of NET.states.values()) { seen.add(st.id); updateRemote(st); }
+    for (const id of [...NET.remotes.keys()]) if (!seen.has(id)) dropRemote(id);
+  } else if (NET.hostConn?.open) NET.hostConn.send({ t: 'me', ...myState() });
+  netStatus();
+}
+function netHit(r, dmg, kb) {
+  route({ t: 'hit', to: r.id, from: NET.id, n: S.name, x: P.x, z: P.z, dmg, kb });
+  pop(`-${Math.round(dmg)}`, '#ff5a5a', r.x, r.y + 5.5 * r.av.scale, r.z);
+  burst(r.x, r.y + 3 * r.av.scale, r.z, '#ffffff', 4, 6 * Math.sqrt(r.av.scale), 0.2 * r.av.scale);
+}
+const cleanName = n => (String(n || 'Player').replace(/[^\w\- .]/g, '').trim() || 'Player').slice(0, 16);
+const SKIN_OF = id => SKINS[[...id].reduce((a, ch) => a + ch.charCodeAt(0), 0) % SKINS.length];
+function updateRemote(st) {
+  let r = NET.remotes.get(st.id);
+  if (!r) {
+    r = { id: st.id, remote: true, name: cleanName(st.n), x: st.x, y: st.y, z: st.z, yaw: st.r, fat: 0, str: 0, spd: 0, ko: 0, hp: 100, lastU: st.u, shapeT: -1 };
+    r.av = makeAvatar(SKIN_OF(st.id), SHIRTS[st.sh]?.[1] || '#1e6bd6', '#2c3e50');
+    const tag = document.createElement('div'); tag.className = 'tag outline remote';
+    tag.innerHTML = `<div class="nm"></div><div class="sz"></div><div class="hb"><i></i></div>`;
+    $('tags').appendChild(tag);
+    r.tag = tag; r.tagNm = tag.querySelector('.nm'); r.tagSz = tag.querySelector('.sz'); r.tagHp = tag.querySelector('i');
+    NET.remotes.set(st.id, r);
+    toast(`${r.name} joined`, '#9fd8ff');
+  }
+  r.name = cleanName(st.n);
+  for (const k of ['x', 'y', 'z', 'r', 'f', 's', 'p', 'hp']) st[k] = Number.isFinite(+st[k]) ? +st[k] : 0;
+  r.tx = st.x; r.ty = st.y; r.tz = st.z; r.tyaw = st.r;
+  r.w = st.w | 0; r.fat = Math.max(0, st.f); r.str = Math.max(0, st.s); r.spd = Math.max(0, st.p); r.ko = st.ko; r.hp = st.hp; r.moving = st.m; r.av.pose = st.po || '';
+  const t = st.f + st.s + st.p;
+  if (Math.abs(t - r.shapeT) > Math.max(0.5, t * 0.003)) { shape(r.av, st.f, st.s, st.p); r.shapeT = t; }
+  r.av.mShirt.color.set(SHIRTS[st.sh]?.[1] || '#1e6bd6'); r.av.mShoe.color.set(SHOE_COLORS[st.sk] || '#3d8bff');
+  if (st.it !== r.av.itemKey) { const k = st.it || '', i = +k.slice(1); setItem(r.av, k, k[0] === 'f' ? () => foodMesh(i) : k[0] === 'w' ? () => weightMesh(i) : null); }
+  if (st.u !== r.lastU) { r.lastU = st.u; startUse(r.av, st.uk || 'eat', 0.35); }
+}
+function dropRemote(id) {
+  const r = NET.remotes.get(id); if (!r) return;
+  scene.remove(r.av.root); r.tag.remove(); NET.remotes.delete(id);
+  toast(`${r.name} left`, '#9fd8ff');
+}
+function updateRemotes(dt) {
+  const k = 1 - Math.exp(-dt * 12);
+  for (const r of NET.remotes.values()) {
+    r.x += (r.tx - r.x) * k; r.y += (r.ty - r.y) * k; r.z += (r.tz - r.z) * k;
+    let d = r.tyaw - r.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); r.yaw += d * k;
+    r.av.root.position.set(r.x, r.y, r.z); r.av.root.rotation.y = r.yaw;
+    r.av.root.visible = r.w === S.world;
+    if (r.w !== S.world) { r.tag.style.display = 'none'; continue; }
+    r.av.body.rotation.x = r.ko ? Math.max(-Math.PI / 2, r.av.body.rotation.x - dt * 6) : 0;
+    animAvatar(r.av, dt, r.moving && r.y < 0.05, speedOf(r));
+    const s = toScreen(r.x, r.y + 5.6 * r.av.scale + 0.8, r.z);
+    if (!s.ok || s.x < -80 || s.x > innerWidth + 80 || s.y < -20 || camera.position.distanceTo(r.av.root.position) > 400 * Math.max(1, P.av.scale / 3)) { r.tag.style.display = 'none'; continue; }
+    r.tag.style.display = ''; r.tag.style.left = s.x + 'px'; r.tag.style.top = s.y + 'px';
+    const nm = '🌐 ' + r.name; if (r.tagNm.textContent !== nm) r.tagNm.textContent = nm;
+    const sz = `💪 ${fmt(r.str)} · 🍔 ${fmt(r.fat)} · ⚡ ${fmt(r.spd)}`; if (r.tagSz.textContent !== sz) r.tagSz.textContent = sz;
+    r.tagHp.style.width = r.hp + '%';
+  }
+}
+const sameWorld = () => [...NET.remotes.values()].filter(r => r.w === S.world);
+const targets = () => NET.remotes.size ? [...bots, ...sameWorld()] : bots;
+
 // ---------- Loop ----------
 const clock = new THREE.Clock();
 function frame() {
@@ -1628,9 +1953,11 @@ function frame() {
   if (started) {
     updatePlayer(dt);
     for (const b of bots) updateBot(b, dt);
+    for (const r of sameWorld()) if (!r.ko && P.ko <= 0) separate(P, r, S.fat * 1.5 + S.str + 10, 1e30);
     for (const b of bots) if (b.ko <= 0 && P.ko <= 0) separate(P, b, S.fat * 1.5 + S.str + 10, b.fat * 1.5 + b.str + 10);
     for (let i = 0; i < bots.length; i++) for (let j = i + 1; j < bots.length; j++) if (bots[i].ko <= 0 && bots[j].ko <= 0) separate(bots[i], bots[j], total(bots[i]) + 10, total(bots[j]) + 10);
-    updateContest(dt);
+    updateContest(dt); botPopulation(dt);
+    updateRemotes(dt);
     updateUI(dt);
   } else {
     camYaw += dt * 0.12;
@@ -1651,17 +1978,19 @@ function frame() {
   if (shake > 0) { shake -= dt; camera.position.x += rand(-1, 1) * shake * s; camera.position.y += rand(-1, 1) * shake * s; }
   camera.lookAt(tx, ty, tz);
   skyDome.position.copy(camera.position);
-  const fogK = Math.max(1, s / 2.5); scene.fog.near = 260 * fogK; scene.fog.far = 900 * fogK;
+  const fogK = Math.max(curWS, s / 2.5); scene.fog.near = 260 * fogK; scene.fog.far = 900 * fogK;
   const sr = 70 + s * 14;
   sun.position.set(P.x + 80, 160 + s * 10, P.z + 50); sun.target.position.set(P.x, 0, P.z);
   const sc = sun.shadow.camera; if (sc.right !== sr) { sc.left = -sr; sc.right = sr; sc.top = sr; sc.bottom = -sr; sc.far = 600 + s * 30; sc.updateProjectionMatrix(); }
   renderer.render(scene, camera);
   if (started) updateTags();
 }
+unlockWorlds();
+if (S.world > 0 && S.world <= S.worldMax) setWorld(S.world); else S.world = 0;
 P.av.root.position.set(P.x, 0, P.z);
 refreshHotbar(); refreshLook();
 frame();
-window.__game = { cam: (y, p) => { camYaw = y; camPitch = p; }, reshape: () => reshapeP(true), S, P, bots, ZONES, PADS, useTool, rebirth, ascend, selectTool, slam, punch, pound, charge, upper, interact, get contest() { return contest; } };
+window.__game = { NET, startGame, cam: (y, p) => { camYaw = y; camPitch = p; }, reshape: () => reshapeP(true), S, P, bots, ZONES, PADS, useTool, rebirth, ascend, selectTool, slam, punch, pound, charge, upper, interact, get contest() { return contest; } };
 </script>
 </body>
 </html>
