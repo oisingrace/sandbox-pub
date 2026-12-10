@@ -137,6 +137,10 @@
 
   <script type="application/json" id="patch-notes">
   [
+    { "version": "0.1.2", "date": "2026-12-10", "title": "Arrow keys look around",
+      "notes": [
+        "The arrow keys now move the camera: left and right turn it, up and down tilt it. Walk with WASD. Q / E and right-drag still turn the camera too."
+      ] },
     { "version": "0.1.1", "date": "2026-12-10", "title": "You can see yourself walk",
       "notes": [
         "Fixed you (and the AI players) turning invisible as soon as you started walking."
@@ -222,7 +226,7 @@
     <div class="sub outline">Eat to get huge. Lift to get strong. Don't upset the big ones.</div>
     <div class="ctl" id="ctl">
       <b>WASD</b> move · <b>Space</b> jump · <b>Click</b> (hold) eat or lift · <b>1 2 3</b> food, weight, fists<br />
-      <b>F</b> punch · <b>Right-drag</b> or <b>Q / E</b> turn camera · <b>Wheel</b> zoom · <b>B</b> shop · <b>R</b> rebirth<br />
+      <b>F</b> punch · <b>Arrow keys</b> or <b>right-drag</b> look around · <b>Wheel</b> zoom · <b>B</b> shop · <b>R</b> rebirth<br />
       Jump and land near someone to body-slam them. The fatter you are, the harder it hits.
     </div>
     <button id="play">PLAY</button>
@@ -886,7 +890,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyB') panelOpen() && !$('shop').classList.contains('hidden') ? closePanels() : openPanel('shop');
   if (e.code === 'KeyR') panelOpen() && !$('rebirth').classList.contains('hidden') ? closePanels() : openPanel('rebirth');
   if (e.code === 'Escape') closePanels();
-  if (e.code === 'Space') e.preventDefault();
+  if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 const cv = renderer.domElement;
@@ -972,9 +976,11 @@ function updatePlayer(dt) {
   P.hurtT -= dt; if (P.hurtT <= 0) P.hp = Math.min(100, P.hp + dt * 6);
   let ix = 0, iz = 0;
   if (!panelOpen() || isTouch) {
-    if (keys.KeyW || keys.ArrowUp) iz -= 1; if (keys.KeyS || keys.ArrowDown) iz += 1;
-    if (keys.KeyA || keys.ArrowLeft) ix -= 1; if (keys.KeyD || keys.ArrowRight) ix += 1;
-    if (keys.KeyQ) camYaw += dt * 2.2; if (keys.KeyE) camYaw -= dt * 2.2;
+    if (keys.KeyW) iz -= 1; if (keys.KeyS) iz += 1;
+    if (keys.KeyA) ix -= 1; if (keys.KeyD) ix += 1;
+    // Arrow keys (and Q / E) look around
+    if (keys.KeyQ || keys.ArrowLeft) camYaw += dt * 2.4; if (keys.KeyE || keys.ArrowRight) camYaw -= dt * 2.4;
+    if (keys.ArrowUp) camPitch = clamp(camPitch - dt * 1.4, -0.1, 1.3); if (keys.ArrowDown) camPitch = clamp(camPitch + dt * 1.4, -0.1, 1.3);
   }
   ix += joy.x; iz += joy.y;
   const m = Math.hypot(ix, iz); if (m > 1) { ix /= m; iz /= m; }
