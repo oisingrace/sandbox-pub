@@ -194,6 +194,13 @@
 
   <script type="application/json" id="patch-notes">
   [
+    { "version": "0.5", "date": "2026-12-10", "title": "Start small again",
+      "notes": [
+        "Your size now depends on the land you're in. Each land's size range starts where the last land's cap ends, so a giant from Home Town arrives in Big Land small and has to grow again.",
+        "If you go back to a land where your stats are above its cap, your body shows at that land's max size.",
+        "NPCs are sized the same way, so the NPCs in bigger lands tower over new arrivals.",
+        "Fewer NPCs in every land."
+      ] },
     { "version": "0.4.1", "date": "2026-12-10", "title": "New name",
       "notes": [
         "The game is now called Pump & Dump. Your progress carries over."
@@ -412,9 +419,9 @@ const ZONES = [
 ];
 const WORLDS = [
   // cap: the most Fat / Strength / Speed you can reach in that land. botMin: NPCs there start at least this big. crowd: how much room the NPCs share (big ones take more)
-  { name: 'Home Town', ws: 1, size: 1, gain: 1, need: 0, sky: 0xa8dcff, top: 0x4aa3ff, ground: '#ffffff', e: '🏡', col: '#4fdc6a', cap: { fat: 6e8, str: 6e8, spd: 2e8 }, botMin: 0, crowd: 24 },
-  { name: 'Big Land', ws: 3, size: 2, gain: 10, need: 5, sky: 0xffd9a8, top: 0xff9a5a, ground: '#fff0c8', e: '🏔️', col: '#ff9a3d', cap: { fat: 6e10, str: 6e10, spd: 2e10 }, botMin: 3e6, crowd: 22 },
-  { name: 'Titan Realm', ws: 8, size: 4, gain: 100, need: 14, sky: 0xd9c2ff, top: 0x7a4dff, ground: '#e4d8ff', e: '🪐', col: '#9b6bff', cap: { fat: 1e13, str: 1e13, spd: 3e12 }, botMin: 3e9, crowd: 20 },
+  { name: 'Home Town', ws: 1, size: 1, gain: 1, need: 0, sky: 0xa8dcff, top: 0x4aa3ff, ground: '#ffffff', e: '🏡', col: '#4fdc6a', cap: { fat: 6e8, str: 6e8, spd: 2e8 }, botMin: 0, crowd: 15 },
+  { name: 'Big Land', ws: 3, size: 2, gain: 10, need: 5, sky: 0xffd9a8, top: 0xff9a5a, ground: '#fff0c8', e: '🏔️', col: '#ff9a3d', cap: { fat: 6e10, str: 6e10, spd: 2e10 }, botMin: 2e4, crowd: 13 },
+  { name: 'Titan Realm', ws: 8, size: 4, gain: 100, need: 14, sky: 0xd9c2ff, top: 0x7a4dff, ground: '#e4d8ff', e: '🪐', col: '#9b6bff', cap: { fat: 1e13, str: 1e13, spd: 3e12 }, botMin: 2e5, crowd: 11 },
 ];
 const NAME_A = ['Chunky', 'Big', 'Mega', 'Sir', 'Lil', 'Iron', 'Snack', 'Noodle', 'Buff', 'Turbo', 'Gravy', 'Pudding', 'Meatball', 'Toasty', 'Crumb', 'Bulk', 'Zoom', 'Waffle', 'Tank', 'Jelly'];
 const NAME_B = ['Munk', 'Kev', 'Liz', 'Bob', 'Arms', 'Gobbler', 'Pal', 'Lifts', 'Bun', 'Max', 'Boi', 'Queen', 'Fridge', 'Legs', 'Bites', 'Moose', 'Dash', 'Belly', 'Biceps', 'Nugget'];
@@ -883,8 +890,18 @@ function makeAvatar(skin, shirt, pants) {
   return { root, body, legL, legR, torso, head, neck, armL, armR, hand, M, mShirt, mShoe, faces, faceMat, mood: 'happy', phase: 0, useT: 0, useKind: '', item: null, itemKey: '', scale: 1, radius: 1.3, tw: 2, extra: 1, pose: '' };
 }
 // Bigger worlds make everyone bigger and raise the size cap
-const sizeOf = (fat, str) => Math.min(40 * W().ws, (1 + Math.pow(Math.log10(1 + (fat + str) / 40), 1.6) * 0.45) * W().size);
+// Size is relative to the land you're in: each land's range starts where the last land's cap ends, so a giant
+// from the last land arrives small. Stats above the land's cap show as the cap.
+function relStat(v, k) {
+  const w = S.world, cap = WORLDS[w].cap[k];
+  v = Math.min(v, cap); if (!w) return v;
+  const lo = WORLDS[w - 1].cap[k];
+  return Math.max(0, v - lo) * WORLDS[0].cap[k] / (cap - lo);
+}
+const sizeOf = (fat, str) => Math.min(40 * W().ws, (1 + Math.pow(Math.log10(1 + (relStat(fat, 'fat') + relStat(str, 'str')) / 40), 1.6) * 0.45) * W().ws);
 function shape(av, fat, str, spd = 0) {
+  const sizeFat = fat, sizeStr = str;
+  fat = relStat(fat, 'fat'); str = relStat(str, 'str'); spd = relStat(spd, 'spd');
   const fF = Math.min(3, Math.log10(1 + fat / 15) * 0.75), sF = Math.min(3, Math.log10(1 + str / 15) * 0.75), pF = Math.min(3, Math.log10(1 + spd / 15) * 0.75);
   const M = av.M;
   const tw = 2 * (1 + 0.3 * fF + 0.28 * sF), td = 1 + 0.45 * fF + 0.3 * sF;
@@ -922,7 +939,7 @@ function shape(av, fat, str, spd = 0) {
   }
   const lx = Math.max(lw / 2, tw / 4);
   av.legL.position.x = -lx; av.legR.position.x = lx;
-  const s = sizeOf(fat, str) * av.extra;
+  const s = sizeOf(sizeFat, sizeStr) * av.extra;
   av.root.scale.setScalar(s);
   av.scale = s; av.tw = tw;
   av.radius = s * Math.max(tw / 2 + aw, td / 2 + bd * 0.4) * 0.85;
@@ -1010,12 +1027,17 @@ const START_HOMES = ['park', 'park', 'park', 'snack', 'snack', 'iron', 'iron', '
 const JOIN_HOMES = ['park', 'park', 'park', 'park', 'snack', 'snack', 'iron', 'iron', 'speed', 'speed', 'feast', 'titan', 'summit', 'candy', 'volcano'];
 const usedNames = new Set();
 function botName() { let n; do { n = pick(NAME_A) + pick(NAME_B) + (Math.random() < 0.4 ? Math.floor(rand(2, 99)) : ''); } while (usedNames.has(n)); usedNames.add(n); return n; }
-function botTarget(b) { return Math.max(20, b.factor * (S.fat + S.str + S.spd + 100), W().botMin * (0.3 + b.factor)); }
+// Bot targets are worked out in "this land's terms" (like Home Town numbers), then turned into real stats for the land
+function botTarget(b) {
+  const rel = relStat(S.fat, 'fat') + relStat(S.str, 'str') + relStat(S.spd, 'spd');
+  return Math.max(20, b.factor * (rel + 100), W().botMin * (0.3 + b.factor));
+}
+function fromRel(v, k) { const w = S.world, cap = WORLDS[w].cap[k]; if (!w) return Math.min(v, cap); const lo = WORLDS[w - 1].cap[k]; return Math.min(cap, lo + v * (cap - lo) / WORLDS[0].cap[k]); }
 function setBotStats(b, t) {
   const n = b.home.need;
-  b.fat = Math.max(t * b.bias[0], (n.fat || 0) * b.over);
-  b.str = Math.max(t * b.bias[1], (n.str || 0) * b.over);
-  b.spd = Math.max(t * b.bias[2], (n.spd || 0) * b.over);
+  b.fat = Math.max(fromRel(t * b.bias[0], 'fat'), (n.fat || 0) * b.over);
+  b.str = Math.max(fromRel(t * b.bias[1], 'str'), (n.str || 0) * b.over);
+  b.spd = Math.max(fromRel(t * b.bias[2], 'spd'), (n.spd || 0) * b.over);
   const cap = W().cap; b.fat = Math.min(b.fat, cap.fat); b.str = Math.min(b.str, cap.str); b.spd = Math.min(b.spd, cap.spd);
   shape(b.av, b.fat, b.str, b.spd);
 }
@@ -1053,7 +1075,7 @@ function removeBot(b) {
 const maxScale = () => sizeOf(W().cap.fat, W().cap.str);
 const botCost = b => 1 + 8 * Math.pow(Math.min(1, b.av.scale / maxScale()), 2);
 const crowdUsed = () => bots.reduce((n, b) => n + (b.boss ? 0 : botCost(b)), 0);
-const MIN_BOTS = 6, MAX_BOTS = 26;
+const MIN_BOTS = 4, MAX_BOTS = 16;
 function topBots() {
   const regular = bots.filter(b => !b.boss);
   return new Set([...regular, { me: true, t: total(S) }].sort((a, b) => (b.t ?? total(b)) - (a.t ?? total(a))).slice(0, 3));
