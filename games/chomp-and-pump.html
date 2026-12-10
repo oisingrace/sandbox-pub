@@ -137,6 +137,10 @@
 
   <script type="application/json" id="patch-notes">
   [
+    { "version": "0.1.1", "date": "2026-12-10", "title": "You can see yourself walk",
+      "notes": [
+        "Fixed you (and the AI players) turning invisible as soon as you started walking."
+      ] },
     { "version": "0.1", "date": "2026-12-10", "title": "First playable",
       "notes": [
         "New game: Chomp & Pump. Eat food to get fat and lift weights to get strong. Fat and Strength are two separate stats and you can build both.",
@@ -951,7 +955,7 @@ function separate(a, b, ma, mb) {
     b.x += dx / d * o * (1 - t); b.z += dz / d * o * (1 - t);
   }
 }
-function faceTo(e, tx, tz, dt) {
+function faceTo(e, tx, dt) {
   let d = tx - e.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
   e.yaw += d * Math.min(1, dt * 12);
 }
