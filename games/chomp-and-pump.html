@@ -1,0 +1,1118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>Chomp &amp; Pump (beta)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" />
+  <style>
+    :root {
+      --ink: #ffffff;
+      --dim: #d6e2f0;
+      --panel: rgba(20, 26, 40, 0.86);
+      --line: rgba(255, 255, 255, 0.14);
+      --fat: #ffb02e;
+      --str: #ff4f5e;
+      --coin: #ffd84a;
+      --good: #4fdc6a;
+      --blue: #3d8bff;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #9fd8ff; font-family: 'Fredoka', system-ui, sans-serif; color: var(--ink); user-select: none; -webkit-user-select: none; touch-action: none; }
+    #game { position: fixed; inset: 0; }
+    #game canvas { display: block; }
+    .hidden { display: none !important; }
+    .outline { text-shadow: 0 2px 0 rgba(0,0,0,.45), 0 0 6px rgba(0,0,0,.35); }
+
+    /* Stats, top left */
+    #stats { position: fixed; top: 12px; left: 12px; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+    .stat { display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,.35); border-radius: 12px; padding: 4px 12px 4px 6px; font-weight: 700; font-size: 20px; min-width: 170px; }
+    .stat .ico { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-size: 18px; }
+    .stat small { font-size: 12px; font-weight: 600; color: var(--dim); margin-left: auto; padding-left: 8px; }
+    #s-fat .ico { background: var(--fat); }
+    #s-str .ico { background: var(--str); }
+    #s-coin .ico { background: var(--coin); }
+    #hpwrap { width: 170px; height: 14px; background: rgba(0,0,0,.45); border-radius: 8px; overflow: hidden; border: 2px solid rgba(255,255,255,.5); }
+    #hpbar { height: 100%; width: 100%; background: linear-gradient(#6ff07f, #2fbf4a); transition: width .15s; }
+    #zone { font-size: 14px; font-weight: 600; background: rgba(0,0,0,.35); border-radius: 10px; padding: 4px 10px; align-self: flex-start; }
+
+    /* Leaderboard, top right */
+    #board { position: fixed; top: 12px; right: 12px; width: 210px; background: rgba(0,0,0,.38); border-radius: 12px; padding: 8px 10px; font-size: 14px; pointer-events: none; }
+    #board h3 { margin: 0 0 4px; font-size: 13px; letter-spacing: .08em; color: var(--dim); font-weight: 600; }
+    #board .row { display: flex; gap: 6px; padding: 1px 0; }
+    #board .row .n { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    #board .row.me { color: var(--coin); font-weight: 700; }
+
+    /* Side buttons */
+    #side { position: fixed; left: 12px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 10px; }
+    .bigbtn { border: 0; border-radius: 16px; width: 74px; height: 64px; font: 700 14px 'Fredoka', sans-serif; color: #fff; cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,.3); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+    .bigbtn span { font-size: 24px; line-height: 1; }
+    .bigbtn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.3); }
+    #b-shop { background: #22b8ff; }
+    #b-rebirth { background: #b15cff; }
+    #b-rebirth.ready { animation: pulse 1s infinite; }
+    @keyframes pulse { 50% { filter: brightness(1.35); transform: scale(1.06); } }
+
+    /* Hotbar */
+    #hotbar { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; align-items: flex-end; }
+    .slot { width: 92px; height: 78px; border-radius: 14px; background: rgba(0,0,0,.45); border: 3px solid rgba(255,255,255,.25); display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; position: relative; font-size: 12px; font-weight: 600; text-align: center; line-height: 1.1; padding: 2px; }
+    .slot .e { font-size: 28px; }
+    .slot .k { position: absolute; top: 3px; left: 7px; font-size: 12px; color: var(--dim); }
+    .slot.on { border-color: #fff; background: rgba(61,139,255,.55); }
+    .slot .cd { position: absolute; left: 0; bottom: 0; height: 4px; background: #fff; border-radius: 0 0 0 10px; width: 0; }
+    #auto { width: 64px; height: 44px; border-radius: 12px; border: 3px solid rgba(255,255,255,.25); background: rgba(0,0,0,.45); color: #fff; font: 700 13px 'Fredoka', sans-serif; cursor: pointer; }
+    #auto.on { background: var(--good); border-color: #fff; }
+
+    /* Toasts and popups */
+    #toast { position: fixed; top: 18%; left: 50%; transform: translateX(-50%); font-size: 26px; font-weight: 700; text-align: center; pointer-events: none; transition: opacity .3s; opacity: 0; white-space: nowrap; }
+    #toast.show { opacity: 1; }
+    #pops, #tags { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+    .pop { position: absolute; font-weight: 700; font-size: 22px; transform: translate(-50%, -50%); animation: rise 1s ease-out forwards; white-space: nowrap; }
+    @keyframes rise { to { transform: translate(-50%, -160%); opacity: 0; } }
+    .tag { position: absolute; transform: translate(-50%, -100%); text-align: center; font-size: 13px; font-weight: 600; white-space: nowrap; }
+    .tag .hb { width: 60px; height: 6px; margin: 2px auto 0; background: rgba(0,0,0,.5); border-radius: 4px; overflow: hidden; }
+    .tag .hb i { display: block; height: 100%; background: #5fe36f; }
+    .tag.angry .nm { color: #ff5a5a; }
+    .tag .sz { font-size: 11px; color: var(--dim); }
+
+    /* Panels */
+    .panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, 94vw); max-height: 86vh; background: var(--panel); border: 2px solid var(--line); border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 10px; backdrop-filter: blur(6px); }
+    .panel h2 { margin: 0; font-size: 26px; text-align: center; }
+    .x { position: absolute; top: 10px; right: 12px; width: 36px; height: 36px; border-radius: 10px; border: 0; background: #ff4f5e; color: #fff; font: 700 18px 'Fredoka', sans-serif; cursor: pointer; }
+    .tabs { display: flex; gap: 6px; }
+    .tabs button { flex: 1; border: 0; border-radius: 10px; padding: 8px; font: 700 15px 'Fredoka', sans-serif; background: rgba(255,255,255,.1); color: #fff; cursor: pointer; }
+    .tabs button.on { background: var(--blue); }
+    #shoplist { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
+    .item { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.07); border-radius: 12px; padding: 8px 10px; }
+    .item .e { font-size: 30px; width: 40px; text-align: center; }
+    .item .t { flex: 1; }
+    .item .t b { display: block; font-size: 16px; }
+    .item .t span { font-size: 13px; color: var(--dim); }
+    .item button { border: 0; border-radius: 10px; padding: 8px 12px; min-width: 96px; font: 700 14px 'Fredoka', sans-serif; color: #fff; cursor: pointer; background: var(--good); }
+    .item button.eq { background: var(--blue); }
+    .item button[disabled] { background: rgba(255,255,255,.15); color: rgba(255,255,255,.5); cursor: default; }
+    .item.locked { opacity: .55; }
+    #rebirth p { margin: 0; text-align: center; color: var(--dim); }
+    #rebirth .mult { text-align: center; font-size: 34px; font-weight: 700; }
+    #rebirth .mult em { color: var(--good); font-style: normal; }
+    .wide { border: 0; border-radius: 14px; padding: 12px; font: 700 18px 'Fredoka', sans-serif; color: #fff; background: #b15cff; cursor: pointer; }
+    .wide[disabled] { background: rgba(255,255,255,.15); color: rgba(255,255,255,.5); cursor: default; }
+    .reqbar { height: 18px; background: rgba(0,0,0,.4); border-radius: 9px; overflow: hidden; position: relative; }
+    .reqbar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #b15cff, #ff7ae0); }
+    .reqbar span { position: relative; display: block; text-align: center; font-size: 12px; font-weight: 700; line-height: 18px; }
+
+    /* Start screen */
+    #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: radial-gradient(circle at 50% 40%, rgba(255,214,90,.35), rgba(20,26,40,.55)); text-align: center; padding: 20px; }
+    #start h1 { margin: 0; font-size: clamp(44px, 10vw, 92px); line-height: .95; letter-spacing: .02em; }
+    #start h1 .a { color: var(--fat); } #start h1 .b { color: var(--str); }
+    #start .sub { font-size: 20px; font-weight: 600; }
+    #start .ctl { font-size: 14px; color: #fff; background: rgba(0,0,0,.35); border-radius: 12px; padding: 10px 14px; line-height: 1.6; max-width: 520px; }
+    #play { border: 0; border-radius: 18px; padding: 16px 56px; font: 700 28px 'Fredoka', sans-serif; color: #fff; background: var(--good); box-shadow: 0 6px 0 #2a9a40; cursor: pointer; }
+    #play:active { transform: translateY(4px); box-shadow: 0 2px 0 #2a9a40; }
+
+    /* Touch controls */
+    #touch { position: fixed; inset: 0; pointer-events: none; }
+    #joy { position: absolute; left: 24px; bottom: 110px; width: 130px; height: 130px; border-radius: 50%; background: rgba(255,255,255,.14); border: 3px solid rgba(255,255,255,.35); pointer-events: auto; }
+    #knob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px; border-radius: 50%; background: rgba(255,255,255,.6); }
+    .tb { position: absolute; border-radius: 50%; border: 3px solid rgba(255,255,255,.5); color: #fff; font: 700 15px 'Fredoka', sans-serif; pointer-events: auto; display: grid; place-items: center; }
+    #t-use { right: 26px; bottom: 120px; width: 96px; height: 96px; background: rgba(79,220,106,.7); font-size: 18px; }
+    #t-jump { right: 136px; bottom: 100px; width: 66px; height: 66px; background: rgba(61,139,255,.65); }
+    #t-punch { right: 44px; bottom: 228px; width: 62px; height: 62px; background: rgba(255,79,94,.7); }
+
+    body.touch #side { top: auto; bottom: 110px; transform: none; left: auto; right: 12px; flex-direction: row; display: none; }
+    body.touch .slot { width: 72px; height: 62px; font-size: 10px; }
+    body.touch .slot .e { font-size: 22px; }
+    body.touch .slot .k { display: none; }
+    body.touch #board { width: 160px; font-size: 12px; }
+    body.touch .stat { font-size: 16px; min-width: 130px; }
+    body.touch #hpwrap { width: 130px; }
+    #mside { position: fixed; top: 50%; right: 10px; transform: translateY(-50%); display: none; flex-direction: column; gap: 8px; }
+    body.touch #mside { display: flex; top: 42%; }
+    body.touch #mside .bigbtn { width: 60px; height: 52px; font-size: 11px; }
+    body.touch #mside .bigbtn span { font-size: 18px; }
+    @media (max-height: 500px) { #board { display: none; } }
+  </style>
+
+  <script type="application/json" id="patch-notes">
+  [
+    { "version": "0.1", "date": "2026-12-10", "title": "First playable",
+      "notes": [
+        "New game: Chomp & Pump. Eat food to get fat and lift weights to get strong. Fat and Strength are two separate stats and you can build both.",
+        "Fat makes you wide and tanky: fat soaks up punches, and jumping and landing near someone body-slams them. It also slows you down a bit.",
+        "Strength makes your punches hit hard. Everybody gets bigger the more of both they have.",
+        "Characters mix blocky and rounded: blocky heads and legs, with muscles that grow as you lift (shoulders, biceps, triceps, forearms, pecs, abs, traps, lats, quads and calves) and a round belly and love handles that grow as you eat. Abs only show while you're stronger than you are fat.",
+        "Shop: 8 foods and 8 weights, each worth more per bite or rep, plus gear (Speed Shoes, Big Mouth, Iron Grip and an Auto Train toggle).",
+        "Rebirth: reset your Fat, Strength and coins for a permanent multiplier on everything. You keep your foods, weights and gear.",
+        "Six areas: Spawn Park, Snack Street, Iron Yard, Feast Hall, Titan Gym and Giants' Summit. Bigger areas need more Fat or Strength to get in and multiply what you gain there.",
+        "Ten AI players live in the town, eating and lifting and growing with you. Most leave you alone, but ones bigger than you sometimes pick a fight. Spawn Park is a safe zone.",
+        "Punch players (F) for coins. Getting knocked out sends you back to Spawn Park and drops 10% of your coins.",
+        "Works on phones with touch controls. Progress saves in your browser."
+      ] }
+  ]
+  </script>
+
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+    } }
+  </script>
+</head>
+<body>
+  <div id="game"></div>
+  <div id="tags"></div>
+  <div id="pops"></div>
+
+  <div id="hud" class="hidden">
+    <div id="stats">
+      <div class="stat outline" id="s-fat"><div class="ico">🍔</div><b id="v-fat">0</b><small>FAT</small></div>
+      <div class="stat outline" id="s-str"><div class="ico">💪</div><b id="v-str">0</b><small>STRENGTH</small></div>
+      <div class="stat outline" id="s-coin"><div class="ico">🪙</div><b id="v-coin">0</b><small id="v-mult">×1</small></div>
+      <div id="hpwrap"><div id="hpbar"></div></div>
+      <div id="zone" class="outline">Spawn Park</div>
+    </div>
+    <div id="board" class="outline"><h3>BIGGEST PLAYERS</h3><div id="rows"></div></div>
+    <div id="side">
+      <button class="bigbtn" id="b-shop"><span>🛒</span>Shop</button>
+      <button class="bigbtn" id="b-rebirth"><span>🔁</span>Rebirth</button>
+    </div>
+    <div id="mside">
+      <button class="bigbtn" id="m-shop" style="background:#22b8ff"><span>🛒</span>Shop</button>
+      <button class="bigbtn" id="m-rebirth" style="background:#b15cff"><span>🔁</span>Rebirth</button>
+    </div>
+    <div id="hotbar">
+      <div class="slot" data-t="0"><span class="k">1</span><span class="e" id="h-food-e">🥕</span><span id="h-food">Carrot</span><div class="cd" id="cd0"></div></div>
+      <div class="slot" data-t="1"><span class="k">2</span><span class="e" id="h-w-e">🏋️</span><span id="h-w">Dumbbell</span><div class="cd" id="cd1"></div></div>
+      <div class="slot" data-t="2"><span class="k">3</span><span class="e">👊</span><span>Fists</span><div class="cd" id="cd2"></div></div>
+      <button id="auto" class="hidden">AUTO</button>
+    </div>
+    <div id="toast" class="outline"></div>
+  </div>
+
+  <div id="touch" class="hidden">
+    <div id="joy"><div id="knob"></div></div>
+    <div class="tb" id="t-use">USE</div>
+    <div class="tb" id="t-jump">JUMP</div>
+    <div class="tb" id="t-punch">👊</div>
+  </div>
+
+  <div class="panel hidden" id="shop">
+    <button class="x" data-close>✕</button>
+    <h2>🛒 Shop</h2>
+    <div class="tabs"><button data-tab="food" class="on">🍔 Food</button><button data-tab="weights">🏋️ Weights</button><button data-tab="gear">⚙️ Gear</button></div>
+    <div id="shoplist"></div>
+  </div>
+
+  <div class="panel hidden" id="rebirth">
+    <button class="x" data-close>✕</button>
+    <h2>🔁 Rebirth</h2>
+    <p>Reset your Fat, Strength and coins to start again with a bigger multiplier. You keep your foods, weights and gear.</p>
+    <div class="mult" id="rb-mult"></div>
+    <div class="reqbar"><i id="rb-bar"></i><span id="rb-text"></span></div>
+    <button class="wide" id="rb-go">Rebirth</button>
+  </div>
+
+  <div id="start">
+    <h1 class="outline"><span class="a">CHOMP</span> &amp; <span class="b">PUMP</span></h1>
+    <div class="sub outline">Eat to get huge. Lift to get strong. Don't upset the big ones.</div>
+    <div class="ctl" id="ctl">
+      <b>WASD</b> move · <b>Space</b> jump · <b>Click</b> (hold) eat or lift · <b>1 2 3</b> food, weight, fists<br />
+      <b>F</b> punch · <b>Right-drag</b> or <b>Q / E</b> turn camera · <b>Wheel</b> zoom · <b>B</b> shop · <b>R</b> rebirth<br />
+      Jump and land near someone to body-slam them. The fatter you are, the harder it hits.
+    </div>
+    <button id="play">PLAY</button>
+  </div>
+
+<script type="module">
+import * as THREE from 'three';
+
+// ---------- Data ----------
+const FOODS = [
+  { name: 'Carrot', e: '🥕', gain: 1, cost: 0 },
+  { name: 'Donut', e: '🍩', gain: 3, cost: 150 },
+  { name: 'Burger', e: '🍔', gain: 8, cost: 900 },
+  { name: 'Pizza', e: '🍕', gain: 22, cost: 5000 },
+  { name: 'Roast Chicken', e: '🍗', gain: 60, cost: 30000 },
+  { name: 'Cake Tower', e: '🎂', gain: 160, cost: 180000 },
+  { name: 'Golden Feast', e: '👑', gain: 450, cost: 1.1e6 },
+  { name: 'Cosmic Buffet', e: '🌌', gain: 1300, cost: 7e6 },
+];
+const WEIGHTS = [
+  { name: 'Dumbbell', e: '🏋️', gain: 1, cost: 0 },
+  { name: 'Kettlebell', e: '🔔', gain: 3, cost: 150 },
+  { name: 'Barbell', e: '🏋️‍♂️', gain: 8, cost: 900 },
+  { name: 'Tractor Tyre', e: '🛞', gain: 22, cost: 5000 },
+  { name: 'Anvil', e: '⚒️', gain: 60, cost: 30000 },
+  { name: 'Old Car', e: '🚗', gain: 160, cost: 180000 },
+  { name: 'Boulder', e: '🪨', gain: 450, cost: 1.1e6 },
+  { name: 'Mini Moon', e: '🌕', gain: 1300, cost: 7e6 },
+];
+const GEAR = [
+  { id: 'speed', name: 'Speed Shoes', e: '👟', max: 10, base: 150, grow: 2.3, desc: l => `+8% walk speed per level (now +${l * 8}%)` },
+  { id: 'mouth', name: 'Big Mouth', e: '👄', max: 12, base: 250, grow: 2.4, desc: l => `Eat faster (${cdFor(l).toFixed(2)}s per bite)` },
+  { id: 'grip', name: 'Iron Grip', e: '🧤', max: 12, base: 250, grow: 2.4, desc: l => `Lift faster (${cdFor(l).toFixed(2)}s per rep)` },
+  { id: 'auto', name: 'Auto Train', e: '🤖', max: 1, base: 2500, grow: 1, desc: () => 'Adds an AUTO button that eats or lifts for you' },
+];
+const ZONES = [
+  { id: 'park', name: 'Spawn Park', x: 0, z: 0, w: 80, d: 80, color: '#5cbf4a', need: {}, food: 1, lift: 1, safe: true },
+  { id: 'snack', name: 'Snack Street', x: -120, z: 0, w: 80, d: 80, color: '#f2a33a', need: { fat: 300 }, food: 3, lift: 1 },
+  { id: 'iron', name: 'Iron Yard', x: 120, z: 0, w: 80, d: 80, color: '#8d99a6', need: { str: 300 }, food: 1, lift: 3 },
+  { id: 'feast', name: 'Feast Hall', x: -120, z: -125, w: 80, d: 80, color: '#e0567a', need: { fat: 8000 }, food: 8, lift: 1 },
+  { id: 'titan', name: 'Titan Gym', x: 120, z: -125, w: 80, d: 80, color: '#4a6fd6', need: { str: 8000 }, food: 1, lift: 8 },
+  { id: 'summit', name: "Giants' Summit", x: 0, z: -235, w: 120, d: 90, color: '#9b59d0', need: { fat: 100000, str: 100000 }, food: 20, lift: 20 },
+];
+const BOT_NAMES = ['ChunkyMunk', 'xXGainzXx', 'Noodle_Arms', 'SnackAttack', 'BigKev77', 'Muffin42', 'IronLiz', 'Gobbler9000', 'ToastyBoi', 'PuddingPal', 'Sir_Lifts', 'Bun_Bun', 'Meatball_Max', 'Crumbs', 'TheFridge'];
+const SKINS = ['#f5cd30', '#f0c8a0', '#c68642', '#8d5524', '#ffdbac', '#e0ac69'];
+const SHIRTS = ['#e8424c', '#1e6bd6', '#26a65b', '#f39c12', '#8e44ad', '#16a085', '#ff6fb5', '#34495e', '#f1c40f', '#ffffff'];
+const PANTS = ['#2c3e50', '#1f3a93', '#3d3d3d', '#6b4226', '#145a32', '#4a235a'];
+
+// ---------- Save ----------
+const KEY = 'chomp-pump-save-v1';
+const S = { fat: 0, str: 0, coins: 0, rebirths: 0, food: 0, weight: 0, ownFood: [0], ownWeight: [0], gear: { speed: 0, mouth: 0, grip: 0, auto: 0 }, kos: 0 };
+try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d) { Object.assign(S, d); S.gear = Object.assign({ speed: 0, mouth: 0, grip: 0, auto: 0 }, d.gear || {}); } } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+setInterval(save, 5000);
+addEventListener('visibilitychange', save);
+
+const fmt = n => { n = Math.floor(n); if (n < 1000) return '' + n; const u = ['K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx']; let i = -1; while (n >= 1000 && i < u.length - 1) { n /= 1000; i++; } return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n)) + u[i]; };
+const mult = () => 1 + S.rebirths;
+const cdFor = l => Math.max(0.12, 0.6 * Math.pow(0.88, l));
+const rebirthNeed = () => 2000 * Math.pow(3, S.rebirths);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+// ---------- Three setup ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.getElementById('game').appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9fd8ff);
+scene.fog = new THREE.Fog(0x9fd8ff, 160, 560);
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 2000);
+scene.add(new THREE.HemisphereLight(0xdff2ff, 0x5a7a3a, 0.9));
+const sun = new THREE.DirectionalLight(0xffffff, 1.7);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.bias = -0.0005;
+scene.add(sun, sun.target);
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+
+const matCache = {};
+const mat = c => matCache[c] || (matCache[c] = new THREE.MeshLambertMaterial({ color: c }));
+const BOX = new THREE.BoxGeometry(1, 1, 1);
+const CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 16);
+const SPH = new THREE.SphereGeometry(0.5, 16, 12);
+function mesh(geo, color, sx = 1, sy = 1, sz = 1, x = 0, y = 0, z = 0, parent) {
+  const m = new THREE.Mesh(geo, typeof color === 'string' || typeof color === 'number' ? mat(color) : color);
+  m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
+  if (parent) parent.add(m);
+  return m;
+}
+function studTex(base, rep) {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = base; g.fillRect(0, 0, 64, 64);
+  g.fillStyle = 'rgba(0,0,0,.13)'; g.beginPath(); g.arc(34, 35, 15, 0, 7); g.fill();
+  g.fillStyle = base; g.beginPath(); g.arc(32, 32, 15, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.arc(32, 32, 15, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(0,0,0,.06)'; g.strokeRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+
+// ---------- World ----------
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), new THREE.MeshLambertMaterial({ map: studTex('#6fc25a', [175, 175]) }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+function plate(x, z, w, d, color, y = 0.04) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshLambertMaterial({ map: studTex(color, [w / 4, d / 4]) }));
+  m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; scene.add(m);
+}
+// Paths from the park to each area
+plate(-60, 0, 40, 14, '#b9b2a4', 0.03); plate(60, 0, 40, 14, '#b9b2a4', 0.03);
+plate(-120, -62, 14, 45, '#b9b2a4', 0.03); plate(120, -62, 14, 45, '#b9b2a4', 0.03);
+plate(0, -112, 14, 150, '#b9b2a4', 0.03);
+
+function signTex(lines, color) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 192;
+  const g = c.getContext('2d');
+  g.fillStyle = color; g.fillRect(0, 0, 512, 192);
+  g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 150, 512, 42);
+  g.strokeStyle = '#fff'; g.lineWidth = 10; g.strokeRect(5, 5, 502, 182);
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '700 58px Fredoka, sans-serif';
+  g.fillText(lines[0], 256, 90);
+  g.font = '600 34px Fredoka, sans-serif'; g.fillText(lines[1] || '', 256, 150);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const needText = z => z.need.fat && z.need.str ? `Need ${fmt(z.need.fat)} Fat + ${fmt(z.need.str)} Strength` : z.need.fat ? `Need ${fmt(z.need.fat)} Fat` : z.need.str ? `Need ${fmt(z.need.str)} Strength` : 'Safe zone';
+const multText = z => [z.food > 1 ? `Food ×${z.food}` : '', z.lift > 1 ? `Lifting ×${z.lift}` : ''].filter(Boolean).join('  ');
+
+const STATIONS = [];
+function buffet(x, z, rot, parent) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot; parent.add(g);
+  mesh(BOX, '#8b5a2b', 7, 0.4, 2.6, 0, 1.6, 0, g);
+  mesh(BOX, '#ffffff', 7.2, 0.08, 2.8, 0, 1.84, 0, g);
+  for (const sx of [-3.2, 3.2]) for (const sz of [-1.1, 1.1]) mesh(BOX, '#6b4423', 0.3, 1.6, 0.3, sx, 0.8, sz, g);
+  const cols = ['#d2691e', '#ff6fb5', '#f4d03f', '#c0392b', '#a0522d', '#f39c12'];
+  for (let i = 0; i < 5; i++) { mesh(CYL, '#eeeeee', 1, 0.08, 1, -2.6 + i * 1.3, 1.92, 0, g); mesh(SPH, cols[(i + Math.floor(x)) % cols.length], 0.8, 0.55, 0.8, -2.6 + i * 1.3, 2.15, 0, g); }
+  return g;
+}
+function rack(x, z, rot, parent) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot; parent.add(g);
+  mesh(BOX, '#2d3436', 1.2, 0.6, 4, 0, 0.9, 0, g);
+  mesh(BOX, '#636e72', 0.3, 0.9, 0.3, 0, 0.45, 1.5, g); mesh(BOX, '#636e72', 0.3, 0.9, 0.3, 0, 0.45, -1.5, g);
+  for (const s of [-1.6, 1.6]) mesh(BOX, '#b2bec3', 0.25, 3.2, 0.25, s, 1.6, -1.8, g);
+  const bar = mesh(CYL, '#dfe6e9', 0.16, 4.4, 0.16, 0, 3, -1.8, g); bar.rotation.z = Math.PI / 2;
+  for (const s of [-1.9, 1.9]) { const p = mesh(CYL, '#e8424c', 1.3, 0.3, 1.3, s, 3, -1.8, g); p.rotation.z = Math.PI / 2; }
+  return g;
+}
+const zoneWalls = [];
+for (const Z of ZONES) {
+  plate(Z.x, Z.z, Z.w, Z.d, Z.color, 0.06);
+  const grp = new THREE.Group(); scene.add(grp);
+  // Low border around every area
+  const hw = Z.w / 2, hd = Z.d / 2;
+  for (const [x, z, w, d] of [[Z.x, Z.z - hd, Z.w, 0.8], [Z.x, Z.z + hd, Z.w, 0.8], [Z.x - hw, Z.z, 0.8, Z.d], [Z.x + hw, Z.z, 0.8, Z.d]]) mesh(BOX, '#ffffff', w, 0.6, d, x, 0.3, z, grp);
+  // Locked areas get see-through walls the player can't pass until they qualify
+  if (Z.need.fat || Z.need.str) {
+    const wm = new THREE.MeshBasicMaterial({ color: Z.color, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false });
+    const walls = new THREE.Group(); scene.add(walls);
+    for (const [x, z, w, d] of [[Z.x, Z.z - hd, Z.w, 0.2], [Z.x, Z.z + hd, Z.w, 0.2], [Z.x - hw, Z.z, 0.2, Z.d], [Z.x + hw, Z.z, 0.2, Z.d]]) { const m = new THREE.Mesh(BOX, wm); m.scale.set(w, 16, d); m.position.set(x, 8, z); walls.add(m); }
+    zoneWalls.push({ Z, walls });
+  }
+  // Sign facing the park
+  const toPark = Math.atan2(-Z.x, -Z.z);
+  const sx = Z.id === 'park' ? 0 : Z.x + Math.sin(toPark) * (Math.abs(Z.x) > Math.abs(Z.z) * 0.9 ? hw : hd);
+  const sz = Z.id === 'park' ? -hd : Z.z + Math.cos(toPark) * (Math.abs(Z.x) > Math.abs(Z.z) * 0.9 ? hw : hd);
+  const sign = new THREE.Group(); sign.position.set(sx, 0, sz); sign.rotation.y = Z.id === 'park' ? 0 : toPark; scene.add(sign);
+  mesh(BOX, '#6b4423', 0.5, 9, 0.5, -5, 4.5, 0, sign); mesh(BOX, '#6b4423', 0.5, 9, 0.5, 5, 4.5, 0, sign);
+  const sp = new THREE.Mesh(new THREE.PlaneGeometry(12, 4.5), new THREE.MeshBasicMaterial({ map: signTex([Z.name, Z.safe ? 'Safe zone · No fighting' : needText(Z) + '  ·  ' + multText(Z)], Z.color), side: THREE.DoubleSide }));
+  sp.position.y = 9.5; sign.add(sp);
+  // Stations the AI players train at
+  const kinds = Z.id === 'park' || Z.id === 'summit' ? ['food', 'lift'] : [Z.food > 1 ? 'food' : 'lift'];
+  const n = Z.id === 'park' ? 4 : 6;
+  for (let i = 0; i < n; i++) {
+    const kind = kinds[i % kinds.length];
+    const col = i % 3, row = Math.floor(i / 3);
+    const x = Z.x - Z.w * 0.3 + col * Z.w * 0.3, z = Z.z - Z.d * 0.2 + row * Z.d * 0.4 + (Z.id === 'park' ? 8 : 0);
+    if (Z.id === 'park' && Math.abs(x) < 6 && Math.abs(z) < 6) continue;
+    (kind === 'food' ? buffet : rack)(x, z, 0, grp);
+    STATIONS.push({ x, z: z + 3.2, kind, zone: Z });
+  }
+}
+// Spawn pad
+mesh(CYL, '#ffffff', 10, 0.3, 10, 0, 0.15, 0, scene);
+mesh(CYL, '#3d8bff', 8, 0.34, 8, 0, 0.17, 0, scene);
+
+// Trees, rocks and lamp posts outside the areas
+const TRUNK = new THREE.BoxGeometry(1.4, 6, 1.4);
+function inAnyZone(x, z, pad = 0) { return ZONES.some(Z => Math.abs(x - Z.x) < Z.w / 2 + pad && Math.abs(z - Z.z) < Z.d / 2 + pad); }
+let placed = 0;
+for (let i = 0; i < 400 && placed < 110; i++) {
+  const x = rand(-320, 320), z = rand(-320, 200);
+  if (inAnyZone(x, z, 8) || (Math.abs(z) < 12 && Math.abs(x) < 170) || (Math.abs(x) < 12 && z < 0) || (Math.abs(Math.abs(x) - 120) < 12 && z < 0 && z > -90)) continue;
+  placed++;
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rand(0, 3); scene.add(g);
+  const s = rand(0.8, 1.8); g.scale.setScalar(s);
+  const t = new THREE.Mesh(TRUNK, mat('#7a4f2a')); t.position.y = 3; t.castShadow = true; g.add(t);
+  mesh(BOX, pick(['#2f9e44', '#37b24d', '#2b8a3e']), 6, 4, 6, 0, 7.5, 0, g);
+  mesh(BOX, pick(['#40c057', '#51cf66']), 4, 2.4, 4, 0, 10.2, 0, g);
+}
+// Distant hills so the edge of the world isn't a hard line
+for (let i = 0; i < 26; i++) {
+  const a = i / 26 * Math.PI * 2, r = rand(380, 430);
+  mesh(BOX, pick(['#5aa84a', '#4f9a40', '#66b356']), rand(60, 110), rand(25, 70), rand(60, 110), Math.sin(a) * r, 0, Math.cos(a) * r, scene).rotation.y = a;
+}
+// Clouds
+const clouds = [];
+for (let i = 0; i < 18; i++) {
+  const g = new THREE.Group(); g.position.set(rand(-400, 400), rand(70, 110), rand(-400, 300)); scene.add(g);
+  for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(BOX, new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x666666 })); m.scale.set(rand(12, 24), rand(5, 8), rand(10, 16)); m.position.set(k * 9 - 13, rand(-2, 2), rand(-4, 4)); g.add(m); }
+  clouds.push(g);
+}
+
+// ---------- Items held in hand ----------
+function foodMesh(i) {
+  const g = new THREE.Group();
+  if (i === 0) { const c = mesh(new THREE.ConeGeometry(0.25, 1.1, 8), '#ff8a1f', 1, 1, 1, 0, 0, 0, g); c.rotation.x = Math.PI; mesh(BOX, '#2ecc40', 0.2, 0.4, 0.2, 0, 0.7, 0, g); }
+  else if (i === 1) { mesh(new THREE.TorusGeometry(0.4, 0.2, 8, 16), '#ff6fb5', 1, 1, 1, 0, 0, 0, g); }
+  else if (i === 2) { mesh(CYL, '#e7a33b', 0.9, 0.25, 0.9, 0, 0.3, 0, g); mesh(CYL, '#6b3a1e', 0.95, 0.2, 0.95, 0, 0.1, 0, g); mesh(CYL, '#2ecc40', 1, 0.06, 1, 0, 0, 0, g); mesh(CYL, '#e7a33b', 0.9, 0.2, 0.9, 0, -0.12, 0, g); }
+  else if (i === 3) { mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.12, 3), '#f4c542', 1, 1, 1, 0, 0, 0, g); mesh(SPH, '#c0392b', 0.25, 0.1, 0.25, 0.2, 0.08, 0, g); mesh(SPH, '#c0392b', 0.25, 0.1, 0.25, -0.2, 0.08, 0.2, g); }
+  else if (i === 4) { mesh(SPH, '#b5651d', 1.3, 1, 1, 0, 0, 0, g); mesh(CYL, '#fff', 0.15, 0.7, 0.15, 0.75, 0.2, 0, g).rotation.z = 1.2; }
+  else if (i === 5) { mesh(CYL, '#ffb3d1', 1.2, 0.5, 1.2, 0, 0, 0, g); mesh(CYL, '#fff0f6', 0.9, 0.45, 0.9, 0, 0.47, 0, g); mesh(CYL, '#ffb3d1', 0.6, 0.4, 0.6, 0, 0.9, 0, g); mesh(SPH, '#e8424c', 0.25, 0.25, 0.25, 0, 1.2, 0, g); }
+  else if (i === 6) { mesh(CYL, '#e0e0e0', 1.5, 0.08, 1.5, 0, -0.3, 0, g); mesh(new THREE.SphereGeometry(0.6, 16, 8, 0, 6.3, 0, 1.6), new THREE.MeshStandardMaterial({ color: '#ffd700', metalness: 0.8, roughness: 0.3 }), 1, 1, 1, 0, -0.3, 0, g); }
+  else { mesh(new THREE.IcosahedronGeometry(0.7, 1), new THREE.MeshLambertMaterial({ color: '#7d3cff', emissive: '#3b0d99' }), 1, 1, 1, 0, 0, 0, g); }
+  return g;
+}
+function weightMesh(i) {
+  const g = new THREE.Group();
+  const plateC = '#2d3436';
+  if (i === 0) { mesh(CYL, '#b2bec3', 0.15, 1.2, 0.15, 0, 0, 0, g).rotation.z = Math.PI / 2; for (const s of [-0.55, 0.55]) mesh(BOX, plateC, 0.25, 0.6, 0.6, s, 0, 0, g); }
+  else if (i === 1) { mesh(SPH, '#2d3436', 0.9, 0.9, 0.9, 0, -0.3, 0, g); mesh(new THREE.TorusGeometry(0.3, 0.08, 6, 12), '#2d3436', 1, 1, 1, 0, 0.2, 0, g); }
+  else if (i === 2) { mesh(CYL, '#dfe6e9', 0.12, 3.6, 0.12, 0, 0, 0, g).rotation.z = Math.PI / 2; for (const s of [-1.5, 1.5]) mesh(CYL, '#e8424c', 1.1, 0.25, 1.1, s, 0, 0, g).rotation.z = Math.PI / 2; }
+  else if (i === 3) { mesh(new THREE.TorusGeometry(0.9, 0.42, 10, 20), '#222', 1, 1, 1, 0, 0, 0, g); }
+  else if (i === 4) { mesh(BOX, '#555', 1.6, 0.5, 0.7, 0, 0.3, 0, g); mesh(BOX, '#444', 0.7, 0.6, 0.5, 0, -0.2, 0, g); mesh(BOX, '#555', 1.1, 0.3, 0.8, 0, -0.6, 0, g); }
+  else if (i === 5) { mesh(BOX, '#c0392b', 2.6, 0.8, 1.3, 0, 0, 0, g); mesh(BOX, '#a5d8ff', 1.4, 0.6, 1.2, -0.1, 0.65, 0, g); for (const sx of [-0.9, 0.9]) for (const sz of [-0.65, 0.65]) mesh(CYL, '#111', 0.6, 0.25, 0.6, sx, -0.4, sz, g).rotation.x = Math.PI / 2; }
+  else if (i === 6) { mesh(new THREE.DodecahedronGeometry(1.2), '#8c8c8c', 1, 0.85, 1, 0, 0, 0, g); }
+  else { mesh(new THREE.SphereGeometry(1.3, 20, 14), new THREE.MeshLambertMaterial({ color: '#d9d9d9', emissive: '#333' }), 1, 1, 1, 0, 0, 0, g); mesh(SPH, '#aaa', 0.5, 0.2, 0.5, 0.5, 0.9, 0.6, g); }
+  return g;
+}
+function fistMesh() { return new THREE.Group(); }
+
+// ---------- Avatars ----------
+function faceTex(skin, mood) {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = skin; g.fillRect(0, 0, 64, 64);
+  g.fillStyle = '#111';
+  g.beginPath(); g.ellipse(22, 26, 3.5, 6, 0, 0, 7); g.fill();
+  g.beginPath(); g.ellipse(42, 26, 3.5, 6, 0, 0, 7); g.fill();
+  g.lineWidth = 3.5; g.strokeStyle = '#111'; g.beginPath();
+  if (mood === 'angry') { g.moveTo(16, 16); g.lineTo(27, 20); g.moveTo(48, 16); g.lineTo(37, 20); g.stroke(); g.beginPath(); g.arc(32, 50, 9, Math.PI * 1.15, Math.PI * 1.85); }
+  else g.arc(32, 36, 12, 0.2 * Math.PI, 0.8 * Math.PI);
+  g.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const CAPS = new THREE.CapsuleGeometry(0.5, 1, 6, 14);
+const FORE = new THREE.CylinderGeometry(0.5, 0.36, 1, 14);
+const SPH_HI = new THREE.SphereGeometry(0.5, 20, 14);
+function lump(parent, m) { const l = new THREE.Mesh(SPH_HI, m); l.castShadow = true; parent.add(l); return l; }
+function limb(m, round) {
+  const p = new THREE.Group();
+  const me = new THREE.Mesh(round ? CAPS : BOX, m); me.castShadow = true; me.position.y = -0.9; me.scale.set(1, round ? 1 : 2, 1);
+  p.add(me); p.mesh = me; return p;
+}
+// Blocky head, hips and legs; rounded arms, chest, back and belly that grow with your stats
+function makeAvatar(skin, shirt, pants) {
+  const root = new THREE.Group(); scene.add(root);
+  const body = new THREE.Group(); root.add(body);
+  const mSkin = mat(skin), mShirt = mat(shirt), mPants = mat(pants);
+  const legL = limb(mPants), legR = limb(mPants);
+  legL.position.y = legR.position.y = 2; legL.mesh.position.y = legR.mesh.position.y = -1;
+  const torso = new THREE.Mesh(BOX, mShirt); torso.position.y = 3; torso.castShadow = true;
+  const faces = { happy: faceTex(skin, 'happy'), angry: faceTex(skin, 'angry') };
+  const faceMat = new THREE.MeshLambertMaterial({ map: faces.happy });
+  const head = new THREE.Mesh(BOX, [mSkin, mSkin, mSkin, mSkin, faceMat, mSkin]); head.scale.setScalar(1.25); head.position.y = 4.65; head.castShadow = true;
+  const neck = new THREE.Mesh(CYL, mSkin); neck.position.y = 4.05; neck.castShadow = true;
+  const armL = new THREE.Group(), armR = new THREE.Group();
+  armL.position.y = armR.position.y = 3.75;
+  const hand = new THREE.Group(); hand.position.set(0, -2.05, 0); armR.add(hand);
+  body.add(legL, legR, torso, head, neck, armL, armR);
+  const M = {
+    pecL: lump(body, mShirt), pecR: lump(body, mShirt), traps: lump(body, mSkin),
+    latL: lump(body, mShirt), latR: lump(body, mShirt), belly: lump(body, mShirt), bellyLow: lump(body, mSkin),
+    handleL: lump(body, mShirt), handleR: lump(body, mShirt),
+    abs: Array.from({ length: 6 }, () => lump(body, mShirt)),
+    arms: [armL, armR].map(a => { const fore = new THREE.Mesh(FORE, mSkin), fist = new THREE.Mesh(BOX, mSkin); fore.castShadow = fist.castShadow = true; a.add(fore, fist); return { upper: lump(a, mSkin), delt: lump(a, mSkin), bi: lump(a, mSkin), tri: lump(a, mSkin), fore, fist }; }),
+    legs: [legL, legR].map(l => ({ quad: lump(l, mPants), calf: lump(l, mPants) })),
+  };
+  return { root, body, legL, legR, torso, head, neck, armL, armR, hand, M, faces, faceMat, mood: 'happy', phase: 0, useT: 0, useKind: '', item: null, itemKey: '', scale: 1, radius: 1.3, tw: 2 };
+}
+function shape(av, fat, str) {
+  const fF = Math.min(3, Math.log10(1 + fat / 15) * 0.75), sF = Math.min(3, Math.log10(1 + str / 15) * 0.75);
+  const M = av.M;
+  // Torso: the box gets a V-taper from strength; fat goes into the round belly instead
+  const tw = 2 * (1 + 0.3 * fF + 0.28 * sF), td = 1 + 0.45 * fF + 0.3 * sF;
+  av.torso.scale.set(tw * (1 - 0.06 * sF), 2 + 0.1 * fF, td);
+  const ty = 3, top = 4;
+  av.neck.scale.set(0.7 + 0.25 * sF, 0.4, 0.7 + 0.2 * sF);
+  // Chest and back
+  const pw = tw * 0.44, pd = 0.08 + 0.12 * sF;
+  for (const [p, sx] of [[M.pecL, -1], [M.pecR, 1]]) { p.scale.set(pw, 0.65 + 0.2 * sF, pd * 2); p.position.set(sx * tw * 0.23, 3.45, td / 2 - pd * 0.3); }
+  M.traps.scale.set(tw * 0.5, 0.25 + 0.25 * sF, td * 0.7); M.traps.position.set(0, top - 0.05, -td * 0.05);
+  for (const [l, sx] of [[M.latL, -1], [M.latR, 1]]) { l.scale.set(tw * 0.38, 1.4, 0.1 + 0.14 * sF); l.position.set(sx * tw * 0.27, 3.25, -td / 2); }
+  // Abs show when you're stronger than you are fat
+  const absOn = sF > 0.25 && fF < sF * 0.6;
+  M.abs.forEach((a, i) => { a.visible = absOn; a.scale.set(tw * 0.19, 0.36, 0.1 + 0.12 * sF); a.position.set((i % 2 ? 1 : -1) * tw * 0.11, 2.95 - Math.floor(i / 2) * 0.42, td / 2); });
+  // Belly, with a bit of tummy poking out under the shirt, and love handles
+  const bOn = fF > 0.08;
+  M.bellyLow.visible = false; M.belly.visible = M.handleL.visible = M.handleR.visible = bOn;
+  const bd = 0.2 + 1.5 * fF;
+  M.belly.scale.set(tw * 0.92, 1.5 + 0.35 * fF, bd); M.belly.position.set(0, 2.75, td / 2 - bd * 0.18);
+  M.bellyLow.scale.set(tw * 0.7, 0.7 + 0.2 * fF, bd * 0.85); M.bellyLow.position.set(0, 2.2 - 0.12 * fF, td / 2 - bd * 0.2);
+  for (const [h, sx] of [[M.handleL, -1], [M.handleR, 1]]) { h.scale.set(0.3 + 0.55 * fF, 0.8 + 0.2 * fF, td * 0.8); h.position.set(sx * tw / 2, 2.35, 0); }
+  // Arms: round capsules with deltoids, biceps, triceps and forearms
+  const aw = 0.9 + 0.3 * sF + 0.15 * fF;
+  for (const [a, sx, m] of [[av.armL, -1, M.arms[0]], [av.armR, 1, M.arms[1]]]) {
+    a.position.x = sx * (tw / 2 + aw * 0.42);
+    a.scale.y = 1 + 0.12 * sF;
+    const k = 0.15 + 0.55 * sF;
+    m.upper.scale.set(aw * 0.9, 1.25, aw * 0.9); m.upper.position.set(0, -0.6, 0);
+    m.delt.scale.set(aw * (1.02 + 0.1 * sF), aw * 0.7, aw * (1.0 + 0.08 * sF)); m.delt.position.set(0, -0.12, 0);
+    m.bi.scale.set(aw * 0.62, 0.7 + 0.12 * sF, aw * (0.3 + k * 0.28)); m.bi.position.set(0, -0.68, aw * 0.25);
+    m.tri.scale.set(aw * 0.62, 0.8, aw * (0.28 + k * 0.22)); m.tri.position.set(0, -0.6, -aw * 0.22);
+    m.fore.scale.set(aw * (0.85 + 0.08 * sF), 0.85, aw * (0.85 + 0.08 * sF)); m.fore.position.set(0, -1.45, 0);
+    const fs = 0.6 + 0.35 * aw; m.fist.scale.set(fs, fs * 0.8, fs); m.fist.position.set(0, -2.0, 0);
+  }
+  // Legs stay blocky, with quads and calves
+  const lw = 1 + 0.35 * fF + 0.25 * sF;
+  for (const [l, m] of [[av.legL, M.legs[0]], [av.legR, M.legs[1]]]) {
+    l.mesh.scale.set(lw, 2, lw);
+    m.quad.scale.set(lw * 0.85, 0.9, 0.2 + 0.3 * sF + 0.25 * fF); m.quad.position.set(0, -0.6, lw / 2);
+    m.calf.scale.set(lw * 0.7, 0.7, 0.15 + 0.3 * sF); m.calf.position.set(0, -1.35, -lw / 2);
+  }
+  const lx = Math.max(lw / 2, tw / 4);
+  av.legL.position.x = -lx; av.legR.position.x = lx;
+  const s = Math.min(9, 1 + Math.log10(1 + (fat + str) / 40) * 0.9);
+  av.root.scale.setScalar(s);
+  av.scale = s; av.tw = tw;
+  av.radius = s * Math.max(tw / 2 + aw, td / 2 + bd * 0.4) * 0.85;
+}
+function setItem(av, key, builder) {
+  if (av.itemKey === key) return;
+  if (av.item) av.hand.remove(av.item);
+  av.item = builder ? builder() : null; av.itemKey = key;
+  if (av.item) { av.item.position.set(0, -0.3, 0.4); av.hand.add(av.item); }
+}
+function setMood(av, m) { if (av.mood !== m) { av.mood = m; av.faceMat.map = av.faces[m]; av.faceMat.needsUpdate = true; } }
+function animAvatar(av, dt, moving, speed) {
+  av.phase += dt * (moving ? 9 + speed * 0.15 / av.scale : 0);
+  const sw = moving ? Math.sin(av.phase) * 0.8 : 0;
+  const ease = 1 - Math.exp(-dt * 14);
+  const lerp = (o, t) => o + (t - o) * ease;
+  av.legL.rotation.x = lerp(av.legL.rotation.x, sw); av.legR.rotation.x = lerp(av.legR.rotation.x, -sw);
+  let aL = -sw * 0.7, aR = sw * 0.7, zR = 0, zL = 0;
+  if (av.useT > 0) {
+    av.useT = Math.max(0, av.useT - dt / av.useDur);
+    const k = Math.sin((1 - av.useT) * Math.PI);
+    if (av.useKind === 'eat') { aR = -2.5 * k; zR = 0.35 * k; }
+    else if (av.useKind === 'lift') { aR = aL = -3.0 * k; zR = -0.25 * k; zL = 0.25 * k; }
+    else if (av.useKind === 'punch') { aR = -1.6 * k; }
+  }
+  av.armL.rotation.x = lerp(av.armL.rotation.x, aL); av.armR.rotation.x = lerp(av.armR.rotation.x, aR);
+  av.armR.rotation.z = lerp(av.armR.rotation.z, zR); av.armL.rotation.z = lerp(av.armL.rotation.z, zL);
+}
+function startUse(av, kind, dur) { av.useKind = kind; av.useT = 1; av.useDur = dur; }
+
+// ---------- Combat helpers ----------
+const power = e => e.fat + e.str;
+function damage(att, def) {
+  const a = 10 + att.str, d = 10 + def.fat + def.str * 0.3;
+  return clamp(20 * a / d, 1, 45);
+}
+function zoneAt(x, z) { for (let i = ZONES.length - 1; i >= 0; i--) { const Z = ZONES[i]; if (Math.abs(x - Z.x) < Z.w / 2 && Math.abs(z - Z.z) < Z.d / 2) return Z; } return null; }
+const meets = (Z, e) => (!Z.need.fat || e.fat >= Z.need.fat) && (!Z.need.str || e.str >= Z.need.str);
+// Keep an entity out of areas it doesn't qualify for (and inside the world)
+function fence(e, r) {
+  for (const Z of ZONES) {
+    if (meets(Z, e)) continue;
+    const hw = Z.w / 2 + r, hd = Z.d / 2 + r;
+    const dx = e.x - Z.x, dz = e.z - Z.z;
+    if (Math.abs(dx) < hw && Math.abs(dz) < hd) {
+      const px = hw - Math.abs(dx), pz = hd - Math.abs(dz);
+      if (px < pz) e.x = Z.x + Math.sign(dx || 1) * hw; else e.z = Z.z + Math.sign(dz || 1) * hd;
+      e.blocked = Z;
+    }
+  }
+  e.x = clamp(e.x, -330, 330); e.z = clamp(e.z, -330, 230);
+}
+function speedOf(e, gearSpeed = 0) {
+  const share = e.fat / (e.fat + e.str + 1);
+  return 15 * Math.pow(e.av.scale, 0.55) * (1 - 0.35 * share) * (1 + 0.08 * gearSpeed);
+}
+
+// ---------- Player ----------
+const P = { name: 'You', x: 0, z: 6, y: 0, vy: 0, yaw: Math.PI, kx: 0, kz: 0, hp: 100, hurtT: 0, ko: 0, invuln: 2, air: 0, get fat() { return S.fat; }, get str() { return S.str; } };
+P.av = makeAvatar('#f5cd30', '#1e6bd6', '#2c3e50');
+shape(P.av, S.fat, S.str);
+let tool = 0, useCd = [0, 0, 0], autoOn = false;
+
+// ---------- Bots ----------
+const bots = [];
+const FACTORS = [0.15, 0.3, 0.5, 0.7, 0.9, 1.2, 1.6, 2.2, 3, 4.5];
+const names = [...BOT_NAMES].sort(() => Math.random() - 0.5);
+function botTarget(b) { return Math.max(20, b.factor * (S.fat + S.str + 100)); }
+function setBotStats(b, total) { b.fat = total * b.bias; b.str = total * (1 - b.bias); shape(b.av, b.fat, b.str); }
+function spawnBot(b) {
+  let x, z; do { x = rand(-150, 150); z = rand(-80, 40); } while (zoneAt(x, z) && !meets(zoneAt(x, z), b));
+  b.x = x; b.z = z; b.y = 0; b.vy = 0; b.hp = 100; b.ko = 0; b.state = 'wander'; b.timer = rand(2, 5); b.goal = null; b.angry = 0;
+  b.av.body.rotation.x = 0; b.av.body.position.y = 0;
+}
+for (let i = 0; i < 10; i++) {
+  const b = { name: names[i], factor: FACTORS[i] * rand(0.85, 1.15), bias: rand(0.15, 0.85), temper: pick([0.05, 0.05, 0.25, 0.25, 0.25, 0.55]), kx: 0, kz: 0, yaw: rand(0, 6), punchCd: 0, think: rand(2, 6), repT: 0 };
+  b.av = makeAvatar(pick(SKINS), pick(SHIRTS), pick(PANTS));
+  setBotStats(b, botTarget(b) * rand(0.6, 1));
+  spawnBot(b);
+  const tag = document.createElement('div'); tag.className = 'tag outline';
+  tag.innerHTML = `<div class="nm"></div><div class="sz"></div><div class="hb"><i></i></div>`;
+  document.getElementById('tags').appendChild(tag);
+  b.tag = tag; b.tagNm = tag.querySelector('.nm'); b.tagSz = tag.querySelector('.sz'); b.tagHp = tag.querySelector('i');
+  bots.push(b);
+}
+
+// ---------- Effects ----------
+const popsEl = document.getElementById('pops');
+const tmpV = new THREE.Vector3();
+function toScreen(x, y, z) { tmpV.set(x, y, z).project(camera); return { x: (tmpV.x + 1) / 2 * innerWidth, y: (1 - tmpV.y) / 2 * innerHeight, ok: tmpV.z < 1 }; }
+function pop(text, color, x, y, z, size) {
+  if (popsEl.childElementCount > 40) popsEl.firstChild.remove();
+  const s = toScreen(x, y, z); if (!s.ok) return;
+  const d = document.createElement('div'); d.className = 'pop outline'; d.textContent = text; d.style.color = color;
+  d.style.left = (s.x + rand(-30, 30)) + 'px'; d.style.top = (s.y + rand(-10, 10)) + 'px'; if (size) d.style.fontSize = size + 'px';
+  popsEl.appendChild(d); setTimeout(() => d.remove(), 1000);
+}
+let toastT = 0;
+function toast(t, color = '#fff') { const el = document.getElementById('toast'); el.textContent = t; el.style.color = color; el.classList.add('show'); toastT = 2.4; }
+const rings = [];
+function ring(x, z, r, color = 0xffffff) {
+  const m = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 40), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.position.set(x, 0.3, z); scene.add(m); rings.push({ m, t: 0, r });
+}
+let shake = 0;
+
+// ---------- Sound ----------
+let ac = null;
+function tone(f, dur, type = 'square', vol = 0.05, slide = 0, delay = 0) {
+  if (!ac) return;
+  const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, f + slide), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+const sfx = {
+  eat: () => { tone(220, 0.07, 'square', 0.04, -80); tone(160, 0.08, 'square', 0.04, -60, 0.08); },
+  lift: () => { tone(110, 0.18, 'sawtooth', 0.035, 90); },
+  punch: () => { tone(140, 0.12, 'square', 0.06, -100); },
+  hurt: () => { tone(300, 0.2, 'sawtooth', 0.05, -220); },
+  buy: () => { tone(660, 0.08, 'triangle', 0.06); tone(990, 0.12, 'triangle', 0.06, 0, 0.08); },
+  slam: () => { tone(70, 0.35, 'sawtooth', 0.08, -40); },
+  ko: () => { tone(500, 0.4, 'triangle', 0.06, -380); },
+};
+
+// ---------- Actions ----------
+function zoneMult(kind) { const Z = zoneAt(P.x, P.z); return Z ? Z[kind] : 1; }
+function useTool() {
+  if (P.ko > 0) return;
+  if (tool === 2) return punch();
+  if (useCd[tool] > 0) return;
+  const isFood = tool === 0;
+  const cd = cdFor(isFood ? S.gear.mouth : S.gear.grip);
+  useCd[tool] = cd;
+  const base = isFood ? FOODS[S.food].gain : WEIGHTS[S.weight].gain;
+  const gain = base * mult() * zoneMult(isFood ? 'food' : 'lift');
+  if (isFood) S.fat += gain; else S.str += gain;
+  S.coins += gain * 2;
+  startUse(P.av, isFood ? 'eat' : 'lift', Math.min(cd, 0.5));
+  (isFood ? sfx.eat : sfx.lift)();
+  const h = P.y + 5.8 * P.av.scale;
+  pop(`+${fmt(gain)} ${isFood ? 'Fat' : 'Strength'}`, isFood ? '#ffb02e' : '#ff6b78', P.x, h, P.z);
+  reshapeP();
+}
+let lastShapeTotal = -1;
+function reshapeP() { const t = S.fat + S.str; if (Math.abs(t - lastShapeTotal) > Math.max(0.5, t * 0.002)) { shape(P.av, S.fat, S.str); lastShapeTotal = t; } }
+function punch() {
+  if (useCd[2] > 0 || P.ko > 0) return;
+  useCd[2] = 0.45;
+  startUse(P.av, 'punch', 0.3);
+  sfx.punch();
+  let best = null, bd = Infinity;
+  for (const b of bots) {
+    if (b.ko > 0) continue;
+    const d = Math.hypot(b.x - P.x, b.z - P.z);
+    const reach = P.av.radius + b.av.radius + 2.2 * P.av.scale;
+    if (d < reach && d < bd) { best = b; bd = d; }
+  }
+  if (!best) return;
+  if (zoneAt(P.x, P.z)?.safe || zoneAt(best.x, best.z)?.safe) { toast('No fighting in Spawn Park!', '#ffd84a'); return; }
+  P.yaw = Math.atan2(best.x - P.x, best.z - P.z);
+  hitBot(best, damage(P, best), 1);
+}
+function hitBot(b, dmg, kb) {
+  b.hp -= dmg;
+  const dx = b.x - P.x, dz = b.z - P.z, d = Math.hypot(dx, dz) || 1;
+  const push = kb * 14 * clamp(power(P) / (power(b) + 1), 0.3, 3);
+  b.kx += dx / d * push; b.kz += dz / d * push; b.vy = Math.max(b.vy, 6 * Math.sqrt(b.av.scale) * clamp(kb, 0.5, 2));
+  pop(`-${Math.round(dmg)}`, '#ff5a5a', b.x, b.y + 5.5 * b.av.scale, b.z);
+  if (b.hp <= 0) return koBot(b);
+  // Bigger ones fight back, smaller ones run
+  if (power(b) > power(P) * 0.8 && !(b.temper < 0.1 && Math.random() < 0.5)) { b.state = 'chase'; b.timer = rand(8, 14); }
+  else { b.state = 'flee'; b.timer = rand(3, 6); }
+}
+function koBot(b) {
+  b.ko = 4; b.state = 'ko'; b.hp = 0;
+  const reward = (25 + power(b) * 0.1) * mult();
+  S.coins += reward; S.kos++;
+  sfx.ko();
+  pop(`KO! +${fmt(reward)} 🪙`, '#ffd84a', b.x, b.y + 6 * b.av.scale, b.z, 28);
+}
+function hurtPlayer(b, dmg) {
+  if (P.invuln > 0 || P.ko > 0) return;
+  P.hp -= dmg; P.hurtT = 4;
+  const dx = P.x - b.x, dz = P.z - b.z, d = Math.hypot(dx, dz) || 1;
+  const push = 14 * clamp(power(b) / (power(P) + 1), 0.3, 3);
+  P.kx += dx / d * push; P.kz += dz / d * push; P.vy = Math.max(P.vy, 5 * Math.sqrt(P.av.scale));
+  sfx.hurt(); shake = Math.max(shake, 0.3);
+  pop(`-${Math.round(dmg)}`, '#ff3030', P.x, P.y + 5.5 * P.av.scale, P.z);
+  if (P.hp <= 0) {
+    P.hp = 0; P.ko = 2.5;
+    const lost = Math.floor(S.coins * 0.1); S.coins -= lost;
+    toast(`Knocked out by ${b.name}!${lost ? ` -${fmt(lost)} coins` : ''}`, '#ff6b6b');
+    sfx.ko();
+    for (const o of bots) if (o.state === 'chase') { o.state = 'wander'; o.timer = rand(2, 4); }
+  }
+}
+function slam() {
+  if (S.fat < 20) return;
+  const r = 3 + P.av.radius * 2.2;
+  ring(P.x, P.z, r, 0xffd27a); sfx.slam(); shake = Math.max(shake, 0.25 + Math.min(0.5, P.av.scale * 0.05));
+  if (zoneAt(P.x, P.z)?.safe) return;
+  for (const b of bots) {
+    if (b.ko > 0 || zoneAt(b.x, b.z)?.safe) continue;
+    if (Math.hypot(b.x - P.x, b.z - P.z) < r + b.av.radius) {
+      const a = 10 + S.fat * 0.8 + S.str * 0.2, d = 10 + b.fat + b.str * 0.3;
+      hitBot(b, clamp(22 * a / d, 1, 50), 1.6);
+    }
+  }
+}
+function buy(kind, i) {
+  if (kind === 'food' || kind === 'weights') {
+    const list = kind === 'food' ? FOODS : WEIGHTS, own = kind === 'food' ? S.ownFood : S.ownWeight;
+    if (own.includes(i)) { if (kind === 'food') S.food = i; else S.weight = i; }
+    else if (S.coins >= list[i].cost && (i === 0 || own.includes(i - 1))) { S.coins -= list[i].cost; own.push(i); if (kind === 'food') S.food = i; else S.weight = i; sfx.buy(); toast(`Got ${list[i].name}!`, '#4fdc6a'); }
+    else return;
+  } else {
+    const g = GEAR[i], l = S.gear[g.id];
+    if (l >= g.max) return;
+    const cost = Math.floor(g.base * Math.pow(g.grow, l));
+    if (S.coins < cost) return;
+    S.coins -= cost; S.gear[g.id]++; sfx.buy();
+  }
+  save(); renderShop(); refreshHotbar();
+}
+function rebirth() {
+  if (S.fat + S.str < rebirthNeed()) return;
+  S.rebirths++; S.fat = 0; S.str = 0; S.coins = 0;
+  P.x = 0; P.z = 6; P.hp = 100; P.invuln = 2;
+  shape(P.av, 0, 0); lastShapeTotal = 0;
+  for (const b of bots) { setBotStats(b, botTarget(b) * rand(0.6, 1)); spawnBot(b); }
+  save(); closePanels(); sfx.buy();
+  toast(`Rebirth ${S.rebirths}! Everything ×${mult()}`, '#d9a6ff');
+}
+
+// ---------- UI ----------
+const $ = id => document.getElementById(id);
+let shopTab = 'food';
+function renderShop() {
+  const L = $('shoplist'); L.innerHTML = '';
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === shopTab));
+  if (shopTab === 'gear') {
+    GEAR.forEach((g, i) => {
+      const l = S.gear[g.id], max = l >= g.max, cost = Math.floor(g.base * Math.pow(g.grow, l));
+      const row = document.createElement('div'); row.className = 'item';
+      row.innerHTML = `<div class="e">${g.e}</div><div class="t"><b>${g.name}${g.max > 1 ? ` <small>Lv ${l}/${g.max}</small>` : ''}</b><span>${g.desc(l)}</span></div>`;
+      const btn = document.createElement('button');
+      btn.textContent = max ? (g.max === 1 ? 'Owned' : 'Maxed') : `🪙 ${fmt(cost)}`;
+      btn.disabled = max || S.coins < cost;
+      btn.onclick = () => buy('gear', i); row.appendChild(btn); L.appendChild(row);
+    });
+    return;
+  }
+  const list = shopTab === 'food' ? FOODS : WEIGHTS, own = shopTab === 'food' ? S.ownFood : S.ownWeight, cur = shopTab === 'food' ? S.food : S.weight;
+  list.forEach((it, i) => {
+    const has = own.includes(i), prevOwned = i === 0 || own.includes(i - 1);
+    const row = document.createElement('div'); row.className = 'item' + (!has && !prevOwned ? ' locked' : '');
+    row.innerHTML = `<div class="e">${it.e}</div><div class="t"><b>${it.name}</b><span>+${fmt(it.gain)} ${shopTab === 'food' ? 'Fat' : 'Strength'} per ${shopTab === 'food' ? 'bite' : 'rep'}${!has && !prevOwned ? ' · buy the one above first' : ''}</span></div>`;
+    const btn = document.createElement('button');
+    if (has) { btn.textContent = cur === i ? 'Equipped' : 'Equip'; btn.className = 'eq'; btn.disabled = cur === i; }
+    else { btn.textContent = `🪙 ${fmt(it.cost)}`; btn.disabled = !prevOwned || S.coins < it.cost; }
+    btn.onclick = () => buy(shopTab, i); row.appendChild(btn); L.appendChild(row);
+  });
+}
+function renderRebirth() {
+  const need = rebirthNeed(), have = S.fat + S.str;
+  $('rb-mult').innerHTML = `×${mult()} → <em>×${mult() + 1}</em>`;
+  $('rb-bar').style.width = Math.min(100, have / need * 100) + '%';
+  $('rb-text').textContent = `${fmt(have)} / ${fmt(need)} Fat + Strength`;
+  $('rb-go').disabled = have < need;
+}
+function openPanel(id) { closePanels(); $(id).classList.remove('hidden'); if (id === 'shop') renderShop(); else renderRebirth(); }
+function closePanels() { $('shop').classList.add('hidden'); $('rebirth').classList.add('hidden'); }
+const panelOpen = () => !$('shop').classList.contains('hidden') || !$('rebirth').classList.contains('hidden');
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = closePanels);
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { shopTab = b.dataset.tab; renderShop(); });
+$('b-shop').onclick = $('m-shop').onclick = () => openPanel('shop');
+$('b-rebirth').onclick = $('m-rebirth').onclick = () => openPanel('rebirth');
+$('rb-go').onclick = rebirth;
+document.querySelectorAll('.slot').forEach(s => s.onclick = () => selectTool(+s.dataset.t));
+$('auto').onclick = () => { autoOn = !autoOn; $('auto').classList.toggle('on', autoOn); };
+function selectTool(t) { tool = t; refreshHotbar(); }
+function refreshHotbar() {
+  document.querySelectorAll('.slot').forEach(s => s.classList.toggle('on', +s.dataset.t === tool));
+  $('h-food').textContent = FOODS[S.food].name; $('h-food-e').textContent = FOODS[S.food].e;
+  $('h-w').textContent = WEIGHTS[S.weight].name; $('h-w-e').textContent = WEIGHTS[S.weight].e;
+  $('auto').classList.toggle('hidden', !S.gear.auto);
+  setItem(P.av, tool === 0 ? 'f' + S.food : tool === 1 ? 'w' + S.weight : 'fist', tool === 0 ? () => foodMesh(S.food) : tool === 1 ? () => weightMesh(S.weight) : null);
+}
+let uiT = 0;
+function updateUI(dt) {
+  uiT -= dt; if (uiT > 0) return; uiT = 0.15;
+  $('v-fat').textContent = fmt(S.fat); $('v-str').textContent = fmt(S.str); $('v-coin').textContent = fmt(S.coins);
+  $('v-mult').textContent = `×${mult()}`;
+  $('hpbar').style.width = (P.hp) + '%';
+  const Z = zoneAt(P.x, P.z);
+  $('zone').textContent = Z ? `📍 ${Z.name}${Z.safe ? ' · safe zone' : multText(Z) ? ' · ' + multText(Z) : ''}` : '📍 Out and about';
+  const ready = S.fat + S.str >= rebirthNeed();
+  $('b-rebirth').classList.toggle('ready', ready); $('m-rebirth').classList.toggle('ready', ready);
+  const all = [{ name: 'You', p: S.fat + S.str, me: true }, ...bots.map(b => ({ name: b.name, p: power(b) }))].sort((a, b) => b.p - a.p);
+  $('rows').innerHTML = all.slice(0, 8).map((e, i) => `<div class="row${e.me ? ' me' : ''}"><span>${i + 1}.</span><span class="n">${e.name}</span><span>${fmt(e.p)}</span></div>`).join('') +
+    (all.slice(0, 8).some(e => e.me) ? '' : `<div class="row me"><span>${all.findIndex(e => e.me) + 1}.</span><span class="n">You</span><span>${fmt(S.fat + S.str)}</span></div>`);
+  if (!$('shop').classList.contains('hidden')) renderShop();
+  if (!$('rebirth').classList.contains('hidden')) renderRebirth();
+}
+
+// ---------- Input ----------
+const keys = {};
+let holdUse = false, camYaw = Math.PI, camPitch = 0.38, camDist = 16, dragging = false, lastMX = 0, lastMY = 0;
+const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+if (isTouch) { document.body.classList.add('touch'); $('ctl').innerHTML = 'Left stick moves · drag the screen to look · <b>USE</b> eats or lifts · <b>👊</b> punches<br />Tap the slots at the bottom to switch between food, weight and fists. Jump and land near someone to body-slam them.'; }
+addEventListener('keydown', e => {
+  if (e.repeat && !['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) { keys[e.code] = true; return; }
+  keys[e.code] = true;
+  if (!started) return;
+  if (e.code === 'Digit1') selectTool(0); if (e.code === 'Digit2') selectTool(1); if (e.code === 'Digit3') selectTool(2);
+  if (e.code === 'KeyF') punch();
+  if (e.code === 'KeyB') panelOpen() && !$('shop').classList.contains('hidden') ? closePanels() : openPanel('shop');
+  if (e.code === 'KeyR') panelOpen() && !$('rebirth').classList.contains('hidden') ? closePanels() : openPanel('rebirth');
+  if (e.code === 'Escape') closePanels();
+  if (e.code === 'Space') e.preventDefault();
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+const cv = renderer.domElement;
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('pointerdown', e => {
+  if (!started) return;
+  if (e.pointerType === 'touch') { camTouch = { id: e.pointerId, x: e.clientX, y: e.clientY }; return; }
+  if (e.button === 2) { dragging = true; lastMX = e.clientX; lastMY = e.clientY; }
+  if (e.button === 0) { holdUse = true; if (panelOpen()) closePanels(); }
+});
+addEventListener('pointermove', e => {
+  if (dragging && e.pointerType !== 'touch') { camYaw -= (e.clientX - lastMX) * 0.006; camPitch = clamp(camPitch + (e.clientY - lastMY) * 0.004, -0.1, 1.3); lastMX = e.clientX; lastMY = e.clientY; }
+  if (camTouch && e.pointerId === camTouch.id) { camYaw -= (e.clientX - camTouch.x) * 0.008; camPitch = clamp(camPitch + (e.clientY - camTouch.y) * 0.005, -0.1, 1.3); camTouch.x = e.clientX; camTouch.y = e.clientY; }
+  if (joyId === e.pointerId) moveJoy(e);
+});
+addEventListener('pointerup', e => {
+  if (e.button === 2) dragging = false; if (e.button === 0) holdUse = false;
+  if (camTouch && e.pointerId === camTouch.id) camTouch = null;
+  if (joyId === e.pointerId) { joyId = null; joy.x = joy.y = 0; $('knob').style.transform = ''; }
+});
+addEventListener('pointercancel', e => { if (joyId === e.pointerId) { joyId = null; joy.x = joy.y = 0; $('knob').style.transform = ''; } if (camTouch && e.pointerId === camTouch.id) camTouch = null; });
+cv.addEventListener('wheel', e => { camDist = clamp(camDist * (e.deltaY > 0 ? 1.1 : 0.9), 6, 40); }, { passive: true });
+// Touch controls
+let joyId = null, camTouch = null; const joy = { x: 0, y: 0 };
+function moveJoy(e) {
+  const r = $('joy').getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  let dx = e.clientX - cx, dy = e.clientY - cy; const m = Math.hypot(dx, dy), max = r.width / 2;
+  if (m > max) { dx *= max / m; dy *= max / m; }
+  joy.x = dx / max; joy.y = dy / max; $('knob').style.transform = `translate(${dx}px, ${dy}px)`;
+}
+$('joy').addEventListener('pointerdown', e => { joyId = e.pointerId; moveJoy(e); e.preventDefault(); });
+let touchUse = false, touchJump = false;
+$('t-use').addEventListener('pointerdown', e => { touchUse = true; e.preventDefault(); });
+$('t-use').addEventListener('pointerup', () => touchUse = false); $('t-use').addEventListener('pointerleave', () => touchUse = false);
+$('t-jump').addEventListener('pointerdown', e => { touchJump = true; e.preventDefault(); });
+$('t-jump').addEventListener('pointerup', () => touchJump = false);
+$('t-punch').addEventListener('pointerdown', e => { punch(); e.preventDefault(); });
+
+let started = false;
+$('play').onclick = () => {
+  started = true; $('start').classList.add('hidden'); $('hud').classList.remove('hidden');
+  if (isTouch) $('touch').classList.remove('hidden');
+  try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+  refreshHotbar();
+  toast(S.rebirths || S.fat + S.str > 0 ? 'Welcome back!' : 'Eat and lift to grow!', '#ffd84a');
+};
+
+// ---------- Simulation ----------
+function physics(e, dt, mx, mz, spd, wantJump) {
+  const s = e.av.scale;
+  e.x += (mx * spd + e.kx) * dt; e.z += (mz * spd + e.kz) * dt;
+  const decay = Math.exp(-dt * 5); e.kx *= decay; e.kz *= decay;
+  const g = 50 * Math.sqrt(s);
+  if (e.y <= 0 && wantJump) { e.vy = 17 * Math.sqrt(s); }
+  e.vy -= g * dt; e.y += e.vy * dt;
+  let landed = false;
+  if (e.y <= 0) { if (e.vy < -8 * Math.sqrt(s) && e.air > 0.25) landed = true; e.y = 0; e.vy = 0; e.air = 0; } else e.air = (e.air || 0) + dt;
+  fence(e, e.av.radius * 0.6);
+  return landed;
+}
+function separate(a, b, ma, mb) {
+  const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), r = a.av.radius + b.av.radius;
+  if (d > 0.001 && d < r) {
+    const o = r - d, t = mb / (ma + mb);
+    a.x -= dx / d * o * t; a.z -= dz / d * o * t;
+    b.x += dx / d * o * (1 - t); b.z += dz / d * o * (1 - t);
+  }
+}
+function faceTo(e, tx, tz, dt) {
+  let d = tx - e.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+  e.yaw += d * Math.min(1, dt * 12);
+}
+
+function updatePlayer(dt) {
+  P.invuln = Math.max(0, P.invuln - dt);
+  for (let i = 0; i < 3; i++) useCd[i] = Math.max(0, useCd[i] - dt);
+  if (P.ko > 0) {
+    P.ko -= dt;
+    P.av.body.rotation.x = Math.max(-Math.PI / 2, P.av.body.rotation.x - dt * 6);
+    if (P.ko <= 0) { P.x = 0; P.z = 6; P.y = 0; P.kx = P.kz = 0; P.hp = 100; P.invuln = 3; P.av.body.rotation.x = 0; }
+    return;
+  }
+  P.hurtT -= dt; if (P.hurtT <= 0) P.hp = Math.min(100, P.hp + dt * 6);
+  let ix = 0, iz = 0;
+  if (!panelOpen() || isTouch) {
+    if (keys.KeyW || keys.ArrowUp) iz -= 1; if (keys.KeyS || keys.ArrowDown) iz += 1;
+    if (keys.KeyA || keys.ArrowLeft) ix -= 1; if (keys.KeyD || keys.ArrowRight) ix += 1;
+    if (keys.KeyQ) camYaw += dt * 2.2; if (keys.KeyE) camYaw -= dt * 2.2;
+  }
+  ix += joy.x; iz += joy.y;
+  const m = Math.hypot(ix, iz); if (m > 1) { ix /= m; iz /= m; }
+  // Camera-relative movement
+  const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw);
+  const mx = fx * -iz + -fz * ix, mz = fz * -iz + fx * ix;
+  const spd = speedOf(P, S.gear.speed);
+  if (m > 0.1) faceTo(P, Math.atan2(mx, mz), dt);
+  const landed = physics(P, dt, mx, mz, spd, (keys.Space || touchJump) && !panelOpen());
+  if (landed) slam();
+  if (P.blocked) { if (!P.blockMsgT || P.blockMsgT <= 0) { toast(`${P.blocked.name}: ${needText(P.blocked)}`, '#ffd84a'); P.blockMsgT = 2.5; } P.blocked = null; }
+  P.blockMsgT = (P.blockMsgT || 0) - dt;
+  if ((holdUse || touchUse || (autoOn && tool !== 2)) && !panelOpen()) useTool();
+  P.av.root.position.set(P.x, P.y, P.z); P.av.root.rotation.y = P.yaw;
+  animAvatar(P.av, dt, m > 0.1 && P.y <= 0.01, spd);
+  // Cooldown bars
+  const cds = [cdFor(S.gear.mouth), cdFor(S.gear.grip), 0.45];
+  for (let i = 0; i < 3; i++) $('cd' + i).style.width = (useCd[i] / cds[i] * 100) + '%';
+}
+
+function updateBot(b, dt) {
+  b.punchCd -= dt;
+  if (b.ko > 0) {
+    b.ko -= dt;
+    b.av.body.rotation.x = Math.max(-Math.PI / 2, b.av.body.rotation.x - dt * 6);
+    b.y = Math.max(0, b.y + (b.vy -= 40 * dt) * dt);
+    b.av.root.position.set(b.x, b.y, b.z);
+    if (b.ko <= 0) { b.factor = clamp(b.factor * rand(0.7, 1.3), 0.1, 6); setBotStats(b, botTarget(b) * rand(0.5, 0.9)); spawnBot(b); }
+    b.tag.style.display = 'none';
+    return;
+  }
+  if (b.hp < 100) b.hp = Math.min(100, b.hp + dt * 4);
+  const dP = Math.hypot(P.x - b.x, P.z - b.z);
+  const pSafe = zoneAt(P.x, P.z)?.safe;
+  // Now and then, a bigger player might decide to pick on you. Most don't.
+  b.think -= dt;
+  if (b.think <= 0) {
+    b.think = rand(4, 8);
+    const ratio = power(b) / (power(P) + 1);
+    if (b.state !== 'chase' && P.ko <= 0 && !pSafe && dP < 40 * Math.max(1, b.av.scale / 2) && ratio > 1.25 && Math.random() < b.temper * Math.min(1, (ratio - 1) / 2)) { b.state = 'chase'; b.timer = rand(8, 15); }
+  }
+  let mx = 0, mz = 0, moving = false;
+  const spd = speedOf(b) * 0.82;
+  b.timer -= dt;
+  if (b.state === 'chase') {
+    if (pSafe || P.ko > 0 || b.timer <= 0 || dP > 120) { b.state = 'wander'; b.timer = rand(2, 5); }
+    else {
+      const reach = P.av.radius + b.av.radius + 1.8 * b.av.scale;
+      if (dP > reach * 0.85) { mx = (P.x - b.x) / dP; mz = (P.z - b.z) / dP; }
+      b.yaw = Math.atan2(P.x - b.x, P.z - b.z);
+      if (dP < reach && b.punchCd <= 0) { b.punchCd = 1.1; startUse(b.av, 'punch', 0.35); setTimeout(() => { if (b.ko <= 0 && Math.hypot(P.x - b.x, P.z - b.z) < reach * 1.2 && !zoneAt(P.x, P.z)?.safe) hurtPlayer(b, damage(b, P)); }, 150); }
+    }
+  } else if (b.state === 'flee') {
+    if (b.timer <= 0) { b.state = 'wander'; b.timer = 3; }
+    mx = (b.x - P.x) / (dP || 1); mz = (b.z - P.z) / (dP || 1);
+  } else if (b.state === 'train') {
+    const st = b.goal, d = Math.hypot(st.x - b.x, st.z - b.z);
+    if (d > 1.5 + b.av.radius && b.repT <= 0) { mx = (st.x - b.x) / d; mz = (st.z - b.z) / d; if (b.timer <= -20) { b.state = 'wander'; b.timer = 2; } }
+    else {
+      if (b.repT <= 0) { b.repT = rand(6, 12); setItem(b.av, st.kind + b.name, () => st.kind === 'food' ? foodMesh(Math.min(7, Math.floor(Math.log10(power(b) + 10)))) : weightMesh(Math.min(7, Math.floor(Math.log10(power(b) + 10))))); }
+      b.repT -= dt;
+      b.yaw = Math.PI;
+      if (b.av.useT <= 0) {
+        startUse(b.av, st.kind === 'food' ? 'eat' : 'lift', 0.6);
+        const target = botTarget(b), tot = power(b);
+        if (tot < target) setBotStats(b, tot + Math.max(1, (target - tot) * 0.06));
+      }
+      if (b.repT <= 0) { b.state = 'wander'; b.timer = rand(3, 7); setItem(b.av, '', null); }
+    }
+  } else {
+    if (!b.goal || b.timer <= 0 || Math.hypot(b.goal.x - b.x, b.goal.z - b.z) < 2 + b.av.radius) {
+      if (Math.random() < 0.6) {
+        const ok = STATIONS.filter(s => meets(s.zone, b));
+        b.goal = pick(ok); b.state = 'train'; b.timer = 0; b.repT = 0;
+      } else { b.goal = { x: clamp(b.x + rand(-50, 50), -200, 200), z: clamp(b.z + rand(-50, 50), -260, 60) }; b.timer = rand(5, 10); }
+    }
+    if (b.state !== 'train') { const d = Math.hypot(b.goal.x - b.x, b.goal.z - b.z) || 1; mx = (b.goal.x - b.x) / d * 0.6; mz = (b.goal.z - b.z) / d * 0.6; }
+  }
+  moving = Math.hypot(mx, mz) > 0.1;
+  if (moving) faceTo(b, Math.atan2(mx, mz), dt);
+  physics(b, dt, mx, mz, spd, false);
+  b.av.root.position.set(b.x, b.y, b.z); b.av.root.rotation.y = b.yaw;
+  setMood(b.av, b.state === 'chase' ? 'angry' : 'happy');
+  animAvatar(b.av, dt, moving, spd);
+}
+
+function updateTags() {
+  for (const b of bots) {
+    if (b.ko > 0) continue;
+    const h = b.y + 5.6 * b.av.scale + 0.8;
+    const s = toScreen(b.x, h, b.z), dist = camera.position.distanceTo(b.av.root.position);
+    if (!s.ok || dist > 260 || s.x < -50 || s.x > innerWidth + 50) { b.tag.style.display = 'none'; continue; }
+    b.tag.style.display = '';
+    b.tag.style.left = s.x + 'px'; b.tag.style.top = s.y + 'px';
+    const angry = b.state === 'chase';
+    b.tag.classList.toggle('angry', angry);
+    const nm = (angry ? '❗ ' : '') + b.name; if (b.tagNm.textContent !== nm) b.tagNm.textContent = nm;
+    const sz = `💪 ${fmt(b.str)} · 🍔 ${fmt(b.fat)}`; if (b.tagSz.textContent !== sz) b.tagSz.textContent = sz;
+    b.tagHp.style.width = b.hp + '%';
+  }
+}
+
+// ---------- Loop ----------
+const clock = new THREE.Clock();
+let camYawSmooth = camYaw;
+function frame() {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, clock.getDelta());
+  if (started) {
+    updatePlayer(dt);
+    for (const b of bots) updateBot(b, dt);
+    for (const b of bots) if (b.ko <= 0 && P.ko <= 0) separate(P, b, S.fat * 1.5 + S.str + 10, b.fat * 1.5 + b.str + 10);
+    for (let i = 0; i < bots.length; i++) for (let j = i + 1; j < bots.length; j++) if (bots[i].ko <= 0 && bots[j].ko <= 0) separate(bots[i], bots[j], power(bots[i]) + 10, power(bots[j]) + 10);
+    updateUI(dt);
+  } else {
+    camYaw += dt * 0.12;
+    for (const b of bots) { b.av.root.position.set(b.x, b.y, b.z); }
+  }
+  // Effects
+  for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.t += dt * 2.5; r.m.scale.setScalar(1 + r.t * r.r); r.m.material.opacity = 0.8 * (1 - r.t); if (r.t >= 1) { scene.remove(r.m); rings.splice(i, 1); } }
+  for (const c of clouds) { c.position.x += dt * 2; if (c.position.x > 450) c.position.x = -450; }
+  if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('show'); }
+  // Camera: follows you and pulls back as you grow
+  const s = P.av.scale;
+  const dist = camDist * (0.45 + s * 0.6);
+  const tx = P.x, ty = P.y + 4.2 * s, tz = P.z;
+  camera.position.set(tx + Math.sin(camYaw) * Math.cos(camPitch) * dist, ty + Math.sin(camPitch) * dist, tz + Math.cos(camYaw) * Math.cos(camPitch) * dist);
+  if (camera.position.y < 1) camera.position.y = 1;
+  if (shake > 0) { shake -= dt; camera.position.x += rand(-1, 1) * shake * s; camera.position.y += rand(-1, 1) * shake * s; }
+  camera.lookAt(tx, ty, tz);
+  const fogK = Math.max(1, s / 2.5); scene.fog.near = 160 * fogK; scene.fog.far = 560 * fogK;
+  // Shadows follow the player
+  const sr = 60 + s * 12;
+  sun.position.set(P.x + 60, 120, P.z + 40); sun.target.position.set(P.x, 0, P.z);
+  const sc = sun.shadow.camera; if (sc.right !== sr) { sc.left = -sr; sc.right = sr; sc.top = sr; sc.bottom = -sr; sc.far = 400; sc.updateProjectionMatrix(); }
+  renderer.render(scene, camera);
+  if (started) updateTags();
+}
+P.av.root.position.set(P.x, 0, P.z);
+refreshHotbar();
+frame();
+window.__game = { cam: (y, p) => { camYaw = y; camPitch = p; }, reshape: () => shape(P.av, S.fat, S.str), S, P, bots, ZONES, useTool, rebirth, selectTool, slam, punch };
+</script>
+</body>
+</html>
