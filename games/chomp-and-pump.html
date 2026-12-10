@@ -194,6 +194,12 @@
 
   <script type="application/json" id="patch-notes">
   [
+    { "version": "0.6", "date": "2026-12-10", "title": "Max out to move on",
+      "notes": [
+        "To pass into the next land you now have to max out Fat, Strength and Speed in the land before it, as well as having its rebirths.",
+        "You only need to max out once. After that the portal stays open even after you rebirth.",
+        "Locked portals tell you exactly what you still need, and you get a banner when you max out a land."
+      ] },
     { "version": "0.5", "date": "2026-12-10", "title": "Start small again",
       "notes": [
         "Your size now depends on the land you're in. Each land's size range starts where the last land's cap ends, so a giant from Home Town arrives in Big Land small and has to grow again.",
@@ -433,7 +439,7 @@ const PANTS = ['#2c3e50', '#1f3a93', '#3d3d3d', '#6b4226', '#145a32', '#4a235a']
 const KEY = 'chomp-pump-save-v1';
 const DEF = () => ({ fat: 0, str: 0, spd: 0, coins: 0, rebirths: 0, asc: 0, food: 0, weight: 0, shoe: 0, ownFood: [0], ownWeight: [0], ownShoe: [0],
   gear: { mouth: 0, grip: 0, feet: 0, skin: 0, piggy: 0, reach: 0, auto: 0 }, boost: { gain: 0, coin: 0, iron: 0 },
-  name: '', world: 0, worldMax: 0, shirt: 0, ownShirt: [0], aura: 0, ownAura: [0], kos: 0, bossKills: 0, bestLap: 0, muted: false });
+  name: '', world: 0, worldMax: 0, cleared: -1, shirt: 0, ownShirt: [0], aura: 0, ownAura: [0], kos: 0, bossKills: 0, bestLap: 0, muted: false });
 const S = DEF();
 try {
   const d = JSON.parse(localStorage.getItem(KEY) || 'null');
@@ -722,7 +728,7 @@ for (const q of PORTAL_SPOTS) {
   const ring = new THREE.Mesh(new THREE.TorusGeometry(PORTAL_R, 2, 12, 48), new THREE.MeshBasicMaterial({ color: col })); ring.position.y = PORTAL_R + 1; g.add(ring);
   const disc = new THREE.Mesh(new THREE.CircleGeometry(PORTAL_R - 1.2, 40), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false })); disc.position.y = PORTAL_R + 1; g.add(disc);
   const swirl = new THREE.Mesh(new THREE.TorusGeometry(PORTAL_R * 0.6, 0.8, 6, 24, 4.5), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.6 })); swirl.position.y = PORTAL_R + 1; g.add(swirl);
-  const lab = new THREE.Mesh(new THREE.PlaneGeometry(30, 11), new THREE.MeshBasicMaterial({ map: signTex([`${Wd.e} ${Wd.name}`, q.world ? `${Wd.need} rebirths · gains ×${Wd.gain}` : 'The starting world'], col), side: THREE.DoubleSide }));
+  const lab = new THREE.Mesh(new THREE.PlaneGeometry(30, 11), new THREE.MeshBasicMaterial({ map: signTex([`${Wd.e} ${Wd.name}`, q.world ? `Max out ${WORLDS[q.world - 1].name} + ${Wd.need} rebirths` : 'The starting world'], col), side: THREE.DoubleSide }));
   lab.position.y = PORTAL_R * 2 + 9; g.add(lab);
   const lock = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.MeshBasicMaterial({ map: signTex(['🔒'], '#333'), transparent: true, side: THREE.DoubleSide })); lock.position.y = PORTAL_R + 1; lock.position.z = 0.3; g.add(lock);
   PORTALS.push({ x: q.x, z: q.z, r: PORTAL_R, world: q.world, g, disc, swirl, lock, nx: Math.sin(g.rotation.y), nz: Math.cos(g.rotation.y), side: 0, cd: 0 });
@@ -730,7 +736,7 @@ for (const q of PORTAL_SPOTS) {
 function updatePortals(dt) {
   for (const p of PORTALS) {
     p.g.visible = p.world !== S.world;
-    p.lock.visible = p.world > S.worldMax;
+    p.lock.visible = !canEnter(p.world);
     p.swirl.rotation.z += dt * 2; p.disc.material.opacity = 0.4 + Math.sin(performance.now() / 300) * 0.12;
     p.cd -= dt;
     if (!p.g.visible) continue;
@@ -740,8 +746,8 @@ function updatePortals(dt) {
     if (inside && p.side && side !== p.side && Math.abs(along) < p.r && p.cd <= 0) {
       p.cd = 1.5;
       const Wd = WORLDS[p.world];
-      if (p.world > S.worldMax) {
-        toast(`🔒 ${Wd.name} unlocks at ${Wd.need} rebirths`, '#ffd84a');
+      if (!canEnter(p.world)) {
+        toast(lockReason(p.world), '#ffd84a');
         P.x = p.x + p.nx * p.side * (p.r * 0.4 + 2 * P.av.radius); P.z = p.z + p.nz * p.side * (p.r * 0.4 + 2 * P.av.radius); P.kx = P.kz = 0;
         continue;
       }
@@ -777,6 +783,15 @@ const worldDecor = [null, new THREE.Group(), new THREE.Group()];
 }
 function updateSigns() {
   for (const Z of ZONES) { Z.signMat.map?.dispose(); Z.signMat.map = signTex([Z.name, Z.safe ? 'Safe zone · No fighting' : needText(Z) + '  ·  ' + multText(Z)], Z.color === '#2d2d3a' ? '#5b2bb0' : Z.color); Z.signMat.needsUpdate = true; }
+}
+// To pass into a land you need its rebirths AND to have maxed out Fat, Strength and Speed in the land before it (once is enough)
+function canEnter(w) { return w <= S.worldMax && (w <= S.cleared + 1 || S.asc > 0); }
+function lockReason(w) {
+  const Wd = WORLDS[w], prev = WORLDS[w - 1];
+  const parts = [];
+  if (w > S.worldMax) parts.push(`${Wd.need} rebirths`);
+  if (w > S.cleared + 1 && !S.asc) parts.push(`maxed out Fat, Strength and Speed in ${prev.name}`);
+  return `🔒 ${Wd.name} needs ${parts.join(' and ')}`;
 }
 function unlockWorlds() { WORLDS.forEach((Wd, i) => { if (S.rebirths >= Wd.need || S.asc > 0) S.worldMax = Math.max(S.worldMax, i); }); }
 function setWorld(w) {
@@ -1456,7 +1471,7 @@ function rebirth(n) {
   if (can < 1 || (n !== 'max' && can < n)) return;
   S.rebirths += can; const before = S.worldMax; unlockWorlds();
   wipeRun(); save(); closePanels(); sfx.grow();
-  banner(`REBIRTH${can > 1 ? ' ×' + can : ''}!`, S.worldMax > before ? `New world unlocked: ${WORLDS[S.worldMax].name}! Walk through its portal (see the minimap)` : `Everything you gain is now ×${fmt(mult())}`, '#d9a6ff');
+  banner(`REBIRTH${can > 1 ? ' ×' + can : ''}!`, S.worldMax > before ? `New world unlocked: ${WORLDS[S.worldMax].name}! Max out your land to open its portal (see the minimap)` : `Everything you gain is now ×${fmt(mult())}`, '#d9a6ff');
   ring(0, 8, 30, 0xb15cff);
 }
 function ascend() {
@@ -2073,13 +2088,18 @@ function enforceCaps(dt) {
       S[k] = Math.max(capPrev[k], cap[k]);
       if (capToastT <= 0) {
         const next = WORLDS[S.world + 1];
-        toast(`${STAT_NAME[k]} is maxed in ${W().name}! ${next ? (S.worldMax > S.world ? `Walk through the ${next.name} portal to grow more` : `Rebirth ${next.need} times to unlock ${next.name}`) : 'You are as big as it gets'}`, '#ffd84a');
+        toast(`${STAT_NAME[k]} is maxed in ${W().name}! ${next ? (canEnter(S.world + 1) ? `Walk through the ${next.name} portal to grow more` : `Max all 3 stats here to open ${next.name}`) : 'You are as big as it gets'}`, '#ffd84a');
         capToastT = 8;
       }
     }
     capPrev[k] = S[k];
   }
   for (const [k, id] of [['fat', 's-fat'], ['str', 's-str'], ['spd', 's-spd']]) $(id)?.classList.toggle('maxed', S[k] >= cap[k]);
+  if (S.cleared < S.world && S.fat >= cap.fat && S.str >= cap.str && S.spd >= cap.spd) {
+    S.cleared = S.world; save(); sfx.win();
+    const next = WORLDS[S.world + 1];
+    banner(`${W().name.toUpperCase()} MAXED OUT!`, next ? (canEnter(S.world + 1) ? `The ${next.name} portals are open` : `${next.name} also needs ${next.need} rebirths`) : 'You are as big as it gets', '#ffd84a');
+  }
 }
 function frame() {
   requestAnimationFrame(frame);
@@ -2121,6 +2141,7 @@ function frame() {
   if (started) updateTags();
 }
 unlockWorlds();
+if (S.world > 0) S.cleared = Math.max(S.cleared, S.world - 1); // saves from before this rule keep the land they're in
 if (S.world > 0 && S.world <= S.worldMax) setWorld(S.world); else S.world = 0;
 P.av.root.position.set(P.x, 0, P.z);
 refreshHotbar(); refreshLook();
