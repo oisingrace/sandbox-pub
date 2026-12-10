@@ -66,6 +66,13 @@
     .b-shop { background: #22b8ff; }
     .b-rebirth { background: var(--purple); }
     .b-set { background: #56607a; }
+    .b-ppl { background: #2a9d8f; }
+    #plist .pl { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.08); border-radius: 12px; padding: 8px 12px; margin: 6px 0; }
+    #plist .pl.me { box-shadow: inset 0 0 0 2px #ffd84a; }
+    #plist .pl b { font-size: 17px; }
+    #plist .pl small { color: var(--dim); display: block; font-size: 12px; }
+    #plist .pl .w { margin-left: auto; text-align: right; font-size: 13px; }
+    #net { cursor: pointer; pointer-events: auto; }
     .danger { background: #e8424c !important; }
     #settings .wide { flex: none; }
     #settings p { margin: 0; text-align: center; color: var(--dim); font-size: 13px; }
@@ -194,6 +201,11 @@
 
   <script type="application/json" id="patch-notes">
   [
+    { "version": "0.7", "date": "2026-12-10", "title": "Who's online",
+      "notes": [
+        "New Players button (or press P, or tap the online status) shows every real player in your server, with their land, stats and rebirths. The host has a crown.",
+        "Rebirthing or ascending now sends you back to Home Town."
+      ] },
     { "version": "0.6", "date": "2026-12-10", "title": "Max out to move on",
       "notes": [
         "To pass into the next land you now have to max out Fat, Strength and Speed in the land before it, as well as having its rebirths.",
@@ -302,11 +314,13 @@
       <button class="bigbtn b-shop" data-open="shop"><span>🛒</span>Shop</button>
       <button class="bigbtn b-rebirth" data-open="rebirth"><span>🔁</span>Rebirth</button>
       <button class="bigbtn b-set" data-open="settings"><span>⚙️</span>Settings</button>
+      <button class="bigbtn b-ppl" data-open="players"><span>👥</span>Players</button>
     </div>
     <div id="mside">
       <button class="bigbtn b-shop" data-open="shop"><span>🛒</span>Shop</button>
       <button class="bigbtn b-rebirth" data-open="rebirth"><span>🔁</span>Rebirth</button>
       <button class="bigbtn b-set" data-open="settings"><span>⚙️</span>Settings</button>
+      <button class="bigbtn b-ppl" data-open="players"><span>👥</span>Players</button>
     </div>
     <div id="bottom">
       <div id="abil">
@@ -369,6 +383,13 @@
     <hr />
     <button class="wide danger" id="set-reset">🗑️ Reset all progress</button>
     <p>Wipes your stats, coins, rebirths, ascensions, worlds, shop items and style on this device. It can't be undone.</p>
+  </div>
+
+  <div class="panel hidden" id="players">
+    <button class="x" data-close>✕</button>
+    <h2>👥 Players in your server</h2>
+    <p id="p-room"></p>
+    <div id="plist"></div>
   </div>
 
   <div id="start">
@@ -1470,14 +1491,14 @@ function rebirth(n) {
   const can = rebirthsAffordable(n === 'max' ? 1e9 : n);
   if (can < 1 || (n !== 'max' && can < n)) return;
   S.rebirths += can; const before = S.worldMax; unlockWorlds();
-  wipeRun(); save(); closePanels(); sfx.grow();
+  wipeRun(); if (S.world !== 0) setWorld(0); save(); closePanels(); sfx.grow();
   banner(`REBIRTH${can > 1 ? ' ×' + can : ''}!`, S.worldMax > before ? `New world unlocked: ${WORLDS[S.worldMax].name}! Max out your land to open its portal (see the minimap)` : `Everything you gain is now ×${fmt(mult())}`, '#d9a6ff');
   ring(0, 8, 30, 0xb15cff);
 }
 function ascend() {
   if (S.rebirths < ASC_NEED) return;
   S.asc++; S.rebirths = 0; unlockWorlds();
-  wipeRun(); save(); closePanels(); sfx.win();
+  wipeRun(); if (S.world !== 0) setWorld(0); save(); closePanels(); sfx.win();
   banner('ASCENDED!', `Ascension ${S.asc} · everything ×${fmt(mult())}`, '#ffb36b');
   ring(0, 8, 50, 0xff9a3d);
 }
@@ -1558,11 +1579,23 @@ function renderRebirth() {
   $('asc-text').innerHTML = `Ascension ${S.asc}: reach <b>${ASC_NEED} rebirths</b> (you have ${S.rebirths}) to ascend. It resets your rebirths and run, and multiplies everything ×3 forever.`;
   $('asc-go').disabled = S.rebirths < ASC_NEED;
 }
-const PANELS = ['shop', 'rebirth', 'settings'];
-function openPanel(id) { closePanels(); $(id).classList.remove('hidden'); if (id === 'shop') renderShop(); else if (id === 'rebirth') renderRebirth(); else renderSettings(); }
+const PANELS = ['shop', 'rebirth', 'settings', 'players'];
+function openPanel(id) { closePanels(); $(id).classList.remove('hidden'); if (id === 'shop') renderShop(); else if (id === 'rebirth') renderRebirth(); else if (id === 'players') renderPlayers(); else renderSettings(); }
 function closePanels() { PANELS.forEach(p => $(p).classList.add('hidden')); resetArmed = false; }
 const panelOpen = () => PANELS.some(p => !$(p).classList.contains('hidden'));
 let resetArmed = false;
+// Who's online in your server: real players only (NPCs are on the leaderboard)
+function renderPlayers() {
+  const hostId = NET.host ? NET.id : NET.hostConn?.peer;
+  const rows = [{ me: true, id: NET.id, name: S.name || 'Player', w: S.world, fat: S.fat, str: S.str, spd: S.spd, rb: S.rebirths }, ...[...NET.remotes.values()].map(r => ({ id: r.id, name: r.name, w: r.w, fat: r.fat, str: r.str, spd: r.spd, rb: r.rb }))]
+    .sort((a, b) => b.w - a.w || total(b) - total(a));
+  $('p-room').textContent = NET.on ? `Server ${NET.room} · ${rows.length} player${rows.length > 1 ? 's' : ''} online` : 'You are playing offline. Play online to see other players.';
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  $('plist').innerHTML = (NET.on ? rows : rows.slice(0, 1)).map(r => `<div class="pl${r.me ? ' me' : ''}"><div><b>${esc(r.name)}${r.me ? ' (you)' : ''}${r.id && r.id === hostId ? ' 👑' : ''}</b>
+    <small>🍔 ${fmt(r.fat)} · 💪 ${fmt(r.str)} · ⚡ ${fmt(r.spd)}${r.rb != null ? ` · 🔁 ${r.rb}` : ''}</small></div>
+    <div class="w">${(WORLDS[r.w] || WORLDS[0]).e} ${(WORLDS[r.w] || WORLDS[0]).name}</div></div>`).join('');
+}
+let playersT = 0;
 function renderSettings() {
   $('set-mute').textContent = S.muted ? '🔇 Sound: off' : '🔊 Sound: on';
   $('set-info').textContent = `Playing as ${S.name || 'Player'} · ${NET.on ? 'online' : 'offline'} · ${S.kos} knockouts · ${S.bossKills} Colossus wins`;
@@ -1577,6 +1610,7 @@ $('set-reset').onclick = () => {
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = closePanels);
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { shopTab = b.dataset.tab; $('shoplist').scrollTop = 0; renderShop(); });
 document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openPanel(b.dataset.open));
+$('net').onclick = () => openPanel('players');
 function toggleMute() { S.muted = !S.muted; save(); toast(S.muted ? 'Sound off' : 'Sound on'); }
 document.querySelectorAll('[data-rb]').forEach(b => b.onclick = () => rebirth(b.dataset.rb === 'max' ? 'max' : +b.dataset.rb));
 $('asc-go').onclick = ascend;
@@ -1595,6 +1629,7 @@ function refreshHotbar() {
 }
 let uiT = 0, lastZone = null;
 function updateUI(dt) {
+  if (!$('players').classList.contains('hidden') && (playersT -= dt) <= 0) { playersT = 1; renderPlayers(); }
   const cds = [cdFor(S.gear.mouth), cdFor(S.gear.grip)];
   for (let i = 0; i < 2; i++) $('cd' + i).style.width = (useCd[i] / cds[i] * 100) + '%';
   document.querySelectorAll('.ab').forEach(a => { const k = a.dataset.a; a.querySelector('.cdv').style.height = clamp(abil[k] / ABIL_CD[k], 0, 1) * 100 + '%'; });
@@ -1654,6 +1689,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Digit1') selectTool(0); if (e.code === 'Digit2') selectTool(1);
   if (e.code === 'KeyF') punch(); if (e.code === 'KeyG') pound(); if (e.code === 'KeyC') charge(); if (e.code === 'KeyV') upper();
   if (e.code === 'KeyE') interact();
+  if (e.code === 'KeyP') { if (!$('players').classList.contains('hidden')) closePanels(); else openPanel('players'); }
   if (e.code === 'KeyM') toggleMute();
   if (e.code === 'KeyB') { if (!$('shop').classList.contains('hidden')) closePanels(); else openPanel('shop'); }
   if (e.code === 'KeyR') { if (!$('rebirth').classList.contains('hidden')) closePanels(); else openPanel('rebirth'); }
@@ -1979,7 +2015,7 @@ function route(msg) {
   else if (NET.hostConn?.open) NET.hostConn.send(msg);
 }
 function myState() {
-  return { id: NET.id, n: S.name, x: +P.x.toFixed(2), y: +P.y.toFixed(2), z: +P.z.toFixed(2), r: +P.yaw.toFixed(3), f: S.fat, s: S.str, p: S.spd,
+  return { id: NET.id, n: S.name, x: +P.x.toFixed(2), y: +P.y.toFixed(2), z: +P.z.toFixed(2), r: +P.yaw.toFixed(3), f: S.fat, s: S.str, p: S.spd, rb: S.rebirths,
     w: S.world, sh: S.shirt, au: S.aura, sk: S.shoe, it: P.av.itemKey, u: NET.useN, uk: P.av.useKind, ko: P.ko > 0 ? 1 : 0, hp: Math.round(P.hp), po: P.av.pose, m: P.moving ? 1 : 0 };
 }
 function onNet(d, c) {
@@ -2042,7 +2078,7 @@ function updateRemote(st) {
   r.name = cleanName(st.n);
   for (const k of ['x', 'y', 'z', 'r', 'f', 's', 'p', 'hp']) st[k] = Number.isFinite(+st[k]) ? +st[k] : 0;
   r.tx = st.x; r.ty = st.y; r.tz = st.z; r.tyaw = st.r;
-  r.w = st.w | 0; r.fat = Math.max(0, st.f); r.str = Math.max(0, st.s); r.spd = Math.max(0, st.p); r.ko = st.ko; r.hp = st.hp; r.moving = st.m; r.av.pose = st.po || '';
+  r.rb = Math.max(0, st.rb | 0); r.w = st.w | 0; r.fat = Math.max(0, st.f); r.str = Math.max(0, st.s); r.spd = Math.max(0, st.p); r.ko = st.ko; r.hp = st.hp; r.moving = st.m; r.av.pose = st.po || '';
   const t = st.f + st.s + st.p;
   if (Math.abs(t - r.shapeT) > Math.max(0.5, t * 0.003)) { shape(r.av, st.f, st.s, st.p); r.shapeT = t; }
   r.av.mShirt.color.set(SHIRTS[st.sh]?.[1] || '#1e6bd6'); r.av.mShoe.color.set(SHOE_COLORS[st.sk] || '#3d8bff');
