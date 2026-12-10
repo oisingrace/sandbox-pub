@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <title>Chomp &amp; Pump (beta)</title>
+  <title>Pump &amp; Dump (beta)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" />
@@ -194,6 +194,10 @@
 
   <script type="application/json" id="patch-notes">
   [
+    { "version": "0.4.1", "date": "2026-12-10", "title": "New name",
+      "notes": [
+        "The game is now called Pump & Dump. Your progress carries over."
+      ] },
     { "version": "0.4", "date": "2026-12-10", "title": "Lands with limits",
       "notes": [
         "Every land now has a hard max for Fat, Strength and Speed (Home Town 600M, Big Land 60B, Titan Realm 10T). Your stat shows MAX when you hit it, and the only way past is moving on to the next land.",
@@ -355,7 +359,7 @@
   </div>
 
   <div id="start">
-    <h1 class="outline"><span class="a">CHOMP</span> &amp; <span class="b">PUMP</span></h1>
+    <h1 class="outline"><span class="a">PUMP</span> &amp; <span class="b">DUMP</span></h1>
     <div class="sub outline">Eat to get huge. Lift to get strong. Run to get fast. Don't upset the big ones.</div>
     <div class="ctl" id="ctl">
       <b>WASD</b> move · <b>Space</b> jump · <b>Click</b> (hold) eat or lift · <b>1 2</b> food or weight · <b>E</b> contests and races<br />
@@ -1663,7 +1667,7 @@ function startGame(online) {
   try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
   refreshHotbar(); refreshLook();
   lastZone = zoneAt(P.x, P.z);
-  banner('CHOMP & PUMP', total(S) > 0 || S.rebirths ? 'Welcome back!' : 'Eat, lift and run to grow!', '#ffd84a');
+  banner('PUMP & DUMP', total(S) > 0 || S.rebirths ? 'Welcome back!' : 'Eat, lift and run to grow!', '#ffd84a');
 }
 $('play').onclick = () => startGame(true);
 $('offline').onclick = () => startGame(false);
