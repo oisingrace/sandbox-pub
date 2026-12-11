@@ -68,6 +68,14 @@
     .b-set { background: #56607a; }
     .b-ppl { background: #2a9d8f; }
     .b-realm { background: #d9488f; }
+    .b-inv { background: #b5651d; }
+    .b-phys { background: #6c5ce7; }
+    .item.rar { border-left: 6px solid var(--c); }
+    .item.worn { box-shadow: inset 0 0 0 2px #ffd84a; }
+    .pbar { height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; margin-top: 4px; }
+    .pbar i { display: block; height: 100%; background: linear-gradient(90deg,#6c5ce7,#4fdc6a); }
+    .mix { display: flex; height: 14px; border-radius: 7px; overflow: hidden; margin: 6px 0 10px; }
+    .mix i { display: block; height: 100%; }
     #rlist .rl { display: flex; align-items: center; gap: 12px; border-radius: 14px; padding: 10px 12px; margin: 8px 0; background: rgba(255,255,255,.08); border-left: 8px solid var(--c); }
     #rlist .rl .e { font-size: 30px; }
     #rlist .rl b { font-size: 18px; }
@@ -207,13 +215,25 @@
     body.touch #prompt { bottom: 250px; }
     #mside { position: fixed; top: 50%; left: 10px; transform: translateY(-50%); display: none; flex-direction: column; gap: 8px; }
     body.touch #mside { display: flex; }
-    body.touch #mside .bigbtn { width: 58px; height: 50px; font-size: 11px; }
-    body.touch #mside .bigbtn span { font-size: 18px; }
+    body.touch #mside { display: grid; grid-template-columns: repeat(2, auto); gap: 6px; }
+    body.touch #mside .bigbtn { width: 50px; height: 42px; font-size: 9.5px; border-radius: 12px; }
+    body.touch #mside .bigbtn span { font-size: 16px; }
     @media (max-height: 560px) { #board { display: none; } #stats .stat { font-size: 14px; } }
   </style>
 
   <script type="application/json" id="patch-notes">
   [
+    { "version": "0.10", "date": "2026-12-11", "title": "Loot, physiques and selling",
+      "notes": [
+        "Buy any food, weight or shoes in any order. No more buying the one before first.",
+        "Every item you buy rolls a rarity (Common to Legendary, up to ×3.5 gains) and maybe a bonus aspect like Greedy (+25% coins) or Swift (+15% walk speed). Buy it again to reroll.",
+        "New Crates tab: Bronze, Silver and Gold crates hold random accessories (Snack Pouch, Lifting Belt, Speed Socks, Coin Magnet, Iron Helmet, Spiked Bracers) in different rarities.",
+        "New Inventory (Items button or I): see your equipped items with their rolls, wear up to 3 accessories, and scrap ones you don't want. Buy a Bigger Backpack and Extra Gear Slots in the Crates tab.",
+        "New Physiques menu (button or O): 8 physiques like Sumo, Bodybuilder, Marathoner and The Blob, each with a Fat / Strength / Speed mix to hit. Get within 7% to check it off and win a one-of-a-kind Mythic accessory.",
+        "New Sell tab: turn Fat, Strength or Speed into coins (1.5 coins per point).",
+        "High Speed now makes you tall and skinny.",
+        "Accessories stay through rebirths. Food, weights and shoes (and their rolls) still reset."
+      ] },
     { "version": "0.9", "date": "2026-12-11", "title": "Infinite Realm",
       "notes": [
         "New realm: the Infinite Realm. It unlocks after your first ascension and you can go there any time. It has no stat caps at all, gains are ×1000, and you can grow far bigger than anywhere else.",
@@ -359,6 +379,8 @@
       <button class="bigbtn b-set" data-open="settings"><span>⚙️</span>Settings</button>
       <button class="bigbtn b-ppl" data-open="players"><span>👥</span>Players</button>
       <button class="bigbtn b-realm" data-open="realms"><span>🌍</span>Realms</button>
+      <button class="bigbtn b-inv" data-open="inventory"><span>🎒</span>Items</button>
+      <button class="bigbtn b-phys" data-open="physiques"><span>🧬</span>Physiques</button>
     </div>
     <div id="mside">
       <button class="bigbtn b-shop" data-open="shop"><span>🛒</span>Shop</button>
@@ -366,6 +388,8 @@
       <button class="bigbtn b-set" data-open="settings"><span>⚙️</span>Settings</button>
       <button class="bigbtn b-ppl" data-open="players"><span>👥</span>Players</button>
       <button class="bigbtn b-realm" data-open="realms"><span>🌍</span>Realms</button>
+      <button class="bigbtn b-inv" data-open="inventory"><span>🎒</span>Items</button>
+      <button class="bigbtn b-phys" data-open="physiques"><span>🧬</span>Physiques</button>
     </div>
     <div id="bottom">
       <div id="abil">
@@ -398,7 +422,7 @@
     <div class="coinline" id="shopcoins"></div>
     <div class="tabs">
       <button data-tab="food" class="on">🍔 Food</button><button data-tab="weights">🏋️ Weights</button><button data-tab="shoes">👟 Shoes</button>
-      <button data-tab="gear">⚙️ Gear</button><button data-tab="boosts">🧪 Boosts</button><button data-tab="style">🎨 Style</button>
+      <button data-tab="gear">⚙️ Upgrades</button><button data-tab="crates">🎁 Crates</button><button data-tab="sell">💱 Sell</button><button data-tab="boosts">🧪 Boosts</button><button data-tab="style">🎨 Style</button>
     </div>
     <div id="shoplist"></div>
   </div>
@@ -428,6 +452,21 @@
     <hr />
     <button class="wide danger" id="set-reset">🗑️ Reset all progress</button>
     <p>Wipes your stats, coins, rebirths, ascensions, worlds, shop items and style on this device. It can't be undone.</p>
+  </div>
+
+  <div class="panel hidden" id="inventory">
+    <button class="x" data-close>✕</button>
+    <h2>🎒 Inventory</h2>
+    <p id="inv-head"></p>
+    <div id="inv-list"></div>
+  </div>
+
+  <div class="panel hidden" id="physiques">
+    <button class="x" data-close>✕</button>
+    <h2>🧬 Physiques</h2>
+    <p>Get your Fat / Strength / Speed mix within 7% of a physique (with at least 50K total) to check it off and win its one-of-a-kind accessory.</p>
+    <div id="phys-now"></div>
+    <div id="phys-list"></div>
   </div>
 
   <div class="panel hidden" id="realms">
@@ -466,6 +505,65 @@ import * as THREE from 'three';
 const GAINS = [1, 3, 8, 22, 60, 160, 450, 1300, 4000, 12000, 40000, 130000];
 const COSTS = [0, 150, 900, 5000, 30000, 180000, 1.1e6, 7e6, 45e6, 3e8, 2e9, 1.5e10];
 const line = list => list.map(([name, e], i) => ({ name, e, gain: GAINS[i], cost: COSTS[i] }));
+// Every bought item rolls a rarity (multiplies its gain) and maybe an aspect (a side bonus). Buying it again rerolls.
+const RARITIES = [
+  { name: 'Common', c: '#c9d1d9', w: 55, m: 1 },
+  { name: 'Uncommon', c: '#4fdc6a', w: 27, m: 1.3 },
+  { name: 'Rare', c: '#3fa8ff', w: 12, m: 1.7 },
+  { name: 'Epic', c: '#b36bff', w: 5, m: 2.4 },
+  { name: 'Legendary', c: '#ffb020', w: 1, m: 3.5 },
+  { name: 'Mythic', c: '#ff4fd8', w: 0, m: 5 },
+];
+const ASPECTS = {
+  greedy: { name: 'Greedy', bonus: 'coin', v: 0.25, desc: '+25% coins' },
+  swift: { name: 'Swift', bonus: 'walk', v: 0.15, desc: '+15% walk speed' },
+  brutal: { name: 'Brutal', bonus: 'dmg', v: 0.2, desc: '+20% damage' },
+  sturdy: { name: 'Sturdy', bonus: 'def', v: 0.15, desc: '-15% damage taken' },
+  hungry: { name: 'Hungry', bonus: 'fat', v: 0.2, desc: '+20% Fat gain' },
+  pumped: { name: 'Pumped', bonus: 'str', v: 0.2, desc: '+20% Strength gain' },
+  zippy: { name: 'Zippy', bonus: 'spd', v: 0.2, desc: '+20% Speed gain' },
+};
+function rollRarity(luck = 0) {
+  const w = RARITIES.map((r, i) => r.w * (i ? 1 + luck * i : 1)), t = w.reduce((a, b) => a + b, 0);
+  let x = Math.random() * t; for (let i = 0; i < w.length; i++) { x -= w[i]; if (x < 0) return i; } return 0;
+}
+function rollItem() { const r = rollRarity(); const a = Math.random() < 0.15 + r * 0.17 ? pick(Object.keys(ASPECTS)) : null; return { r, a }; }
+// Accessories: worn in gear slots, found in crates or earned from physiques. They stay through rebirths.
+const ACCS = {
+  pouch: { name: 'Snack Pouch', e: '👝', bonus: 'fat', base: 0.06, what: 'Fat gain' },
+  belt: { name: 'Lifting Belt', e: '🎗️', bonus: 'str', base: 0.06, what: 'Strength gain' },
+  socks: { name: 'Speed Socks', e: '🧦', bonus: 'spd', base: 0.06, what: 'Speed gain' },
+  magnet: { name: 'Coin Magnet', e: '🧲', bonus: 'coin', base: 0.08, what: 'coins' },
+  helmet: { name: 'Iron Helmet', e: '⛑️', bonus: 'def', base: 0.04, what: 'less damage taken' },
+  bracers: { name: 'Spiked Bracers', e: '🦾', bonus: 'dmg', base: 0.07, what: 'damage' },
+  // Physique rewards (one of a kind)
+  sumo: { name: 'Sumo Mawashi', e: '🥋', bonus: 'fat', fixed: 0.6, what: 'Fat gain', unique: true },
+  pendant: { name: 'Golden Dumbbell Pendant', e: '🏅', bonus: 'str', fixed: 0.6, what: 'Strength gain', unique: true },
+  headband: { name: 'Wind Headband', e: '🎐', bonus: 'spd', fixed: 0.6, what: 'Speed gain', extra: ['walk', 0.2], unique: true },
+  gloves: { name: 'Strongman Gloves', e: '🧤', bonus: 'dmg', fixed: 0.35, what: 'damage', extra: ['fat', 0.25], extra2: ['str', 0.25], unique: true },
+  medal: { name: 'Champion Medal', e: '🥇', bonus: 'all', fixed: 0.25, what: 'all gains', unique: true },
+  spikes: { name: 'Lightning Spikes', e: '⚡', bonus: 'str', fixed: 0.3, what: 'Strength gain', extra: ['spd', 0.3], unique: true },
+  knuckles: { name: 'Brass Knuckles', e: '👊', bonus: 'dmg', fixed: 0.5, what: 'damage', extra: ['def', 0.1], unique: true },
+  crown: { name: 'Jelly Crown', e: '👑', bonus: 'fat', fixed: 1, what: 'Fat gain', extra: ['def', 0.2], unique: true },
+};
+const CRATE_POOL = ['pouch', 'belt', 'socks', 'magnet', 'helmet', 'bracers'];
+const CRATES = [
+  { name: 'Bronze Crate', e: '📦', k: 40, luck: 0, desc: 'A random accessory. Mostly Common.' },
+  { name: 'Silver Crate', e: '🎁', k: 400, luck: 1.2, desc: 'Better odds of Rare and Epic.' },
+  { name: 'Gold Crate', e: '💎', k: 4000, luck: 4, desc: 'Great odds of Epic and Legendary.' },
+];
+// Physiques: hit the right mix of Fat / Strength / Speed (within 7%) to check one off and win its accessory
+const PHYSIQUES = [
+  { id: 'sumo', name: 'Sumo', e: '🍙', t: [80, 15, 5], reward: 'sumo', desc: 'Mostly fat with a little power underneath' },
+  { id: 'body', name: 'Bodybuilder', e: '💪', t: [10, 80, 10], reward: 'pendant', desc: 'Shredded and stacked' },
+  { id: 'runner', name: 'Marathoner', e: '🏃', t: [5, 15, 80], reward: 'headband', desc: 'Tall, skinny and fast' },
+  { id: 'strong', name: 'Strongman', e: '🏋️', t: [45, 45, 10], reward: 'gloves', desc: 'Big belly, bigger arms' },
+  { id: 'athlete', name: 'All-Rounder', e: '⚖️', t: [33, 34, 33], reward: 'medal', desc: 'A perfect three-way balance' },
+  { id: 'sprinter', name: 'Sprinter', e: '⚡', t: [10, 45, 45], reward: 'spikes', desc: 'Lean, strong and quick' },
+  { id: 'brawler', name: 'Brawler', e: '🥊', t: [30, 60, 10], reward: 'knuckles', desc: 'Thick and hard-hitting' },
+  { id: 'blob', name: 'The Blob', e: '🫠', t: [96, 2, 2], reward: 'crown', desc: 'Pure, glorious fat' },
+];
+const PHYS_TOL = 7, PHYS_MIN = 50000;
 const FOODS = line([['Carrot', '🥕'], ['Donut', '🍩'], ['Burger', '🍔'], ['Pizza', '🍕'], ['Roast Chicken', '🍗'], ['Cake Tower', '🎂'], ['Golden Feast', '👑'], ['Cosmic Buffet', '🌌'], ['Dragon Steak', '🥩'], ['Mega Sundae', '🍨'], ['Planet Pie', '🥧'], ['Galaxy Gobstopper', '🍬']]);
 const WEIGHTS = line([['Dumbbell', '🏋️'], ['Kettlebell', '🔔'], ['Barbell', '🏋️‍♂️'], ['Tractor Tyre', '🛞'], ['Anvil', '⚒️'], ['Old Car', '🚗'], ['Boulder', '🪨'], ['Mini Moon', '🌕'], ['Shipping Container', '📦'], ['Stone Statue', '🗿'], ['Mountain', '⛰️'], ['Black Hole', '⚫']]);
 const SHOES = line([['Flip Flops', '🩴'], ['Sneakers', '👟'], ['Running Shoes', '🏃'], ['Spring Boots', '🦘'], ['Rocket Skates', '🛼'], ['Cloud Walkers', '☁️'], ['Lightning Boots', '⚡'], ['Warp Sneakers', '🌀'], ['Comet Kicks', '☄️'], ['Hyper Treads', '💨'], ['Time Skippers', '⌛'], ['Light Speed', '✨']]);
@@ -516,11 +614,13 @@ const PANTS = ['#2c3e50', '#1f3a93', '#3d3d3d', '#6b4226', '#145a32', '#4a235a']
 const KEY = 'chomp-pump-save-v1';
 const DEF = () => ({ fat: 0, str: 0, spd: 0, coins: 0, rebirths: 0, asc: 0, food: 0, weight: 0, shoe: 0, ownFood: [0], ownWeight: [0], ownShoe: [0],
   gear: { mouth: 0, grip: 0, feet: 0, skin: 0, piggy: 0, reach: 0, auto: 0 }, boost: { gain: 0, coin: 0, iron: 0 },
-  name: '', world: 0, worldMax: 0, cleared: -1, shirt: 0, ownShirt: [0], aura: 0, ownAura: [0], kos: 0, bossKills: 0, bestLap: 0, muted: false });
+  name: '', world: 0, worldMax: 0, cleared: -1, shirt: 0, ownShirt: [0], aura: 0, ownAura: [0], kos: 0, bossKills: 0, bestLap: 0, muted: false,
+  rolls: { food: {}, weights: {}, shoes: {} }, acc: [], accEq: [], invCap: 8, eqSlots: 3, phys: {} });
 const S = DEF();
 try {
   const d = JSON.parse(localStorage.getItem(KEY) || 'null');
-  if (d) { const def = DEF(); Object.assign(S, d); S.gear = Object.assign(def.gear, d.gear || {}); S.boost = Object.assign(def.boost, d.boost || {}); for (const k of ['ownFood', 'ownWeight', 'ownShoe', 'ownShirt', 'ownAura']) if (!Array.isArray(S[k])) S[k] = [0]; }
+  if (d) { const def = DEF(); Object.assign(S, d); S.gear = Object.assign(def.gear, d.gear || {}); S.boost = Object.assign(def.boost, d.boost || {}); for (const k of ['ownFood', 'ownWeight', 'ownShoe', 'ownShirt', 'ownAura']) if (!Array.isArray(S[k])) S[k] = [0];
+    S.rolls = Object.assign(def.rolls, d.rolls || {}); for (const k of ['acc', 'accEq']) if (!Array.isArray(S[k])) S[k] = []; if (!S.phys || typeof S.phys !== 'object') S.phys = {}; }
 } catch (e) {}
 const save = () => { if (window.__noSave) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 setInterval(save, 5000);
@@ -531,7 +631,24 @@ const fmtT = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2
 const W = () => WORLDS[S.world] || WORLDS[0];
 const mult = () => (1 + S.rebirths) * Math.pow(3, S.asc) * W().gain;
 const gainBoost = () => S.boost.gain > 0 ? 2 : 1;
-const coinBoost = () => (S.boost.coin > 0 ? 2 : 1) * (1 + 0.1 * S.gear.piggy);
+// Sum of bonuses from worn accessories and the aspects of your equipped food / weight / shoes
+const accValue = a => { const A = ACCS[a.id]; return A.fixed ?? A.base * RARITIES[a.r].m * (a.q || 1); };
+let bonusCache = null;
+function bonus(type) {
+  if (!bonusCache) {
+    const B = { fat: 0, str: 0, spd: 0, coin: 0, dmg: 0, def: 0, walk: 0 };
+    for (const i of S.accEq) { const a = S.acc[i]; if (!a || !ACCS[a.id]) continue; const A = ACCS[a.id], v = accValue(a);
+      if (A.bonus === 'all') { B.fat += v; B.str += v; B.spd += v; } else B[A.bonus] += v;
+      for (const x of [A.extra, A.extra2]) if (x) B[x[0]] += x[1]; }
+    for (const [kind, cur] of [['food', S.food], ['weights', S.weight], ['shoes', S.shoe]]) { const r = S.rolls[kind]?.[cur]; if (r?.a && ASPECTS[r.a]) B[ASPECTS[r.a].bonus] += ASPECTS[r.a].v; }
+    bonusCache = B;
+  }
+  return bonusCache[type] || 0;
+}
+const dirtyBonus = () => { bonusCache = null; };
+const itemRoll = (kind, i) => S.rolls[kind]?.[i] || { r: 0, a: null };
+const itemGain = (kind, i) => ({ food: FOODS, weights: WEIGHTS, shoes: SHOES })[kind][i].gain * RARITIES[itemRoll(kind, i).r].m;
+const coinBoost = () => (S.boost.coin > 0 ? 2 : 1) * (1 + 0.1 * S.gear.piggy) * (1 + bonus('coin'));
 const cdFor = l => Math.max(0.12, 0.6 * Math.pow(0.88, l));
 const rebirthNeed = r => 2000 * Math.pow(3, r);
 const ASC_NEED = 15;
@@ -1037,9 +1154,11 @@ function shape(av, fat, str, spd = 0) {
   const lx = Math.max(lw / 2, tw / 4);
   av.legL.position.x = -lx; av.legR.position.x = lx;
   const s = sizeOf(sizeFat, sizeStr) * av.extra;
-  av.root.scale.setScalar(s);
+  // Speed makes you tall and skinny
+  const tallK = 1 + 0.4 * pF / 3, thinK = 1 - 0.3 * pF / 3;
+  av.root.scale.set(s * thinK, s * tallK, s * thinK);
   av.scale = s; av.tw = tw;
-  av.radius = s * Math.max(tw / 2 + aw, td / 2 + bd * 0.4) * 0.85;
+  av.radius = s * thinK * Math.max(tw / 2 + aw, td / 2 + bd * 0.4) * 0.85;
 }
 function setItem(av, key, builder) {
   if (av.itemKey === key) return;
@@ -1283,8 +1402,8 @@ function useTool() {
   const isFood = tool === 0;
   const cd = cdFor(isFood ? S.gear.mouth : S.gear.grip);
   useCd[tool] = cd;
-  const base = isFood ? FOODS[S.food].gain : WEIGHTS[S.weight].gain;
-  const gain = base * mult() * zoneMult(isFood ? 'food' : 'lift') * gainBoost();
+  const base = isFood ? itemGain('food', S.food) : itemGain('weights', S.weight);
+  const gain = base * mult() * zoneMult(isFood ? 'food' : 'lift') * gainBoost() * (1 + bonus(isFood ? 'fat' : 'str'));
   if (isFood) { S.fat += gain; bump('v-fat'); } else { S.str += gain; bump('v-str'); }
   addCoins(gain * 2 * coinBoost());
   startUse(P.av, isFood ? 'eat' : 'lift', Math.min(cd, 0.5)); NET.useN++;
@@ -1302,7 +1421,7 @@ function runTrain(dt, moving) {
   runAcc += dt;
   if (runAcc >= 0.5) {
     runAcc -= 0.5;
-    const g = SHOES[S.shoe].gain * mult() * zoneMult('run') * gainBoost() * (1 + 0.25 * S.gear.feet);
+    const g = itemGain('shoes', S.shoe) * mult() * zoneMult('run') * gainBoost() * (1 + 0.25 * S.gear.feet) * (1 + bonus('spd'));
     S.spd += g; runPop += g; addCoins(g * 2 * coinBoost()); bump('v-spd');
     reshapeP();
   }
@@ -1366,6 +1485,7 @@ function slam(power) {
   }
 }
 function hitBot(b, dmg, kb, lift = 1) {
+  dmg *= 1 + bonus('dmg');
   if (b.remote) return netHit(b, dmg, kb);
   if (b.boss) dmg *= 0.12;
   b.hp -= dmg;
@@ -1380,7 +1500,7 @@ function hitBot(b, dmg, kb, lift = 1) {
   if (total(b) > total(P) * 0.8 && !(b.temper < 0.1 && Math.random() < 0.5)) { b.state = 'chase'; b.timer = rand(8, 14); }
   else { b.state = 'flee'; b.timer = rand(3, 6); }
 }
-function bestGains() { return FOODS[S.food].gain + WEIGHTS[S.weight].gain + SHOES[S.shoe].gain; }
+function bestGains() { return itemGain('food', S.food) + itemGain('weights', S.weight) + itemGain('shoes', S.shoe); }
 function koBot(b) {
   b.ko = b.boss ? 60 : 5; b.state = 'ko'; b.hp = 0;
   const reward = b.boss ? bestGains() * mult() * 3000 * coinBoost() : (25 + total(b) * 0.1) * mult() * coinBoost();
@@ -1392,7 +1512,7 @@ function koBot(b) {
 }
 function hurtPlayer(b, dmg, kb = 1) {
   if (P.invuln > 0 || P.ko > 0 || safeHere(P.x, P.z)) return;
-  dmg *= (1 - 0.06 * S.gear.skin) * (S.boost.iron > 0 ? 0.5 : 1);
+  dmg *= (1 - 0.06 * S.gear.skin) * (S.boost.iron > 0 ? 0.5 : 1) * (1 - Math.min(0.6, bonus('def')));
   if (contest) endContest(false, 'You got hit!');
   P.hp -= dmg; P.hurtT = 4;
   const dx = P.x - b.x, dz = P.z - b.z, d = Math.hypot(dx, dz) || 1;
@@ -1464,14 +1584,14 @@ function endContest(win, msg) {
   const Z = c.pad.zone;
   let reward = 0, extra = '';
   if (c.type === 'eat') {
-    reward = FOODS[S.food].gain * mult() * Z.food * gainBoost() * (win === 1 ? 60 : win === 2 ? 25 : 10);
+    reward = itemGain('food', S.food) * mult() * Z.food * gainBoost() * (win === 1 ? 60 : win === 2 ? 25 : 10);
     const f = reward * 0.25; S.fat += f; extra = ` and +${fmt(f)} Fat`;
   } else if (c.type === 'arm') {
-    reward = WEIGHTS[S.weight].gain * mult() * Z.lift * gainBoost() * 60;
+    reward = itemGain('weights', S.weight) * mult() * Z.lift * gainBoost() * 60;
     const s = reward * 0.25; S.str += s; extra = ` and +${fmt(s)} Strength`;
   } else {
     const par = 2 * Math.PI * Math.sqrt((c.pad.a ** 2 + c.pad.b ** 2) / 2) / 26;
-    reward = SHOES[S.shoe].gain * mult() * Z.run * gainBoost() * 50 * clamp(par / c.t, 0.3, 2.5);
+    reward = itemGain('shoes', S.shoe) * mult() * Z.run * gainBoost() * 50 * clamp(par / c.t, 0.3, 2.5);
     const s = reward * 0.25; S.spd += s; extra = ` and +${fmt(s)} Speed`;
     if (!S.bestLap || c.t < S.bestLap) { S.bestLap = c.t; extra += ' · new best lap!'; }
   }
@@ -1511,19 +1631,59 @@ function updateContest(dt) {
 
 // ---------- Shop / rebirth ----------
 function boostCost(b) { return Math.max(300, b.k * bestGains() * mult()); }
+// Costs scale with how strong you are so they stay meaningful
+const rollCost = (list, i) => Math.max(list[i].cost, 25);
+const crateCost = C => Math.floor(C.k * Math.max(1, bestGains()) * mult() * 0.5);
+const invCost = () => Math.floor(5000 * Math.pow(3, (S.invCap - 8) / 4));
+const slotCost = () => Math.floor(50000 * Math.pow(10, S.eqSlots - 3));
+function openCrate(C) {
+  const r = rollRarity(C.luck), id = pick(CRATE_POOL), A = ACCS[id], Rr = RARITIES[r];
+  const a = { id, r, q: +rand(0.85, 1.15).toFixed(2) }; S.acc.push(a);
+  if (S.accEq.length < S.eqSlots) { S.accEq.push(S.acc.length - 1); dirtyBonus(); }
+  sfx.win(); banner(`${C.e} ${Rr.name.toUpperCase()}!`, `${A.e} ${A.name} · +${Math.round(accValue(a) * 100)}% ${A.what}`, Rr.c);
+  burst(P.x, P.y + 6 * P.av.scale, P.z, Rr.c, 20 + r * 12, 10 * Math.sqrt(P.av.scale), 0.35 * P.av.scale);
+}
+function giveUnique(id) {
+  if (S.acc.some(a => a.id === id)) return;
+  S.acc.push({ id, r: 5 }); if (S.accEq.length < S.eqSlots) S.accEq.push(S.acc.length - 1); dirtyBonus();
+}
 function buy(kind, i) {
   if (kind === 'food' || kind === 'weights' || kind === 'shoes') {
     const list = { food: FOODS, weights: WEIGHTS, shoes: SHOES }[kind], ok = { food: 'ownFood', weights: 'ownWeight', shoes: 'ownShoe' }[kind], cur = { food: 'food', weights: 'weight', shoes: 'shoe' }[kind];
-    const own = S[ok];
-    if (own.includes(i)) S[cur] = i;
-    else if (S.coins >= list[i].cost && (i === 0 || own.includes(i - 1))) { S.coins -= list[i].cost; own.push(i); S[cur] = i; sfx.buy(); toast(`Got ${list[i].name}!`, '#4fdc6a'); burst(P.x, P.y + 6 * P.av.scale, P.z, '#4fdc6a', 16, 8 * Math.sqrt(P.av.scale), 0.3 * P.av.scale); }
-    else return;
+    const own = S[ok], cost = rollCost(list, i), reroll = own.includes(i);
+    if (S.coins < cost) return;
+    S.coins -= cost; if (!reroll) own.push(i); S[cur] = i;
+    const old = S.rolls[kind][i], R = rollItem(); S.rolls[kind][i] = R;
+    const Rr = RARITIES[R.r];
+    sfx.buy(); toast(`${reroll ? 'Rerolled' : 'Got'} ${Rr.name.toUpperCase()} ${list[i].name}${R.a ? ' · ' + ASPECTS[R.a].name : ''}${reroll && old ? ` (was ${RARITIES[old.r].name})` : ''}`, Rr.c);
+    burst(P.x, P.y + 6 * P.av.scale, P.z, Rr.c, 16 + R.r * 10, 8 * Math.sqrt(P.av.scale), 0.3 * P.av.scale);
+    if (R.r >= 3) banner(`${Rr.name.toUpperCase()}!`, `${list[i].name} ×${Rr.m} gains${R.a ? ' · ' + ASPECTS[R.a].desc : ''}`, Rr.c);
+    dirtyBonus();
   } else if (kind === 'gear') {
     const g = GEAR[i], l = S.gear[g.id];
     if (l >= g.max) return;
     const cost = Math.floor(g.base * Math.pow(g.grow, l));
     if (S.coins < cost) return;
     S.coins -= cost; S.gear[g.id]++; sfx.buy();
+  } else if (kind === 'equip') {
+    const [k2, j] = i; const cur = { food: 'food', weights: 'weight', shoes: 'shoe' }[k2];
+    if (!S[{ food: 'ownFood', weights: 'ownWeight', shoes: 'ownShoe' }[k2]].includes(j)) return;
+    S[cur] = j; dirtyBonus();
+  } else if (kind === 'crate') {
+    const C = CRATES[i], cost = crateCost(C);
+    if (S.coins < cost) return;
+    if (S.acc.length >= S.invCap) { toast('Inventory full! Expand it or scrap something', '#ff8a8a'); return; }
+    S.coins -= cost; openCrate(C);
+  } else if (kind === 'inv') {
+    const cost = invCost(); if (S.coins < cost) return; S.coins -= cost; S.invCap += 4; sfx.buy(); toast(`Inventory now holds ${S.invCap}`, '#4fdc6a');
+  } else if (kind === 'slot') {
+    const cost = slotCost(); if (S.coins < cost || S.eqSlots >= 6) return; S.coins -= cost; S.eqSlots++; sfx.buy(); toast(`You can now wear ${S.eqSlots} accessories`, '#4fdc6a');
+  } else if (kind === 'sell') {
+    const [k2, frac] = i, amt = S[k2] * frac;
+    if (amt < 1) return;
+    const coins = amt * 1.5 * coinBoost();
+    S[k2] -= amt; capPrev[k2] = S[k2]; addCoins(coins); sfx.buy(); reshapeP(true);
+    toast(`Sold ${fmt(amt)} ${STAT_NAME[k2]} for 🪙 ${fmt(coins)}`, '#ffd84a');
   } else if (kind === 'boosts') {
     const b = BOOSTS[i], cost = boostCost(b);
     if (S.coins < cost) return;
@@ -1541,7 +1701,7 @@ function buy(kind, i) {
 function rebirthsAffordable(max = 1e9) { let n = 0, need = 0; const t = S.fat + S.str + S.spd; while (n < max && need + rebirthNeed(S.rebirths + n) <= t) { need += rebirthNeed(S.rebirths + n); n++; } return n; }
 function wipeRun() {
   S.fat = 0; S.str = 0; S.spd = 0; S.coins = 0; capPrev = { fat: 0, str: 0, spd: 0 };
-  S.food = S.weight = S.shoe = 0; S.ownFood = [0]; S.ownWeight = [0]; S.ownShoe = [0];
+  S.food = S.weight = S.shoe = 0; S.ownFood = [0]; S.ownWeight = [0]; S.ownShoe = [0]; S.rolls = { food: {}, weights: {}, shoes: {} }; dirtyBonus();
   for (const k in S.gear) S.gear[k] = 0; autoOn = false; $("auto").classList.remove("on");
   P.x = 0; P.z = 8 * curWS; P.y = 0; P.hp = 100; P.invuln = 2; P.kx = P.kz = 0;
   if (contest) endContest(false);
@@ -1567,19 +1727,24 @@ function ascend() {
 
 // ---------- UI ----------
 let shopTab = 'food';
+function rollTag(kind, i) { const R = itemRoll(kind, i), Rr = RARITIES[R.r]; return `<em style="color:${Rr.c};font-style:normal">${Rr.name}${R.r ? ' ×' + Rr.m : ''}</em>${R.a ? ` · <em style="color:#ffd84a;font-style:normal">${ASPECTS[R.a].name}</em> (${ASPECTS[R.a].desc})` : ''}`; }
 function itemRows(L, list, own, cur, kind, unit) {
+  const tip = document.createElement('div'); tip.className = 'coinline'; tip.style.color = '#cfe8ff';
+  tip.textContent = 'Buy any item in any order. Each buy rolls a rarity (more gains) and maybe a bonus aspect. Buy again to reroll.'; L.appendChild(tip);
   list.forEach((it, i) => {
-    const has = own.includes(i), prevOwned = i === 0 || own.includes(i - 1);
-    const row = document.createElement('div'); row.className = 'item' + (!has && !prevOwned ? ' locked' : '');
-    row.innerHTML = `<div class="e">${it.e}</div><div class="t"><b>${it.name}</b><span>+${fmt(it.gain)} ${unit}${!has && !prevOwned ? ' · buy the one above first' : ''}</span></div>`;
+    const has = own.includes(i), cost = rollCost(list, i);
+    const row = document.createElement('div'); row.className = 'item';
+    row.innerHTML = `<div class="e">${it.e}</div><div class="t"><b>${it.name}</b><span>+${fmt(has ? itemGain(kind, i) : it.gain)} ${unit}${has ? ' · ' + rollTag(kind, i) : ''}</span></div>`;
+    if (has) { const eq = document.createElement('button'); eq.textContent = cur === i ? 'Equipped' : 'Equip'; eq.className = 'eq'; eq.disabled = cur === i; eq.onclick = () => buy('equip', [kind, i]); row.appendChild(eq); }
     const btn = document.createElement('button');
-    if (has) { btn.textContent = cur === i ? 'Equipped' : 'Equip'; btn.className = 'eq'; btn.disabled = cur === i; }
-    else { btn.textContent = `🪙 ${fmt(it.cost)}`; btn.disabled = !prevOwned || S.coins < it.cost; }
+    btn.textContent = has ? `🎲 ${fmt(cost)}` : `🪙 ${fmt(cost)}`; btn.title = has ? 'Reroll rarity and aspect' : '';
+    btn.disabled = S.coins < cost;
     btn.onclick = () => buy(kind, i); row.appendChild(btn); L.appendChild(row);
   });
 }
 function renderShop() {
-  const L = $('shoplist'); const st = L.scrollTop; L.innerHTML = '';
+  // Build off-screen and only swap in when something changed, so buttons aren't replaced mid-click
+  const L0 = $('shoplist'), st = L0.scrollTop, L = document.createElement('div');
   $('shopcoins').textContent = `🪙 ${fmt(S.coins)}`;
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === shopTab));
   if (shopTab === 'food') itemRows(L, FOODS, S.ownFood, S.food, 'food', 'Fat per bite');
@@ -1595,6 +1760,31 @@ function renderShop() {
       btn.disabled = max || S.coins < cost;
       btn.onclick = () => buy('gear', i); row.appendChild(btn); L.appendChild(row);
     });
+  } else if (shopTab === 'crates') {
+    const tip = document.createElement('div'); tip.className = 'coinline'; tip.style.color = '#cfe8ff';
+    tip.textContent = `Crates hold a random accessory. Wear them in the Inventory. Inventory ${S.acc.length}/${S.invCap}.`; L.appendChild(tip);
+    CRATES.forEach((C, i) => {
+      const cost = crateCost(C), row = document.createElement('div'); row.className = 'item';
+      const odds = (() => { const w = RARITIES.map((r, j) => r.w * (j ? 1 + C.luck * j : 1)), t = w.reduce((a, b) => a + b, 0); return RARITIES.slice(0, 5).map((r, j) => `<em style="color:${r.c};font-style:normal">${(w[j] / t * 100).toFixed(w[j] / t < 0.1 ? 1 : 0)}%</em>`).join(' '); })();
+      row.innerHTML = `<div class="e">${C.e}</div><div class="t"><b>${C.name}</b><span>${C.desc}<br>${odds}</span></div>`;
+      const btn = document.createElement('button'); btn.textContent = `🪙 ${fmt(cost)}`; btn.disabled = S.coins < cost || S.acc.length >= S.invCap;
+      btn.onclick = () => buy('crate', i); row.appendChild(btn); L.appendChild(row);
+    });
+    for (const [kind, name, e, desc, cost, off] of [['inv', 'Bigger Backpack', '🎒', `+4 inventory space (now ${S.invCap})`, invCost(), false], ['slot', 'Extra Gear Slot', '🔗', `Wear one more accessory (now ${S.eqSlots}/6)`, slotCost(), S.eqSlots >= 6]]) {
+      const row = document.createElement('div'); row.className = 'item';
+      row.innerHTML = `<div class="e">${e}</div><div class="t"><b>${name}</b><span>${desc}</span></div>`;
+      const btn = document.createElement('button'); btn.textContent = off ? 'Maxed' : `🪙 ${fmt(cost)}`; btn.disabled = off || S.coins < cost;
+      btn.onclick = () => buy(kind); row.appendChild(btn); L.appendChild(row);
+    }
+  } else if (shopTab === 'sell') {
+    const tip = document.createElement('div'); tip.className = 'coinline'; tip.style.color = '#cfe8ff';
+    tip.textContent = 'Turn stats into coins: 1.5 coins per point (coin bonuses count). You shrink, but you can buy better gear.'; L.appendChild(tip);
+    for (const [k, e] of [['fat', '🍔'], ['str', '💪'], ['spd', '⚡']]) {
+      const row = document.createElement('div'); row.className = 'item';
+      row.innerHTML = `<div class="e">${e}</div><div class="t"><b>Sell ${STAT_NAME[k]}</b><span>You have ${fmt(S[k])} · all of it is worth 🪙 ${fmt(S[k] * 1.5 * coinBoost())}</span></div>`;
+      for (const f of [0.25, 0.5, 1]) { const btn = document.createElement('button'); btn.textContent = f === 1 ? 'All' : f * 100 + '%'; btn.disabled = S[k] < 1; btn.onclick = () => buy('sell', [k, f]); row.appendChild(btn); }
+      L.appendChild(row);
+    }
   } else if (shopTab === 'boosts') {
     BOOSTS.forEach((b, i) => {
       const cost = boostCost(b), left = S.boost[b.id];
@@ -1624,7 +1814,8 @@ function renderShop() {
       btn.onclick = () => buy('aura', i); row.appendChild(btn); L.appendChild(row);
     });
   }
-  L.scrollTop = st;
+  const html = L.innerHTML;
+  if (html !== L0.dataset.h) { L0.dataset.h = html; L0.replaceChildren(...L.childNodes); L0.scrollTop = st; }
 }
 function renderRebirth() {
   const need = rebirthNeed(S.rebirths), have = S.fat + S.str + S.spd;
@@ -1641,8 +1832,8 @@ function renderRebirth() {
   $('asc-text').innerHTML = `Ascension ${S.asc}: reach <b>${ASC_NEED} rebirths</b> (you have ${S.rebirths}) to ascend. It resets your rebirths and run, and multiplies everything ×3 forever.`;
   $('asc-go').disabled = S.rebirths < ASC_NEED;
 }
-const PANELS = ['shop', 'rebirth', 'settings', 'players', 'realms'];
-function openPanel(id) { closePanels(); $(id).classList.remove('hidden'); if (id === 'shop') renderShop(); else if (id === 'rebirth') renderRebirth(); else if (id === 'players') renderPlayers(); else if (id === 'realms') renderRealms(); else renderSettings(); }
+const PANELS = ['shop', 'rebirth', 'settings', 'players', 'realms', 'inventory', 'physiques'];
+function openPanel(id) { closePanels(); $(id).classList.remove('hidden'); if (id === 'shop') renderShop(); else if (id === 'rebirth') renderRebirth(); else if (id === 'players') renderPlayers(); else if (id === 'realms') renderRealms(); else if (id === 'inventory') renderInv(); else if (id === 'physiques') renderPhys(); else renderSettings(); }
 function closePanels() { PANELS.forEach(p => $(p).classList.add('hidden')); resetArmed = false; }
 const panelOpen = () => PANELS.some(p => !$(p).classList.contains('hidden'));
 let resetArmed = false;
@@ -1659,6 +1850,49 @@ function renderPlayers() {
     <div class="w">${(WORLDS[r.w] || WORLDS[0]).e} ${(WORLDS[r.w] || WORLDS[0]).name}</div></div>`).join('');
 }
 let playersT = 0;
+function renderInv() {
+  $('inv-head').textContent = `Accessories ${S.acc.length}/${S.invCap} · wearing ${S.accEq.length}/${S.eqSlots}. Get more from crates (Shop → Crates) and physiques. Expand space in Shop → Crates.`;
+  const L = $('inv-list'); L.innerHTML = '';
+  const head = t => { const h = document.createElement('div'); h.className = 'coinline'; h.style.color = '#fff'; h.textContent = t; L.appendChild(h); };
+  head('Equipped items');
+  for (const [kind, list, cur, unit] of [['food', FOODS, S.food, 'Fat per bite'], ['weights', WEIGHTS, S.weight, 'Strength per rep'], ['shoes', SHOES, S.shoe, 'Speed']]) {
+    const it = list[cur], row = document.createElement('div'); row.className = 'item rar'; row.style.setProperty('--c', RARITIES[itemRoll(kind, cur).r].c);
+    row.innerHTML = `<div class="e">${it.e}</div><div class="t"><b>${it.name}</b><span>+${fmt(itemGain(kind, cur))} ${unit} · ${rollTag(kind, cur)}</span></div>`; L.appendChild(row);
+  }
+  head('Accessories');
+  if (!S.acc.length) { const p = document.createElement('p'); p.textContent = 'Nothing yet. Open a crate or complete a physique!'; L.appendChild(p); }
+  S.acc.map((a, i) => [a, i]).sort((x, y) => y[0].r - x[0].r).forEach(([a, i]) => {
+    const A = ACCS[a.id]; if (!A) return; const Rr = RARITIES[a.r], worn = S.accEq.includes(i);
+    const extra = [A.extra, A.extra2].filter(Boolean).map(x => ` · +${Math.round(x[1] * 100)}% ${{ fat: 'Fat gain', str: 'Strength gain', spd: 'Speed gain', walk: 'walk speed', def: 'less damage taken', dmg: 'damage', coin: 'coins' }[x[0]]}`).join('');
+    const row = document.createElement('div'); row.className = 'item rar' + (worn ? ' worn' : ''); row.style.setProperty('--c', Rr.c);
+    row.innerHTML = `<div class="e">${A.e}</div><div class="t"><b>${A.name} <small style="color:${Rr.c}">${Rr.name}</small></b><span>+${Math.round(accValue(a) * 100)}% ${A.what}${extra}</span></div>`;
+    const wb = document.createElement('button'); wb.className = 'eq'; wb.textContent = worn ? 'Take off' : 'Wear'; wb.disabled = !worn && S.accEq.length >= S.eqSlots;
+    wb.onclick = () => { if (worn) S.accEq = S.accEq.filter(x => x !== i); else if (S.accEq.length < S.eqSlots) S.accEq.push(i); dirtyBonus(); save(); renderInv(); };
+    row.appendChild(wb);
+    if (!A.unique) { const sb = document.createElement('button'); const val = Math.floor(crateCost(CRATES[0]) * 0.3 * (1 + a.r * a.r)); sb.textContent = `Scrap 🪙${fmt(val)}`;
+      sb.onclick = () => { S.acc.splice(i, 1); S.accEq = S.accEq.filter(x => x !== i).map(x => x > i ? x - 1 : x); addCoins(val); dirtyBonus(); save(); renderInv(); }; row.appendChild(sb); }
+    L.appendChild(row);
+  });
+}
+function statShares() { const T = S.fat + S.str + S.spd; return T > 0 ? [S.fat / T * 100, S.str / T * 100, S.spd / T * 100] : [0, 0, 0]; }
+function physCloseness(Ph) { const sh = statShares(); return Math.max(...Ph.t.map((t, k) => Math.abs(sh[k] - t))); }
+function checkPhysiques() {
+  if (S.fat + S.str + S.spd < PHYS_MIN) return;
+  for (const Ph of PHYSIQUES) if (!S.phys[Ph.id] && physCloseness(Ph) <= PHYS_TOL) {
+    S.phys[Ph.id] = 1; giveUnique(Ph.reward); save(); sfx.win();
+    const A = ACCS[Ph.reward];
+    banner(`${Ph.e} ${Ph.name.toUpperCase()} PHYSIQUE!`, `Unlocked ${A.e} ${A.name} (Mythic) · it's in your Inventory`, '#ff4fd8');
+  }
+}
+function renderPhys() {
+  const sh = statShares();
+  $('phys-now').innerHTML = `<b>Your mix:</b> 🍔 ${sh[0].toFixed(0)}% · 💪 ${sh[1].toFixed(0)}% · ⚡ ${sh[2].toFixed(0)}%<div class="mix"><i style="width:${sh[0]}%;background:#ffb02e"></i><i style="width:${sh[1]}%;background:#ff6b78"></i><i style="width:${sh[2]}%;background:#3fd0ff"></i></div>`;
+  $('phys-list').innerHTML = PHYSIQUES.map(Ph => {
+    const done = S.phys[Ph.id], off = physCloseness(Ph), pct = done ? 100 : Math.max(0, 100 - Math.max(0, off - PHYS_TOL) * 2.2), A = ACCS[Ph.reward];
+    return `<div class="item rar${done ? ' worn' : ''}" style="--c:${done ? '#4fdc6a' : '#6c5ce7'}"><div class="e">${done ? '✅' : Ph.e}</div><div class="t"><b>${Ph.name}</b><span>${Ph.desc} · needs 🍔 ${Ph.t[0]}% 💪 ${Ph.t[1]}% ⚡ ${Ph.t[2]}%<br>Reward: ${A.e} ${A.name} (+${Math.round(A.fixed * 100)}% ${A.what})</span><div class="pbar"><i style="width:${pct}%"></i></div></div></div>`;
+  }).join('');
+}
+let physT = 0;
 function realmInfo(Wd) { return Wd.inf ? `No caps at all · gains ×${fmt(Wd.gain)} · grow almost without end` : `Gains ×${Wd.gain} · max ${fmt(Wd.cap.fat)} Fat / Strength`; }
 function renderRealms() {
   $('rlist').innerHTML = WORLDS.map((Wd, i) => {
@@ -1743,6 +1977,7 @@ function refreshHotbar() {
 }
 let uiT = 0, lastZone = null;
 function updateUI(dt) {
+  if ((physT -= dt) <= 0) { physT = 0.5; checkPhysiques(); if (!$('physiques').classList.contains('hidden')) renderPhys(); }
   if (!$('players').classList.contains('hidden') && (playersT -= dt) <= 0) { playersT = 1; renderPlayers(); }
   const cds = [cdFor(S.gear.mouth), cdFor(S.gear.grip)];
   for (let i = 0; i < 2; i++) $('cd' + i).style.width = (useCd[i] / cds[i] * 100) + '%';
@@ -1803,6 +2038,8 @@ addEventListener('keydown', e => {
   if (e.code === 'Digit1') selectTool(0); if (e.code === 'Digit2') selectTool(1);
   if (e.code === 'KeyF') punch(); if (e.code === 'KeyG') pound(); if (e.code === 'KeyC') charge(); if (e.code === 'KeyV') upper();
   if (e.code === 'KeyE') interact();
+  if (e.code === 'KeyI') { if (!$('inventory').classList.contains('hidden')) closePanels(); else openPanel('inventory'); }
+  if (e.code === 'KeyO') { if (!$('physiques').classList.contains('hidden')) closePanels(); else openPanel('physiques'); }
   if (e.code === 'KeyL') { if (!$('realms').classList.contains('hidden')) closePanels(); else openPanel('realms'); }
   if (e.code === 'KeyP') { if (!$('players').classList.contains('hidden')) closePanels(); else openPanel('players'); }
   if (e.code === 'KeyM') toggleMute();
@@ -1914,7 +2151,7 @@ function updatePlayer(dt) {
   const m = Math.hypot(ix, iz); if (m > 1) { ix /= m; iz /= m; }
   const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw);
   let mx = fx * -iz + -fz * ix, mz = fz * -iz + fx * ix;
-  let spd = speedOf(P);
+  let spd = speedOf(P) * (1 + bonus('walk'));
   if (P.dash > 0) {
     P.dash -= dt; mx = Math.sin(P.yaw); mz = Math.cos(P.yaw); spd *= 3.2;
     if (Math.random() < 0.6) burst(P.x, 1, P.z, '#ffffff', 1, 4, 0.5 * P.av.scale, 5, 0.4);
