@@ -67,6 +67,13 @@
     .b-rebirth { background: var(--purple); }
     .b-set { background: #56607a; }
     .b-ppl { background: #2a9d8f; }
+    .b-realm { background: #d9488f; }
+    #rlist .rl { display: flex; align-items: center; gap: 12px; border-radius: 14px; padding: 10px 12px; margin: 8px 0; background: rgba(255,255,255,.08); border-left: 8px solid var(--c); }
+    #rlist .rl .e { font-size: 30px; }
+    #rlist .rl b { font-size: 18px; }
+    #rlist .rl small { display: block; color: var(--dim); font-size: 12px; }
+    #rlist .rl button { margin-left: auto; border: 0; border-radius: 10px; padding: 10px 14px; font: inherit; font-weight: 800; color: #fff; background: var(--c); cursor: pointer; white-space: nowrap; }
+    #rlist .rl button:disabled { background: #555; cursor: default; }
     #plist .pl { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.08); border-radius: 12px; padding: 8px 12px; margin: 6px 0; }
     #plist .pl.me { box-shadow: inset 0 0 0 2px #ffd84a; }
     #plist .pl b { font-size: 17px; }
@@ -207,6 +214,12 @@
 
   <script type="application/json" id="patch-notes">
   [
+    { "version": "0.9", "date": "2026-12-11", "title": "Infinite Realm",
+      "notes": [
+        "New realm: the Infinite Realm. It unlocks after your first ascension and you can go there any time. It has no stat caps at all, gains are ×1000, and you can grow far bigger than anywhere else.",
+        "Your stats count from zero there, so you start growing as soon as you arrive, even right after ascending.",
+        "New Realms menu (button or press L): see every realm, what it needs, and travel to any unlocked one without walking to a portal."
+      ] },
     { "version": "0.8", "date": "2026-12-11", "title": "Shape by balance",
       "notes": [
         "Your look now comes from the balance of Fat vs Strength (and Speed), not how much you have. All fat makes you round, all strength makes you ripped, and a mix makes you a big strongman. How much you have only sets your size.",
@@ -345,12 +358,14 @@
       <button class="bigbtn b-rebirth" data-open="rebirth"><span>🔁</span>Rebirth</button>
       <button class="bigbtn b-set" data-open="settings"><span>⚙️</span>Settings</button>
       <button class="bigbtn b-ppl" data-open="players"><span>👥</span>Players</button>
+      <button class="bigbtn b-realm" data-open="realms"><span>🌍</span>Realms</button>
     </div>
     <div id="mside">
       <button class="bigbtn b-shop" data-open="shop"><span>🛒</span>Shop</button>
       <button class="bigbtn b-rebirth" data-open="rebirth"><span>🔁</span>Rebirth</button>
       <button class="bigbtn b-set" data-open="settings"><span>⚙️</span>Settings</button>
       <button class="bigbtn b-ppl" data-open="players"><span>👥</span>Players</button>
+      <button class="bigbtn b-realm" data-open="realms"><span>🌍</span>Realms</button>
     </div>
     <div id="bottom">
       <div id="abil">
@@ -413,6 +428,13 @@
     <hr />
     <button class="wide danger" id="set-reset">🗑️ Reset all progress</button>
     <p>Wipes your stats, coins, rebirths, ascensions, worlds, shop items and style on this device. It can't be undone.</p>
+  </div>
+
+  <div class="panel hidden" id="realms">
+    <button class="x" data-close>✕</button>
+    <h2>🌍 Realms</h2>
+    <p>Travel to any realm you've unlocked. Portals around the map work too.</p>
+    <div id="rlist"></div>
   </div>
 
   <div class="panel hidden" id="players">
@@ -481,6 +503,8 @@ const WORLDS = [
   { name: 'Home Town', ws: 1, size: 1, gain: 1, need: 0, sky: 0xa8dcff, top: 0x4aa3ff, ground: '#ffffff', e: '🏡', col: '#4fdc6a', cap: { fat: 6e8, str: 6e8, spd: 2e8 }, botMin: 0, crowd: 15 },
   { name: 'Big Land', ws: 3, size: 2, gain: 10, need: 5, sky: 0xffd9a8, top: 0xff9a5a, ground: '#fff0c8', e: '🏔️', col: '#ff9a3d', cap: { fat: 6e10, str: 6e10, spd: 2e10 }, botMin: 2e4, crowd: 13 },
   { name: 'Titan Realm', ws: 8, size: 4, gain: 100, need: 14, sky: 0xd9c2ff, top: 0x7a4dff, ground: '#e4d8ff', e: '🪐', col: '#9b6bff', cap: { fat: 1e13, str: 1e13, spd: 3e12 }, botMin: 2e5, crowd: 11 },
+  // No caps at all. Unlocked by ascending once; your stats count from 0 here, so you can start growing straight away.
+  { name: 'Infinite Realm', ws: 12, size: 6, gain: 1000, need: 0, sky: 0x1a1030, top: 0x05010f, ground: '#b9a8ff', e: '♾️', col: '#ff5af0', inf: true, relK: 1e-3, maxSize: 260, cap: { fat: Infinity, str: Infinity, spd: Infinity }, botMin: 2e3, crowd: 14 },
 ];
 const NAME_A = ['Chunky', 'Big', 'Mega', 'Sir', 'Lil', 'Iron', 'Snack', 'Noodle', 'Buff', 'Turbo', 'Gravy', 'Pudding', 'Meatball', 'Toasty', 'Crumb', 'Bulk', 'Zoom', 'Waffle', 'Tank', 'Jelly'];
 const NAME_B = ['Munk', 'Kev', 'Liz', 'Bob', 'Arms', 'Gobbler', 'Pal', 'Lifts', 'Bun', 'Max', 'Boi', 'Queen', 'Fridge', 'Legs', 'Bites', 'Moose', 'Dash', 'Belly', 'Biceps', 'Nugget'];
@@ -502,7 +526,7 @@ const save = () => { if (window.__noSave) return; try { localStorage.setItem(KEY
 setInterval(save, 5000);
 addEventListener('visibilitychange', save);
 
-const fmt = n => { n = Math.floor(n); if (n < 1000) return '' + n; const u = ['K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc']; let i = -1; while (n >= 1000 && i < u.length - 1) { n /= 1000; i++; } return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n)) + u[i]; };
+const fmt = n => { n = Math.floor(n); if (n < 1000) return '' + n; if (!isFinite(n)) return '∞'; if (n >= 1e27) return n.toExponential(2).replace('+', ''); const u = ['K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc']; let i = -1; while (n >= 1000 && i < u.length - 1) { n /= 1000; i++; } return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n)) + u[i]; };
 const fmtT = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const W = () => WORLDS[S.world] || WORLDS[0];
 const mult = () => (1 + S.rebirths) * Math.pow(3, S.asc) * W().gain;
@@ -838,15 +862,16 @@ function updateSigns() {
   for (const Z of ZONES) { Z.signMat.map?.dispose(); Z.signMat.map = signTex([Z.name, Z.safe ? 'Safe zone · No fighting' : needText(Z) + '  ·  ' + multText(Z)], Z.color === '#2d2d3a' ? '#5b2bb0' : Z.color); Z.signMat.needsUpdate = true; }
 }
 // To pass into a land you need its rebirths AND to have maxed out Fat, Strength and Speed in the land before it (once is enough)
-function canEnter(w) { return w <= S.worldMax && (w <= S.cleared + 1 || S.asc > 0); }
+function canEnter(w) { if (WORLDS[w].inf) return S.asc >= 1; return w <= S.worldMax && (w <= S.cleared + 1 || S.asc > 0); }
 function lockReason(w) {
   const Wd = WORLDS[w], prev = WORLDS[w - 1];
+  if (Wd.inf) return `🔒 ${Wd.name} needs 1 ascension`;
   const parts = [];
   if (w > S.worldMax) parts.push(`${Wd.need} rebirths`);
   if (w > S.cleared + 1 && !S.asc) parts.push(`maxed out Fat, Strength and Speed in ${prev.name}`);
   return `🔒 ${Wd.name} needs ${parts.join(' and ')}`;
 }
-function unlockWorlds() { WORLDS.forEach((Wd, i) => { if (S.rebirths >= Wd.need || S.asc > 0) S.worldMax = Math.max(S.worldMax, i); }); }
+function unlockWorlds() { WORLDS.forEach((Wd, i) => { if (!Wd.inf && (S.rebirths >= Wd.need || S.asc > 0)) S.worldMax = Math.max(S.worldMax, i); }); }
 function setWorld(w) {
   const nw = WORLDS[w].ws, k = nw / curWS;
   S.world = w; curWS = nw;
@@ -854,7 +879,7 @@ function setWorld(w) {
   for (const Z of ZONES) { Z.x *= k; Z.z *= k; Z.w *= k; Z.d *= k; Z.need = Object.fromEntries(Object.entries(Z.base).map(([a, v]) => [a, v * WORLDS[w].gain])); }
   for (const p of PADS) { p.x *= k; p.z *= k; p.r *= k; if (p.a) { p.a *= k; p.b *= k; } }
   for (const p of PORTALS) { p.x *= k; p.z *= k; p.r *= k; p.side = 0; p.cd = 1.5; }
-  worldDecor.forEach((g, i) => { if (g) g.visible = i === w; });
+  worldDecor.forEach((g, i) => { if (g) g.visible = i === w || (WORLDS[w].inf && i === 2); });
   for (const g of GATES) { g.x *= k; g.z *= k; }
   for (const s of STATIONS) { s.x *= k; s.z *= k; }
   for (const p of PATHS) p.w *= k;
@@ -962,11 +987,12 @@ function makeAvatar(skin, shirt, pants) {
 // from the last land arrives small. Stats above the land's cap show as the cap.
 function relStat(v, k) {
   const w = S.world, cap = WORLDS[w].cap[k];
+  if (WORLDS[w].inf) return Math.max(0, v) * WORLDS[w].relK;
   v = Math.min(v, cap); if (!w) return v;
   const lo = WORLDS[w - 1].cap[k];
   return Math.max(0, v - lo) * WORLDS[0].cap[k] / (cap - lo);
 }
-const sizeOf = (fat, str) => Math.min(40 * W().ws, (1 + Math.pow(Math.log10(1 + (relStat(fat, 'fat') + relStat(str, 'str')) / 40), 1.6) * 0.45) * W().ws);
+const sizeOf = (fat, str) => Math.min((W().maxSize || 40) * W().ws, (1 + Math.pow(Math.log10(1 + (relStat(fat, 'fat') + relStat(str, 'str')) / 40), 1.6) * 0.45) * W().ws);
 function shape(av, fat, str, spd = 0) {
   const sizeFat = fat, sizeStr = str;
   fat = relStat(fat, 'fat'); str = relStat(str, 'str'); spd = relStat(spd, 'spd');
@@ -1103,7 +1129,7 @@ function botTarget(b) {
   const rel = relStat(S.fat, 'fat') + relStat(S.str, 'str') + relStat(S.spd, 'spd');
   return Math.max(20, b.factor * (rel + 100), W().botMin * (0.3 + b.factor));
 }
-function fromRel(v, k) { const w = S.world, cap = WORLDS[w].cap[k]; if (!w) return Math.min(v, cap); const lo = WORLDS[w - 1].cap[k]; return Math.min(cap, lo + v * (cap - lo) / WORLDS[0].cap[k]); }
+function fromRel(v, k) { const w = S.world, cap = WORLDS[w].cap[k]; if (WORLDS[w].inf) return v / WORLDS[w].relK; if (!w) return Math.min(v, cap); const lo = WORLDS[w - 1].cap[k]; return Math.min(cap, lo + v * (cap - lo) / WORLDS[0].cap[k]); }
 function setBotStats(b, t) {
   const n = b.home.need;
   b.fat = Math.max(fromRel(t * b.bias[0], 'fat'), (n.fat || 0) * b.over);
@@ -1615,8 +1641,8 @@ function renderRebirth() {
   $('asc-text').innerHTML = `Ascension ${S.asc}: reach <b>${ASC_NEED} rebirths</b> (you have ${S.rebirths}) to ascend. It resets your rebirths and run, and multiplies everything ×3 forever.`;
   $('asc-go').disabled = S.rebirths < ASC_NEED;
 }
-const PANELS = ['shop', 'rebirth', 'settings', 'players'];
-function openPanel(id) { closePanels(); $(id).classList.remove('hidden'); if (id === 'shop') renderShop(); else if (id === 'rebirth') renderRebirth(); else if (id === 'players') renderPlayers(); else renderSettings(); }
+const PANELS = ['shop', 'rebirth', 'settings', 'players', 'realms'];
+function openPanel(id) { closePanels(); $(id).classList.remove('hidden'); if (id === 'shop') renderShop(); else if (id === 'rebirth') renderRebirth(); else if (id === 'players') renderPlayers(); else if (id === 'realms') renderRealms(); else renderSettings(); }
 function closePanels() { PANELS.forEach(p => $(p).classList.add('hidden')); resetArmed = false; }
 const panelOpen = () => PANELS.some(p => !$(p).classList.contains('hidden'));
 let resetArmed = false;
@@ -1633,6 +1659,21 @@ function renderPlayers() {
     <div class="w">${(WORLDS[r.w] || WORLDS[0]).e} ${(WORLDS[r.w] || WORLDS[0]).name}</div></div>`).join('');
 }
 let playersT = 0;
+function realmInfo(Wd) { return Wd.inf ? `No caps at all · gains ×${fmt(Wd.gain)} · grow almost without end` : `Gains ×${Wd.gain} · max ${fmt(Wd.cap.fat)} Fat / Strength`; }
+function renderRealms() {
+  $('rlist').innerHTML = WORLDS.map((Wd, i) => {
+    const here = i === S.world, ok = canEnter(i);
+    return `<div class="rl" style="--c:${Wd.col}"><span class="e">${Wd.e}</span><div><b>${Wd.name}</b><small>${realmInfo(Wd)}</small>${!ok ? `<small>${lockReason(i).replace(/^🔒 /, '🔒 ')}</small>` : ''}</div>
+      <button data-realm="${i}" ${here || !ok ? 'disabled' : ''}>${here ? 'You are here' : ok ? 'Travel' : '🔒 Locked'}</button></div>`;
+  }).join('');
+  $('rlist').querySelectorAll('button[data-realm]').forEach(b => b.onclick = () => travel(+b.dataset.realm));
+}
+function travel(w) {
+  if (w === S.world || !canEnter(w) || P.ko > 0) return;
+  const Wd = WORLDS[w];
+  closePanels(); setWorld(w); sfx.win();
+  banner(`${Wd.e} ${Wd.name.toUpperCase()}`, Wd.inf ? `No limits · gains ×${fmt(Wd.gain)}` : w ? `Built for giants · gains ×${Wd.gain} · grow up to ${fmt(Wd.cap.fat)}` : 'Back home', '#fff');
+}
 // Pick a server by hand (e.g. to meet friends on server 3). A hand-picked server is never auto-switched back to server 1.
 function switchServer(n) {
   if (!NET.on || n === NET.room && (NET.host || NET.hostConn)) return;
@@ -1762,6 +1803,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Digit1') selectTool(0); if (e.code === 'Digit2') selectTool(1);
   if (e.code === 'KeyF') punch(); if (e.code === 'KeyG') pound(); if (e.code === 'KeyC') charge(); if (e.code === 'KeyV') upper();
   if (e.code === 'KeyE') interact();
+  if (e.code === 'KeyL') { if (!$('realms').classList.contains('hidden')) closePanels(); else openPanel('realms'); }
   if (e.code === 'KeyP') { if (!$('players').classList.contains('hidden')) closePanels(); else openPanel('players'); }
   if (e.code === 'KeyM') toggleMute();
   if (e.code === 'KeyB') { if (!$('shop').classList.contains('hidden')) closePanels(); else openPanel('shop'); }
@@ -2244,8 +2286,8 @@ function enforceCaps(dt) {
     if (S[k] > cap[k] && S[k] > capPrev[k]) {
       S[k] = Math.max(capPrev[k], cap[k]);
       if (capToastT <= 0) {
-        const next = WORLDS[S.world + 1];
-        toast(`${STAT_NAME[k]} is maxed in ${W().name}! ${next ? (canEnter(S.world + 1) ? `Walk through the ${next.name} portal to grow more` : `Max all 3 stats here to open ${next.name}`) : 'You are as big as it gets'}`, '#ffd84a');
+        const next = WORLDS[S.world + 1] && !WORLDS[S.world + 1].inf ? WORLDS[S.world + 1] : null;
+        toast(`${STAT_NAME[k]} is maxed in ${W().name}! ${next ? (canEnter(S.world + 1) ? `Walk through the ${next.name} portal to grow more` : `Max all 3 stats here to open ${next.name}`) : (S.asc ? 'Open Realms to go to the Infinite Realm, where there are no limits' : 'Ascend once to unlock the Infinite Realm, where there are no limits')}`, '#ffd84a');
         capToastT = 8;
       }
     }
@@ -2254,8 +2296,8 @@ function enforceCaps(dt) {
   for (const [k, id] of [['fat', 's-fat'], ['str', 's-str'], ['spd', 's-spd']]) $(id)?.classList.toggle('maxed', S[k] >= cap[k]);
   if (S.cleared < S.world && S.fat >= cap.fat && S.str >= cap.str && S.spd >= cap.spd) {
     S.cleared = S.world; save(); sfx.win();
-    const next = WORLDS[S.world + 1];
-    banner(`${W().name.toUpperCase()} MAXED OUT!`, next ? (canEnter(S.world + 1) ? `The ${next.name} portals are open` : `${next.name} also needs ${next.need} rebirths`) : 'You are as big as it gets', '#ffd84a');
+    const next = WORLDS[S.world + 1] && !WORLDS[S.world + 1].inf ? WORLDS[S.world + 1] : null;
+    banner(`${W().name.toUpperCase()} MAXED OUT!`, next ? (canEnter(S.world + 1) ? `The ${next.name} portals are open` : `${next.name} also needs ${next.need} rebirths`) : (S.asc ? 'The Infinite Realm is open in the Realms menu' : 'Ascend once to unlock the Infinite Realm'), '#ffd84a');
   }
 }
 function frame() {
@@ -2299,7 +2341,7 @@ function frame() {
 }
 unlockWorlds();
 if (S.world > 0) S.cleared = Math.max(S.cleared, S.world - 1); // saves from before this rule keep the land they're in
-if (S.world > 0 && S.world <= S.worldMax) setWorld(S.world); else S.world = 0;
+if (S.world > 0 && WORLDS[S.world] && canEnter(S.world)) setWorld(S.world); else S.world = 0;
 P.av.root.position.set(P.x, 0, P.z);
 refreshHotbar(); refreshLook();
 frame();
