@@ -76,6 +76,9 @@
     #p-servers { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
     #p-servers button { flex: 1 0 44px; padding: 8px 0; border-radius: 10px; border: 0; font: inherit; font-weight: 800; background: rgba(255,255,255,.12); color: #fff; cursor: pointer; }
     #p-servers button.on { background: #2a9d8f; box-shadow: inset 0 0 0 2px #fff; }
+    #p-servers button small { display: block; font-size: 11px; font-weight: 700; color: #bfe; min-height: 13px; }
+    #p-servers button.full-sv small { color: #ffd84a; }
+    #p-scan { margin-bottom: 8px; }
     .danger { background: #e8424c !important; }
     #settings .wide { flex: none; }
     #settings p { margin: 0; text-align: center; color: var(--dim); font-size: 13px; }
@@ -204,6 +207,13 @@
 
   <script type="application/json" id="patch-notes">
   [
+    { "version": "0.7.3", "date": "2026-12-11", "title": "Server scan + connecting fix",
+      "notes": [
+        "New Scan servers button in the Players panel (P). It checks servers 1 to 8 and shows how many players are on each, so you can jump to a busy one.",
+        "Fixed getting stuck on \"Connecting…\" for ages. If connecting takes more than 15 seconds the game starts over by itself, and after a second try it moves to the next server.",
+        "Fixed a bug where switching servers or reconnecting could start two connections at once and leave you stuck.",
+        "The host no longer gets kicked to another server when its link to the matchmaking server blips."
+      ] },
     { "version": "0.7.2", "date": "2026-12-10", "title": "Pick your server",
       "notes": [
         "The Players panel (P) now has server buttons 1 to 8, so you can switch servers to meet your friends.",
@@ -405,6 +415,7 @@
     <h2>👥 Players in your server</h2>
     <p id="p-room"></p>
     <div id="p-servers"></div>
+    <button class="wide" id="p-scan" style="background:#2a9d8f">🔎 Scan servers for players</button>
     <div id="plist"></div>
   </div>
 
@@ -1606,7 +1617,7 @@ function renderPlayers() {
   const rows = [{ me: true, id: NET.id, name: S.name || 'Player', w: S.world, fat: S.fat, str: S.str, spd: S.spd, rb: S.rebirths }, ...[...NET.remotes.values()].map(r => ({ id: r.id, name: r.name, w: r.w, fat: r.fat, str: r.str, spd: r.spd, rb: r.rb }))]
     .sort((a, b) => b.w - a.w || total(b) - total(a));
   $('p-room').textContent = NET.on ? `Server ${NET.room} · ${rows.length} player${rows.length > 1 ? 's' : ''} online · tap a number to switch server` : 'You are playing offline. Play online to see other players.';
-  if ($('p-servers').dataset.room !== String(NET.room) + NET.on) { $('p-servers').dataset.room = String(NET.room) + NET.on; renderServers(); }
+  renderServers();
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   $('plist').innerHTML = (NET.on ? rows : rows.slice(0, 1)).map(r => `<div class="pl${r.me ? ' me' : ''}"><div><b>${esc(r.name)}${r.me ? ' (you)' : ''}${r.id && r.id === hostId ? ' 👑' : ''}</b>
     <small>🍔 ${fmt(r.fat)} · 💪 ${fmt(r.str)} · ⚡ ${fmt(r.spd)}${r.rb != null ? ` · 🔁 ${r.rb}` : ''}</small></div>
@@ -1616,18 +1627,36 @@ let playersT = 0;
 // Pick a server by hand (e.g. to meet friends on server 3). A hand-picked server is never auto-switched back to server 1.
 function switchServer(n) {
   if (!NET.on || n === NET.room && (NET.host || NET.hostConn)) return;
-  NET.manual = true;
-  const old = NET.peer; NET.hostConn = null; NET.host = false; NET.id = null;
-  for (const id of [...NET.remotes.keys()]) dropRemote(id);
-  NET.conns.clear(); NET.states.clear(); NET.stuck[n] = 0;
-  old?.destroy();
+  NET.manual = true; NET.stuck[n] = 0; NET.wd = 0;
   toast(`Switching to server ${n}…`, '#9fd8ff');
   joinRoom(n); renderPlayers();
 }
+// Scan: a throwaway connection knocks on every server and asks its host how many players it has
+const SCAN = { busy: false, res: {} };
+function scanServers() {
+  if (!NET.on || SCAN.busy || typeof Peer === 'undefined') return;
+  SCAN.busy = true; SCAN.res = {}; $('p-scan').textContent = '🔎 Scanning…';
+  const rooms = Array.from({ length: ROOMS_TRY }, (_, i) => i + 1).filter(n => n !== NET.room);
+  rooms.forEach(n => SCAN.res[n] = '?'); renderServers();
+  const probe = new Peer(undefined, peerOpts());
+  let left = rooms.length;
+  const done = (n, v) => { if (SCAN.res[n] !== '?') return; SCAN.res[n] = v; renderServers(); if (--left <= 0) finish(); };
+  const finish = () => { if (!SCAN.busy) return; SCAN.busy = false; rooms.forEach(n => { if (SCAN.res[n] === '?') SCAN.res[n] = 0; }); renderServers(); $('p-scan').textContent = '🔎 Scan servers for players'; setTimeout(() => probe.destroy(), 500); };
+  setTimeout(finish, 12000);
+  probe.on('error', e => { const m = /pub-(\d+)/.exec(e.message || ''); if (e.type === 'peer-unavailable' && m) done(+m[1], 0); else if (e.type !== 'peer-unavailable') finish(); });
+  probe.on('open', () => rooms.forEach(n => {
+    const c = probe.connect(ROOM + n, { reliable: true, serialization: 'json' });
+    c.on('open', () => { c.send({ t: 'count' }); setTimeout(() => { done(n, 1); c.close(); }, 3000); }); // older games don't answer: at least the host is there
+    c.on('data', d => { if (d && d.t === 'cnt') { done(n, clamp(d.n | 0, 1, MAX_ROOM)); c.close(); } });
+  }));
+}
 function renderServers() {
   const box = $('p-servers');
-  if (!NET.on) { box.innerHTML = ''; return; }
-  box.innerHTML = Array.from({ length: ROOMS_TRY }, (_, i) => `<button data-sv="${i + 1}" class="${NET.room === i + 1 ? 'on' : ''}">${i + 1}</button>`).join('');
+  if (!NET.on) { box.innerHTML = ''; box.dataset.html = ''; $('p-scan').style.display = 'none'; return; }
+  $('p-scan').style.display = '';
+  const label = n => { if (n === NET.room) return `👥${NET.remotes.size + 1}`; const v = SCAN.res[n]; return v == null ? '' : v === '?' ? '…' : v === 0 ? 'empty' : `👥${v}`; };
+  const html = Array.from({ length: ROOMS_TRY }, (_, i) => `<button data-sv="${i + 1}" class="${NET.room === i + 1 ? 'on' : ''}${SCAN.res[i + 1] > 0 ? ' full-sv' : ''}">${i + 1}<small>${label(i + 1)}</small></button>`).join('');
+  if (box.dataset.html === html) return; box.dataset.html = html; box.innerHTML = html;
   box.querySelectorAll('button').forEach(b => b.onclick = () => switchServer(+b.dataset.sv));
 }
 function renderSettings() {
@@ -1645,6 +1674,7 @@ document.querySelectorAll('[data-close]').forEach(b => b.onclick = closePanels);
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { shopTab = b.dataset.tab; $('shoplist').scrollTop = 0; renderShop(); });
 document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openPanel(b.dataset.open));
 $('net').onclick = () => openPanel('players');
+$('p-scan').onclick = scanServers;
 function toggleMute() { S.muted = !S.muted; save(); toast(S.muted ? 'Sound off' : 'Sound on'); }
 document.querySelectorAll('[data-rb]').forEach(b => b.onclick = () => rebirth(b.dataset.rb === 'max' ? 'max' : +b.dataset.rb));
 $('asc-go').onclick = ascend;
@@ -1999,68 +2029,80 @@ function netStart() {
 const ROOMS_TRY = 8;
 NET.stuck = {}; NET.retry = 0;
 function nextRoom(room) { return room % ROOMS_TRY + 1; }
+// Every connect attempt gets a number; callbacks and timers from an older attempt are ignored, so a
+// slow old attempt can never start a second connection on top of a newer one.
+NET.gen = 0;
+const live = g => g === NET.gen && NET.on;
 function netRetry(room, why) {
   NET.retry++;
-  const wait = Math.min(15000, 1500 * NET.retry);
+  const wait = Math.min(10000, 1000 * NET.retry), g = NET.gen;
   setNet(`🌐 Reconnecting… (${why})`);
-  setTimeout(() => joinRoom(room), wait);
+  setTimeout(() => { if (live(g)) joinRoom(room); }, wait);
+}
+function netReset() {
+  NET.gen++;
+  const old = NET.peer; NET.peer = null; NET.hostConn = null; NET.host = false; NET.id = null;
+  for (const id of [...NET.remotes.keys()]) dropRemote(id);
+  NET.conns.clear(); NET.states.clear();
+  try { old?.destroy(); } catch (e) {}
 }
 function joinRoom(room) {
   if (!NET.on) return;
-  NET.room = room; NET.host = false; NET.hostConn = null; setNet('🌐 Connecting…');
+  netReset(); const g = NET.gen;
+  NET.room = room; NET.connectSince = performance.now(); setNet('🌐 Connecting…');
   const peer = new Peer(undefined, peerOpts()); NET.peer = peer;
   let settled = false;
-  const fallback = () => { if (settled) return; settled = true; peer.destroy(); hostRoom(room); };
+  const fallback = () => { if (settled || !live(g)) return; settled = true; hostRoom(room); };
   peer.on('open', id => {
+    if (!live(g)) return;
     NET.id = id;
     const c = peer.connect(ROOM + room, { reliable: true, serialization: 'json' });
     const to = setTimeout(fallback, 6000);
-    c.on('open', () => { settled = true; clearTimeout(to); NET.stuck[room] = 0; NET.retry = 0; NET.heard = performance.now(); NET.hostConn = c; NET.host = false; c.send({ t: 'hi', n: S.name }); netStatus(); });
-    c.on('data', d => onNet(d, c));
-    c.on('close', () => { if (NET.hostConn === c) hostLost(); });
+    c.on('open', () => { if (!live(g)) return; settled = true; clearTimeout(to); NET.stuck[room] = 0; NET.retry = 0; NET.heard = performance.now(); NET.hostConn = c; NET.host = false; c.send({ t: 'hi', n: S.name }); netStatus(); });
+    c.on('data', d => { if (live(g)) onNet(d, c); });
+    c.on('close', () => { if (live(g) && NET.hostConn === c) hostLost(); });
     c.on('error', () => { if (!settled) { clearTimeout(to); fallback(); } });
   });
   peer.on('error', e => {
+    if (!live(g)) return;
     if (e.type === 'peer-unavailable') return fallback();
-    if (!settled) { settled = true; peer.destroy(); netRetry(room, 'server busy'); }
+    if (!settled) { settled = true; netRetry(room, 'server busy'); }
   });
 }
 function hostRoom(room) {
   if (!NET.on) return;
+  netReset(); const g = NET.gen;
+  NET.room = room; NET.connectSince = performance.now();
   const peer = new Peer(ROOM + room, peerOpts()); NET.peer = peer;
   let opened = false;
-  peer.on('open', id => { opened = true; NET.id = id; NET.host = true; NET.hostConn = null; NET.hostSince = performance.now(); NET.retry = 0; netStatus(); });
+  peer.on('open', id => { if (!live(g)) return; opened = true; NET.id = id; NET.host = true; NET.hostConn = null; NET.hostSince = performance.now(); NET.retry = 0; netStatus(); });
   peer.on('error', e => {
-    if (e.type === 'unavailable-id') {
-      // Someone holds this room but we couldn't reach them: use the next room
-      peer.destroy();
-      NET.stuck[room] = (NET.stuck[room] || 0) + 1;
-      const r = NET.stuck[room] >= 1 ? nextRoom(room) : room;
-      if (r !== room) NET.stuck[room] = 0;
-      setTimeout(() => joinRoom(r), rand(300, 1200));
-    } else if (!opened || ['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) {
-      if (peer.destroyed && opened) return;
-      peer.destroy(); for (const id of [...NET.remotes.keys()]) dropRemote(id); NET.conns.clear(); NET.states.clear(); NET.host = false;
-      netRetry(room, 'lost the server');
-    }
+    if (!live(g)) return;
+    if (!opened && e.type === 'unavailable-id') {
+      // Someone holds this room but we couldn't reach them: use the next room (unless you picked this one)
+      const r = NET.manual ? room : nextRoom(room);
+      NET.gen++; const g2 = NET.gen; try { peer.destroy(); } catch (er) {}
+      setTimeout(() => { if (live(g2)) joinRoom(r); }, rand(300, 1200));
+    } else if (!opened) netRetry(room, 'server busy');
+    // Once hosting, lost contact with the matchmaking server is retried by 'disconnected' below;
+    // players already connected keep playing in the meantime.
   });
-  peer.on('disconnected', () => { if (!peer.destroyed) peer.reconnect(); });
+  peer.on('disconnected', () => { if (live(g) && !peer.destroyed) setTimeout(() => { if (live(g) && !peer.destroyed && peer.disconnected) peer.reconnect(); }, 2000); });
   peer.on('connection', c => {
     c.on('open', () => {
+      if (!live(g)) return c.close();
       if (NET.conns.size >= MAX_ROOM - 1) { c.send({ t: 'full' }); setTimeout(() => c.close(), 500); return; }
       NET.conns.set(c.peer, c);
     });
-    c.on('data', d => onNet(d, c));
-    c.on('close', () => { NET.conns.delete(c.peer); NET.states.delete(c.peer); dropRemote(c.peer); });
+    c.on('data', d => { if (live(g)) onNet(d, c); });
+    c.on('close', () => { if (!live(g)) return; NET.conns.delete(c.peer); NET.states.delete(c.peer); dropRemote(c.peer); });
   });
 }
 function hostLost() {
   if (!NET.hostConn) return;
-  for (const id of [...NET.remotes.keys()]) dropRemote(id);
-  NET.hostConn = null;
-  if (NET.peer) NET.peer.destroy();
+  netReset(); const g = NET.gen;
   setNet('🌐 Reconnecting…');
-  setTimeout(() => joinRoom(NET.room), rand(200, 1500));
+  setTimeout(() => { if (live(g)) joinRoom(NET.room); }, rand(200, 1500));
 }
 function netSend(msg) {
   if (NET.host) for (const c of NET.conns.values()) { if (c.open) c.send(msg); }
@@ -2080,6 +2122,7 @@ function onNet(d, c) {
   if (!d || typeof d !== 'object') return;
   if (d.t === 'full') { if (NET.peer) NET.peer.destroy(); NET.hostConn = null; joinRoom(nextRoom(NET.room)); return; }
   if (c && !NET.host) NET.heard = performance.now();
+  if (NET.host && c && d.t === 'count') { c.send({ t: 'cnt', n: NET.conns.size + 1 - (NET.conns.has(c.peer) && !NET.states.has(c.peer) ? 1 : 0) }); return; }
   if (NET.host && c && d.t === 'me') { d.id = c.peer; d.at = performance.now(); NET.states.set(c.peer, d); return; }
   if (d.t === 'all' && !NET.host) {
     const seen = new Set();
@@ -2101,11 +2144,20 @@ function onNet(d, c) {
 }
 // Runs on a timer rather than the render loop so a hidden tab keeps hosting
 function netTick() {
-  if (!NET.on || !NET.id) return;
+  if (!NET.on) return;
   const now = performance.now();
+  // Watchdog: if we've been trying to connect for 15 s, start over (twice in a row → try the next server)
+  if (NET.host || NET.hostConn) NET.wd = 0;
+  else if (now - (NET.connectSince || now) > 15000) {
+    NET.wd = (NET.wd || 0) + 1;
+    joinRoom(NET.wd >= 2 && !NET.manual ? nextRoom(NET.room) : NET.room);
+    if (NET.wd >= 2) NET.wd = 0;
+    return;
+  }
+  if (!NET.id) return;
   if (!NET.host && NET.hostConn && now - NET.heard > 6000) return hostLost();
   // Alone in a later room: go back and see if the first room works now
-  if (NET.host && NET.room > 1 && !NET.manual && NET.conns.size === 0 && now - NET.hostSince > 60000) { NET.peer?.destroy(); NET.host = false; NET.id = null; joinRoom(1); return; }
+  if (NET.host && NET.room > 1 && !NET.manual && NET.conns.size === 0 && now - NET.hostSince > 60000) { joinRoom(1); return; }
   if (NET.host) for (const [id, st] of NET.states) if (now - st.at > 10000) { NET.conns.get(id)?.close(); NET.conns.delete(id); NET.states.delete(id); dropRemote(id); }
   if (NET.host) {
     const ps = [myState(), ...[...NET.states.values()].map(({ at, t, ...st }) => st)];
