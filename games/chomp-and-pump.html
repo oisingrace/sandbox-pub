@@ -244,7 +244,9 @@
       "Lucky Wheel (Shop → Extras): spin for coins (up to a 25× jackpot), Silver or Gold Crate accessories, or 3 minutes of 2× Gains or Lucky Potion. The price grows with you.",
       "Polish: in your Inventory, pay to reroll an accessory's quality (0.90× to 1.30×) to push its bonus higher.",
       "8 hats (Baseball Cap up to a Halo) and 7 trails (Sparkles up to Rainbow) in Shop → Style. Everyone in your server sees them.",
-      "Two new boosts: Lucky Potion (much better crate odds for 5 minutes) and Zoom Juice (walk 50% faster for 5 minutes)."
+      "Two new boosts: Lucky Potion (much better crate odds for 5 minutes) and Zoom Juice (walk 50% faster for 5 minutes).",
+      "Area requirements now scale with each realm: every area in Big Land, Titan Realm and each Infinite district needs stats that fit that realm, instead of Home Town's numbers.",
+      "In the Infinite Realm you can travel back to smaller districts from the Realms menu (L) and stay there. You only spawn (and respawn after a knockout) in the district that fits your size."
     ]
   },
   {
@@ -1170,7 +1172,7 @@ function updateSigns() {
   for (const Z of ZONES) { Z.signMat.map?.dispose(); Z.signMat.map = signTex([Z.name, Z.safe ? 'Safe zone · No fighting' : needText(Z) + '  ·  ' + multText(Z)], Z.color === '#2d2d3a' ? '#5b2bb0' : Z.color); Z.signMat.needsUpdate = true; }
 }
 // To pass into a land you need its rebirths AND to have maxed out Fat, Strength and Speed in the land before it (once is enough)
-function canEnter(w) { if (WORLDS[w].inf) return S.asc >= 1 && infSB(S.fat, S.str) >= WORLDS[w].minSB; return S.rebirths >= WORLDS[w].need && w <= S.cleared + 1; }
+function canEnter(w) { if (WORLDS[w].inf) return S.asc >= 1 && infSB(S.fat, S.str) >= WORLDS[w].minSB * 0.8; return S.rebirths >= WORLDS[w].need && w <= S.cleared + 1; }
 function lockReason(w) {
   const Wd = WORLDS[w], prev = WORLDS[w - 1];
   if (Wd.inf) return S.asc < 1 ? `🔒 ${Wd.name} needs 1 ascension` : `🔒 ${Wd.name} needs you to be size ${Wd.minSB} (you're ${infSB(S.fat, S.str).toFixed(1)})`;
@@ -1180,11 +1182,25 @@ function lockReason(w) {
   return `🔒 ${Wd.name} needs ${parts.join(' and ')}`;
 }
 function unlockWorlds() { WORLDS.forEach((Wd, i) => { if (!Wd.inf && (S.rebirths >= Wd.need || S.asc > 0)) S.worldMax = Math.max(S.worldMax, i); }); }
+// Area requirements are Home Town's numbers moved into each realm's own range, so every area is a real step up there too
+const statForSB = sb => 40 * (Math.pow((sb - 1) / 1.2 + 1, 1 / 0.07) - 1); // total Fat + Strength for a size in the Infinite Realm
+function zoneNeed(w, k, v) {
+  const Wd = WORLDS[w], c0 = WORLDS[0].cap[k];
+  if (!w) return v;
+  if (Wd.inf) {
+    const nx = WORLDS[w + 1]?.inf ? WORLDS[w + 1].minSB : Wd.minSB * 4 || 12, lo = statForSB(Math.max(1, Wd.minSB)) / 2, hi = statForSB(nx) / 2;
+    return Math.round(lo + v / c0 * (hi - lo) * (k === 'spd' ? 0.3 : 1));
+  }
+  const lo = WORLDS[w - 1].cap[k];
+  return Math.round(lo + v * (Wd.cap[k] - lo) / c0);
+}
+// When you pick a smaller Infinite district yourself, you stay there; you only spawn in the district that fits your size
+let tierPinned = false;
 function setWorld(w) {
   const nw = WORLDS[w].ws, k = nw / curWS;
   S.world = w; curWS = nw;
   worldRoot.scale.setScalar(nw);
-  for (const Z of ZONES) { Z.x *= k; Z.z *= k; Z.w *= k; Z.d *= k; Z.need = Object.fromEntries(Object.entries(Z.base).map(([a, v]) => [a, v * WORLDS[w].gain])); }
+  for (const Z of ZONES) { Z.x *= k; Z.z *= k; Z.w *= k; Z.d *= k; Z.need = Object.fromEntries(Object.entries(Z.base).map(([a, v]) => [a, zoneNeed(w, a, v)])); }
   for (const p of PADS) { p.x *= k; p.z *= k; p.r *= k; if (p.a) { p.a *= k; p.b *= k; } }
   for (const p of PORTALS) { p.x *= k; p.z *= k; p.r *= k; p.side = 0; p.cd = 1.5; }
   worldDecor.forEach((g, i) => { if (g) g.visible = i === Math.min(w, INF0); });
@@ -1620,7 +1636,7 @@ let tierCd = 0;
 function checkTier(dt) {
   if (!W().inf || P.ko > 0 || contest || (tierCd -= dt) > 0) return;
   const sb = infSB(S.fat, S.str), want = tierFor(sb), cur = S.world;
-  const up = want > cur, down = sb < W().minSB * 0.8;
+  const up = want > cur && !tierPinned, down = sb < W().minSB * 0.8;
   if (!up && !down) return;
   tierCd = 3; const Wd = WORLDS[want];
   setWorld(want); sfx.win();
@@ -2445,8 +2461,9 @@ function renderRealms() {
 function travel(w) {
   if (w === S.world || !canEnter(w) || P.ko > 0) return;
   const Wd = WORLDS[w];
+  tierPinned = !!Wd.inf && w < tierFor(infSB(S.fat, S.str));
   closePanels(); setWorld(w); sfx.win();
-  banner(`${Wd.e} ${Wd.name.toUpperCase()}`, Wd.inf ? 'No limits' : w ? `Built for giants · gains ×${Wd.gain} · grow up to ${fmt(Wd.cap.fat)}` : 'Back home', '#fff');
+  banner(`${Wd.e} ${Wd.name.toUpperCase()}`, Wd.inf ? (tierPinned ? 'A smaller district: you can stay as long as you like' : 'No limits') : w ? `Built for giants · gains ×${Wd.gain} · grow up to ${fmt(Wd.cap.fat)}` : 'Back home', '#fff');
 }
 // Pick a server by hand (e.g. to meet friends on server 3). A hand-picked server is never auto-switched back to server 1.
 function switchServer(n) {
@@ -2683,6 +2700,7 @@ function updatePlayer(dt) {
   if (P.ko > 0) {
     P.ko -= dt;
     P.av.body.rotation.x = Math.max(-Math.PI / 2, P.av.body.rotation.x - dt * 6);
+    if (P.ko <= 0 && W().inf && tierPinned) { tierPinned = false; tierCd = 0; }
     if (P.ko <= 0) { P.x = 0; P.z = 8 * curWS; P.y = 0; P.kx = P.kz = 0; P.hp = 100; P.invuln = 3; P.av.body.rotation.x = 0; P.dash = 0; P.pounding = false; }
     P.av.root.position.set(P.x, P.y, P.z);
     return;
