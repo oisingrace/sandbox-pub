@@ -237,6 +237,17 @@
   <script type="application/json" id="patch-notes">
   [
   {
+    "version": "0.13",
+    "date": "2026-12-11",
+    "title": "More to spend coins on",
+    "notes": [
+      "Lucky Wheel (Shop → Extras): spin for coins (up to a 25× jackpot), Silver or Gold Crate accessories, or 3 minutes of 2× Gains or Lucky Potion. The price grows with you.",
+      "Polish: in your Inventory, pay to reroll an accessory's quality (0.90× to 1.30×) to push its bonus higher.",
+      "8 hats (Baseball Cap up to a Halo) and 7 trails (Sparkles up to Rainbow) in Shop → Style. Everyone in your server sees them.",
+      "Two new boosts: Lucky Potion (much better crate odds for 5 minutes) and Zoom Juice (walk 50% faster for 5 minutes)."
+    ]
+  },
+  {
     "version": "0.12.1",
     "date": "2026-12-11",
     "title": "Loading fix",
@@ -505,7 +516,7 @@
     <div class="coinline" id="shopcoins"></div>
     <div class="tabs">
       <button data-tab="food" class="on">🍔 Food</button><button data-tab="weights">🏋️ Weights</button><button data-tab="shoes">👟 Shoes</button>
-      <button data-tab="gear">⚙️ Upgrades</button><button data-tab="crates">🎁 Crates</button><button data-tab="sell">💱 Sell</button><button data-tab="boosts">🧪 Boosts</button><button data-tab="style">🎨 Style</button>
+      <button data-tab="gear">⚙️ Upgrades</button><button data-tab="crates">🎁 Crates</button><button data-tab="sell">💱 Sell</button><button data-tab="boosts">🧪 Boosts</button><button data-tab="extras">🎡 Extras</button><button data-tab="style">🎨 Style</button>
     </div>
     <div id="shoplist"></div>
   </div>
@@ -678,10 +689,26 @@ const BOOSTS = [
   { id: 'gain', name: '2× Gains', e: '🧪', desc: 'Double Fat, Strength and Speed for 5 minutes', k: 150 },
   { id: 'coin', name: '2× Coins', e: '💰', desc: 'Double coins for 5 minutes', k: 100 },
   { id: 'iron', name: 'Iron Body', e: '🛡️', desc: 'Take half damage for 5 minutes', k: 80 },
+  { id: 'luck', name: 'Lucky Potion', e: '🍀', desc: 'Much better crate odds for 5 minutes', k: 200 },
+  { id: 'zoom', name: 'Zoom Juice', e: '🥤', desc: 'Walk 50% faster for 5 minutes', k: 60 },
 ];
 const SHIRTS = [['Classic Blue', '#1e6bd6', 0], ['Tomato', '#e8424c', 500], ['Grass', '#26a65b', 500], ['Sunset', '#f39c12', 2000], ['Grape', '#8e44ad', 2000], ['Bubblegum', '#ff6fb5', 8000], ['Midnight', '#1b1f3a', 8000], ['Gold', '#f1c40f', 1e5], ['Snow', '#f4f7fb', 1e5], ['Lava', '#ff4000', 1e6]];
 const AURAS = [['None', null, 0], ['Fire', '#ff6a00', 1e6], ['Ice', '#7fe7ff', 1e6], ['Toxic', '#7dff3a', 2e7], ['Gold', '#ffd700', 5e8], ['Rainbow', 'rainbow', 1e10],
   ['Void', '#8a2be2', 0, 1], ['Starlight', '#fffbe0', 0, 3], ['Solar', '#ff9a00', 0, 5], ['Eclipse', '#ff2a6d', 0, 10], ['Prism', 'rainbow', 0, 25]]; // the last five come from ascending
+// Hats sit on your head, trails follow your feet while you move. Everyone in your server sees both.
+const HATS = [['None', null, 0], ['Baseball Cap', '#e8424c', 1e4], ['Party Hat', '#ff6fb5', 5e4], ['Chef Hat', '#ffffff', 2e5], ['Top Hat', '#1b1b22', 1e6], ['Viking Helmet', '#9aa3ad', 5e6], ['Wizard Hat', '#6b3ad6', 3e7], ['Crown', '#ffd700', 2e8], ['Halo', '#fff6a0', 1e9]];
+const TRAILS = [['None', null, 0], ['Sparkles', '#ffffff', 2e4], ['Bubbles', '#7fe7ff', 1e5], ['Hearts', '#ff5a8a', 5e5], ['Fire', '#ff6a00', 3e6], ['Toxic', '#7dff3a', 2e7], ['Gold Dust', '#ffd700', 1e8], ['Rainbow', 'rainbow', 1e9]];
+// Lucky Wheel prizes (w = weight)
+const WHEEL = [
+  { w: 34, name: 'Half your spin back', e: '🪙', f: c => ({ coins: c * 0.5 }) },
+  { w: 25, name: 'Double your spin', e: '💰', f: c => ({ coins: c * 2 }) },
+  { w: 10, name: '5× your spin', e: '💎', f: c => ({ coins: c * 5 }) },
+  { w: 2, name: 'JACKPOT 25×', e: '🎰', f: c => ({ coins: c * 25 }) },
+  { w: 12, name: 'Silver Crate accessory', e: '🎁', f: () => ({ crate: 1 }) },
+  { w: 4, name: 'Gold Crate accessory', e: '💎', f: () => ({ crate: 2 }) },
+  { w: 7, name: '3 minutes of 2× Gains', e: '🧪', f: () => ({ boost: 'gain' }) },
+  { w: 6, name: '3 minutes of Lucky Potion', e: '🍀', f: () => ({ boost: 'luck' }) },
+];
 const ZONES = [
   { id: 'park', name: 'Spawn Park', x: 0, z: 0, w: 130, d: 130, color: '#5cbf4a', need: {}, food: 1, lift: 1, run: 1, safe: true },
   { id: 'snack', name: 'Snack Street', x: -300, z: 0, w: 190, d: 180, color: '#f2a33a', need: { fat: 300 }, food: 3, lift: 1, run: 1, pad: 'eat', diff: 1 },
@@ -712,14 +739,14 @@ const PANTS = ['#2c3e50', '#1f3a93', '#3d3d3d', '#6b4226', '#145a32', '#4a235a']
 // ---------- Save ----------
 const KEY = 'chomp-pump-save-v1';
 const DEF = () => ({ fat: 0, str: 0, spd: 0, coins: 0, rebirths: 0, asc: 0, food: 0, weight: 0, shoe: 0, ownFood: [0], ownWeight: [0], ownShoe: [0],
-  gear: { mouth: 0, grip: 0, feet: 0, skin: 0, piggy: 0, reach: 0, auto: 0 }, boost: { gain: 0, coin: 0, iron: 0 },
-  name: '', world: 0, worldMax: 0, cleared: -1, shirt: 0, ownShirt: [0], aura: 0, ownAura: [0], kos: 0, bossKills: 0, bestLap: 0, muted: false,
+  gear: { mouth: 0, grip: 0, feet: 0, skin: 0, piggy: 0, reach: 0, auto: 0 }, boost: { gain: 0, coin: 0, iron: 0, luck: 0, zoom: 0 },
+  name: '', world: 0, worldMax: 0, cleared: -1, shirt: 0, ownShirt: [0], aura: 0, ownAura: [0], hat: 0, ownHat: [0], trail: 0, ownTrail: [0], kos: 0, bossKills: 0, bestLap: 0, muted: false,
   rolls: { food: {}, weights: {}, shoes: {} }, acc: [], accEq: [], invCap: 8, eqSlots: 3, phys: {},
   perks: {}, title: 0, q: null, chestDay: '', kothT: 0, raids: 0, questsDone: 0 });
 const S = DEF();
 try {
   const d = JSON.parse(localStorage.getItem(KEY) || 'null');
-  if (d) { const def = DEF(); Object.assign(S, d); S.gear = Object.assign(def.gear, d.gear || {}); S.boost = Object.assign(def.boost, d.boost || {}); for (const k of ['ownFood', 'ownWeight', 'ownShoe', 'ownShirt', 'ownAura']) if (!Array.isArray(S[k])) S[k] = [0];
+  if (d) { const def = DEF(); Object.assign(S, d); S.gear = Object.assign(def.gear, d.gear || {}); S.boost = Object.assign(def.boost, d.boost || {}); for (const k of ['ownFood', 'ownWeight', 'ownShoe', 'ownShirt', 'ownAura', 'ownHat', 'ownTrail']) if (!Array.isArray(S[k])) S[k] = [0];
     S.rolls = Object.assign(def.rolls, d.rolls || {}); for (const k of ['acc', 'accEq']) if (!Array.isArray(S[k])) S[k] = []; if (!S.phys || typeof S.phys !== 'object') S.phys = {}; if (!S.perks || typeof S.perks !== 'object') S.perks = {}; }
 } catch (e) {}
 // Ascension tree: every ascension gives 1 point. Perks stay forever.
@@ -1395,7 +1422,29 @@ const ABIL_CD = { punch: 0.45, pound: 6, charge: 4, upper: 3 };
 const aura = new THREE.Group(); P.av.root.add(aura);
 const auraBits = [];
 for (let i = 0; i < 10; i++) { const m = new THREE.Mesh(BOX, new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0.85 })); m.scale.setScalar(0.35); aura.add(m); auraBits.push(m); }
+function hatMesh(i) {
+  const g = new THREE.Group(), c = HATS[i][1];
+  if (i === 1) { mesh(CYL, c, 1.02, 0.35, 1.02, 0, 0.62, 0, g); mesh(BOX, c, 0.9, 0.06, 0.55, 0, 0.47, 0.6, g); }
+  else if (i === 2) { mesh(new THREE.ConeGeometry(0.5, 1, 16), c, 0.8, 1.1, 0.8, 0, 1.05, 0, g); mesh(SPH, '#ffd84a', 0.25, 0.25, 0.25, 0, 1.62, 0, g); }
+  else if (i === 3) { mesh(CYL, c, 0.9, 0.6, 0.9, 0, 0.8, 0, g); mesh(SPH, c, 1.2, 0.7, 1.2, 0, 1.2, 0, g); }
+  else if (i === 4) { mesh(CYL, c, 1.5, 0.08, 1.5, 0, 0.54, 0, g); mesh(CYL, c, 0.85, 1.1, 0.85, 0, 1.1, 0, g); mesh(CYL, '#c0392b', 0.87, 0.18, 0.87, 0, 0.7, 0, g); }
+  else if (i === 5) { mesh(SPH, c, 1.1, 0.8, 1.1, 0, 0.5, 0, g); for (const sx of [-1, 1]) { const h = mesh(new THREE.ConeGeometry(0.5, 1, 10), '#f4ecd8', 0.25, 0.8, 0.25, sx * 0.65, 0.85, 0, g); h.rotation.z = -sx * 0.6; } }
+  else if (i === 6) { mesh(CYL, c, 1.6, 0.08, 1.6, 0, 0.54, 0, g); const k = mesh(new THREE.ConeGeometry(0.5, 1, 16), c, 0.9, 1.6, 0.9, 0, 1.35, 0, g); k.rotation.z = 0.15; }
+  else if (i === 7) { mesh(CYL, c, 0.95, 0.35, 0.95, 0, 0.66, 0, g); for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; mesh(new THREE.ConeGeometry(0.5, 1, 4), c, 0.22, 0.4, 0.22, Math.sin(a) * 0.4, 1.0, Math.cos(a) * 0.4, g); } mesh(SPH, '#e8424c', 0.16, 0.16, 0.16, 0, 0.7, 0.47, g); }
+  else if (i === 8) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.07, 8, 24), new THREE.MeshBasicMaterial({ color: c })); r.rotation.x = Math.PI / 2; r.position.y = 1.05; g.add(r); }
+  return g;
+}
+function setHat(av, i) {
+  if (av.hatI === i) return; av.hatI = i;
+  if (av.hat) { av.head.remove(av.hat); av.hat = null; }
+  if (i > 0 && HATS[i]) { av.hat = hatMesh(i); av.head.add(av.hat); }
+}
+function trailPuff(x, z, scale, i) {
+  const c = TRAILS[i]?.[1]; if (!c) return;
+  burst(x, 0.6 * scale, z, c === 'rainbow' ? `hsl(${Math.floor(Math.random() * 360)},100%,60%)` : c, 1, 2 * Math.sqrt(scale), 0.35 * scale, -2, 1.1);
+}
 function refreshLook() {
+  setHat(P.av, S.hat | 0);
   P.av.mShirt.color.set(SHIRTS[S.shirt][1]);
   P.av.mShoe.color.set(SHOE_COLORS[S.shoe]);
   const a = AURAS[S.aura][1]; aura.visible = !!a;
@@ -1838,6 +1887,7 @@ function runTrain(dt, moving) {
   runPopT += dt;
   if (runPopT > 1 && runPop > 0) { pop(`+${fmt(runPop)} Speed`, '#5fdcff', P.x, P.y + 5.8 * P.av.scale, P.z); runPop = 0; runPopT = 0; }
   if (Math.random() < dt * 12) burst(P.x, 0.3, P.z, '#d8cfc0', 1, 3 * Math.sqrt(P.av.scale), 0.4 * P.av.scale, 10, 0.5);
+  if (S.trail && Math.random() < dt * 18) trailPuff(P.x, P.z, P.av.scale, S.trail);
 }
 
 // ---------- Combat ----------
@@ -2058,7 +2108,7 @@ const crateCost = C => Math.floor(C.k * Math.max(1, bestGains()) * mult() * 0.5)
 const invCost = () => Math.floor(5000 * Math.pow(3, (S.invCap - 8) / 4));
 const slotCost = () => Math.floor(50000 * Math.pow(10, S.eqSlots - 3));
 function openCrate(C) {
-  qAdd('crate'); const r = rollRarity(C.luck + 0.5 * perk('luck')), id = pick(CRATE_POOL), A = ACCS[id], Rr = RARITIES[r];
+  qAdd('crate'); const r = rollRarity(C.luck + 0.5 * perk('luck') + (S.boost.luck > 0 ? 2 : 0)), id = pick(CRATE_POOL), A = ACCS[id], Rr = RARITIES[r];
   const a = { id, r, q: +rand(0.85, 1.15).toFixed(2) }; S.acc.push(a);
   if (S.accEq.length < eqN()) { S.accEq.push(S.acc.length - 1); dirtyBonus(); }
   if (r >= 4) feed(`pulled a LEGENDARY ${A.name} from a ${C.name}`);
@@ -2111,14 +2161,42 @@ function buy(kind, i) {
     const b = BOOSTS[i], cost = boostCost(b);
     if (S.coins < cost) return;
     S.coins -= cost; S.boost[b.id] += 300; sfx.buy(); toast(`${b.name} active!`, '#d9a6ff');
-  } else if (kind === 'shirt' || kind === 'aura') {
-    const list = kind === 'shirt' ? SHIRTS : AURAS, own = kind === 'shirt' ? S.ownShirt : S.ownAura;
+  } else if (kind === 'wheel') {
+    const cost = wheelCost(); if (S.coins < cost || wheelSpin > 0) return;
+    S.coins -= cost; spinWheel(cost); return;
+  } else if (kind === 'shirt' || kind === 'aura' || kind === 'hat' || kind === 'trail') {
+    const list = { shirt: SHIRTS, aura: AURAS, hat: HATS, trail: TRAILS }[kind], own = S[{ shirt: 'ownShirt', aura: 'ownAura', hat: 'ownHat', trail: 'ownTrail' }[kind]];
     if (own.includes(i)) S[kind] = i;
     else if (S.coins >= list[i][2]) { S.coins -= list[i][2]; own.push(i); S[kind] = i; sfx.buy(); }
     else return;
     refreshLook();
   }
   save(); renderShop(); refreshHotbar();
+}
+// Lucky Wheel: costs more as you get stronger, so it stays a gamble at every stage
+const wheelCost = () => Math.floor(Math.max(2000, bestGains() * mult() * 300));
+let wheelSpin = 0;
+function spinWheel(cost) {
+  const t = WHEEL.reduce((a, P2) => a + P2.w, 0); let x = Math.random() * t, prize = WHEEL[0];
+  for (const P2 of WHEEL) { x -= P2.w; if (x < 0) { prize = P2; break; } }
+  wheelSpin = 1.2; sfx.buy(); toast('🎡 Spinning…', '#ffd84a'); renderShop();
+  setTimeout(() => {
+    wheelSpin = 0; const r = prize.f(cost);
+    if (r.coins) addCoins(r.coins);
+    if (r.crate) { if (S.acc.length < invN()) openCrate(CRATES[r.crate]); else addCoins(cost * 3); }
+    if (r.boost) S.boost[r.boost] += 180;
+    banner(`${prize.e} ${prize.name.toUpperCase()}!`, r.coins ? `+🪙 ${fmt(r.coins)}` : r.crate && S.acc.length > invN() - 1 ? 'Check your Inventory' : '', prize.w <= 4 ? '#ff4fd8' : '#ffd84a');
+    if (prize.w <= 2) feed(`hit the JACKPOT on the Lucky Wheel`);
+    (prize.w <= 10 ? sfx.win : sfx.buy)(); save(); renderShop();
+  }, 1200);
+}
+// Polishing rerolls an accessory's quality (its % bonus), from 0.9x to 1.3x
+const polishCost = a => Math.floor(crateCost(CRATES[0]) * 0.6 * Math.pow(a.r + 1, 2));
+function polish(a) {
+  const cost = polishCost(a); if (S.coins < cost || ACCS[a.id]?.unique) return;
+  S.coins -= cost; const old = a.q || 1; a.q = +rand(0.9, 1.3).toFixed(2); dirtyBonus(); save(); sfx.buy();
+  toast(`✨ Polished: quality ${old.toFixed(2)} → ${a.q.toFixed(2)} (+${Math.round(accValue(a) * 100)}% ${ACCS[a.id].what})`, a.q >= old ? '#4fdc6a' : '#ff8a8a');
+  renderInv();
 }
 // How many rebirths in a row you can afford (each one costs 3× the last)
 function rebirthsAffordable(max = 1e9) { let n = 0, need = 0; const t = S.fat + S.str + S.spd; while (n < max && need + rebirthNeed(S.rebirths + n) <= t) { need += rebirthNeed(S.rebirths + n); n++; } return n; }
@@ -2208,6 +2286,13 @@ function renderShop() {
       for (const f of [0.25, 0.5, 1]) { const btn = document.createElement('button'); btn.textContent = f === 1 ? 'All' : f * 100 + '%'; btn.disabled = S[k] < 1; btn.onclick = () => buy('sell', [k, f]); row.appendChild(btn); }
       L.appendChild(row);
     }
+  } else if (shopTab === 'extras') {
+    const tip = document.createElement('div'); tip.className = 'coinline'; tip.style.color = '#cfe8ff';
+    tip.textContent = 'Spin the Lucky Wheel for coins, accessories or potions. Polish accessories in your Inventory (I) to reroll their bonus.'; L.appendChild(tip);
+    const cost = wheelCost(), row = document.createElement('div'); row.className = 'item';
+    row.innerHTML = `<div class="e">🎡</div><div class="t"><b>Lucky Wheel</b><span>${WHEEL.map(P2 => P2.e + ' ' + P2.name).join(' · ')}</span></div>`;
+    const btn = document.createElement('button'); btn.textContent = wheelSpin > 0 ? 'Spinning…' : `Spin 🪙 ${fmt(cost)}`; btn.disabled = S.coins < cost || wheelSpin > 0;
+    btn.onclick = () => buy('wheel'); row.appendChild(btn); L.appendChild(row);
   } else if (shopTab === 'boosts') {
     BOOSTS.forEach((b, i) => {
       const cost = boostCost(b), left = S.boost[b.id];
@@ -2237,6 +2322,16 @@ function renderShop() {
       if (has) { btn.textContent = S.aura === i ? 'On' : 'Use'; btn.className = 'eq'; btn.disabled = S.aura === i; } else { btn.textContent = `🪙 ${fmt(cost)}`; btn.disabled = S.coins < cost; }
       btn.onclick = () => buy('aura', i); row.appendChild(btn); L.appendChild(row);
     });
+    for (const [kind, list, title, cur, own, what] of [['hat', HATS, 'Hat', S.hat, S.ownHat, 'Sits on your head'], ['trail', TRAILS, 'Trail', S.trail, S.ownTrail, 'Follows your feet while you move']]) {
+      head(title);
+      list.forEach(([n, c, cost], i) => {
+        const has = own.includes(i), row = document.createElement('div'); row.className = 'item';
+        row.innerHTML = `<div class="swatch" style="background:${c === 'rainbow' ? 'linear-gradient(90deg,red,orange,yellow,lime,cyan,blue,violet)' : c || 'transparent'}"></div><div class="t"><b>${n}</b><span>${c ? what : 'Nothing'}</span></div>`;
+        const btn = document.createElement('button');
+        if (has) { btn.textContent = cur === i ? 'On' : 'Use'; btn.className = 'eq'; btn.disabled = cur === i; } else { btn.textContent = `🪙 ${fmt(cost)}`; btn.disabled = S.coins < cost; }
+        btn.onclick = () => buy(kind, i); row.appendChild(btn); L.appendChild(row);
+      });
+    }
   }
   const html = L.innerHTML;
   if (html !== L0.dataset.h) { L0.dataset.h = html; L0.replaceChildren(...L.childNodes); L0.scrollTop = st; }
@@ -2294,6 +2389,7 @@ function renderInv() {
     wb.onclick = () => { if (worn) S.accEq = S.accEq.filter(x => x !== i); else if (S.accEq.length < eqN()) S.accEq.push(i); dirtyBonus(); save(); renderInv(); };
     row.appendChild(wb);
     const same = S.acc.filter(x => x.id === a.id && x.r === a.r);
+    if (!A.unique) { const pb = document.createElement('button'); const pc = polishCost(a); pb.textContent = `Polish 🪙${fmt(pc)}`; pb.title = `Quality ${(a.q || 1).toFixed(2)} · reroll it (0.90 to 1.30)`; pb.disabled = S.coins < pc; pb.onclick = () => polish(a); row.appendChild(pb); }
     if (!A.unique && a.r < 5 && same.length >= 3) { const fb = document.createElement('button'); fb.className = 'eq'; fb.style.background = RARITIES[a.r + 1].c; fb.textContent = `Forge 3 → ${RARITIES[a.r + 1].name}`; fb.onclick = () => forge(a); row.appendChild(fb); }
     if (!A.unique) { const sb = document.createElement('button'); const val = Math.floor(crateCost(CRATES[0]) * 0.3 * (1 + a.r * a.r)); sb.textContent = `Scrap 🪙${fmt(val)}`;
       sb.onclick = () => { S.acc.splice(i, 1); S.accEq = S.accEq.filter(x => x !== i).map(x => x > i ? x - 1 : x); addCoins(val); dirtyBonus(); save(); renderInv(); }; row.appendChild(sb); }
@@ -2605,7 +2701,7 @@ function updatePlayer(dt) {
   const m = Math.hypot(ix, iz); if (m > 1) { ix /= m; iz /= m; }
   const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw);
   let mx = fx * -iz + -fz * ix, mz = fz * -iz + fx * ix;
-  let spd = speedOf(P) * (1 + bonus('walk')) * (evOn('grav') ? 1.4 : 1);
+  let spd = speedOf(P) * (1 + bonus('walk')) * (S.boost.zoom > 0 ? 1.5 : 1) * (evOn('grav') ? 1.4 : 1);
   if (P.dash > 0) {
     P.dash -= dt; mx = Math.sin(P.yaw); mz = Math.cos(P.yaw); spd *= 3.2;
     if (Math.random() < 0.6) burst(P.x, 1, P.z, '#ffffff', 1, 4, 0.5 * P.av.scale, 5, 0.4);
@@ -2866,7 +2962,7 @@ function route(msg) {
 }
 function myState() {
   return { id: NET.id, n: S.name, x: +P.x.toFixed(2), y: +P.y.toFixed(2), z: +P.z.toFixed(2), r: +P.yaw.toFixed(3), f: S.fat, s: S.str, p: S.spd, rb: S.rebirths,
-    w: S.world, ti: S.title | 0, sh: S.shirt, au: S.aura, sk: S.shoe, it: P.av.itemKey, u: NET.useN, uk: P.av.useKind, ko: P.ko > 0 ? 1 : 0, hp: Math.round(P.hp), po: P.av.pose, m: P.moving ? 1 : 0 };
+    w: S.world, ti: S.title | 0, ht: S.hat | 0, tr: S.trail | 0, sh: S.shirt, au: S.aura, sk: S.shoe, it: P.av.itemKey, u: NET.useN, uk: P.av.useKind, ko: P.ko > 0 ? 1 : 0, hp: Math.round(P.hp), po: P.av.pose, m: P.moving ? 1 : 0 };
 }
 function onNet(d, c) {
   if (!d || typeof d !== 'object') return;
@@ -2946,7 +3042,7 @@ function updateRemote(st) {
   r.name = cleanName(st.n);
   for (const k of ['x', 'y', 'z', 'r', 'f', 's', 'p', 'hp']) st[k] = Number.isFinite(+st[k]) ? +st[k] : 0;
   r.tx = st.x; r.ty = st.y; r.tz = st.z; r.tyaw = st.r;
-  r.ti = titleName(st.ti | 0); r.rb = Math.max(0, st.rb | 0); r.w = st.w | 0; r.fat = Math.max(0, st.f); r.str = Math.max(0, st.s); r.spd = Math.max(0, st.p); r.ko = st.ko; r.hp = st.hp; r.moving = st.m; r.av.pose = st.po || '';
+  r.ti = titleName(st.ti | 0); setHat(r.av, clamp(st.ht | 0, 0, HATS.length - 1)); r.trail = clamp(st.tr | 0, 0, TRAILS.length - 1); r.rb = Math.max(0, st.rb | 0); r.w = st.w | 0; r.fat = Math.max(0, st.f); r.str = Math.max(0, st.s); r.spd = Math.max(0, st.p); r.ko = st.ko; r.hp = st.hp; r.moving = st.m; r.av.pose = st.po || '';
   const t = st.f + st.s + st.p;
   if (Math.abs(t - r.shapeT) > Math.max(0.5, t * 0.003)) { shape(r.av, st.f, st.s, st.p); r.shapeT = t; }
   r.av.mShirt.color.set(SHIRTS[st.sh]?.[1] || '#1e6bd6'); r.av.mShoe.color.set(SHOE_COLORS[st.sk] || '#3d8bff');
@@ -2968,6 +3064,7 @@ function updateRemotes(dt) {
     if (r.w !== S.world) { r.tag.style.display = 'none'; continue; }
     r.av.body.rotation.x = r.ko ? Math.max(-Math.PI / 2, r.av.body.rotation.x - dt * 6) : 0;
     animAvatar(r.av, dt, r.moving && r.y < 0.05, speedOf(r));
+    if (r.trail && r.moving && r.y < 0.05 && Math.random() < dt * 18) trailPuff(r.x, r.z, r.av.scale, r.trail);
     const s = toScreen(r.x, r.y + 5.6 * r.av.scale + 0.8, r.z);
     if (!s.ok || s.x < -80 || s.x > innerWidth + 80 || s.y < -20 || camera.position.distanceTo(r.av.root.position) > 400 * Math.max(1, P.av.scale / 3)) { r.tag.style.display = 'none'; continue; }
     r.tag.style.display = ''; r.tag.style.left = s.x + 'px'; r.tag.style.top = s.y + 'px';
