@@ -155,6 +155,7 @@
     .tabs button { flex: 1; border: 0; border-radius: 10px; padding: 8px 4px; font: 700 14px 'Fredoka', sans-serif; background: rgba(255,255,255,.1); color: #fff; cursor: pointer; white-space: nowrap; }
     .tabs button.on { background: var(--blue); }
     #shoplist { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
+    #shoplist, #phys-list, #inv-list, #rlist, #plist { overflow-y: auto; min-height: 0; flex: 1 1 auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-right: 4px; }
     .coinline { text-align: center; font-weight: 700; color: var(--coin); }
     .item { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.07); border-radius: 12px; padding: 8px 10px; }
     .item .e { font-size: 28px; width: 40px; text-align: center; }
@@ -223,6 +224,10 @@
 
   <script type="application/json" id="patch-notes">
   [
+    { "version": "0.10.1", "date": "2026-12-11", "title": "Scroll fix",
+      "notes": [
+        "Fixed the Physiques, Inventory, Realms and Players menus not scrolling when the list is longer than the screen (on phones too)."
+      ] },
     { "version": "0.10", "date": "2026-12-11", "title": "Loot, physiques and selling",
       "notes": [
         "Buy any food, weight or shoes in any order. No more buying the one before first.",
@@ -1887,10 +1892,11 @@ function checkPhysiques() {
 function renderPhys() {
   const sh = statShares();
   $('phys-now').innerHTML = `<b>Your mix:</b> 🍔 ${sh[0].toFixed(0)}% · 💪 ${sh[1].toFixed(0)}% · ⚡ ${sh[2].toFixed(0)}%<div class="mix"><i style="width:${sh[0]}%;background:#ffb02e"></i><i style="width:${sh[1]}%;background:#ff6b78"></i><i style="width:${sh[2]}%;background:#3fd0ff"></i></div>`;
-  $('phys-list').innerHTML = PHYSIQUES.map(Ph => {
+  const ph = PHYSIQUES.map(Ph => {
     const done = S.phys[Ph.id], off = physCloseness(Ph), pct = done ? 100 : Math.max(0, 100 - Math.max(0, off - PHYS_TOL) * 2.2), A = ACCS[Ph.reward];
     return `<div class="item rar${done ? ' worn' : ''}" style="--c:${done ? '#4fdc6a' : '#6c5ce7'}"><div class="e">${done ? '✅' : Ph.e}</div><div class="t"><b>${Ph.name}</b><span>${Ph.desc} · needs 🍔 ${Ph.t[0]}% 💪 ${Ph.t[1]}% ⚡ ${Ph.t[2]}%<br>Reward: ${A.e} ${A.name} (+${Math.round(A.fixed * 100)}% ${A.what})</span><div class="pbar"><i style="width:${pct}%"></i></div></div></div>`;
   }).join('');
+  if ($('phys-list').dataset.h !== ph) { $('phys-list').dataset.h = ph; $('phys-list').innerHTML = ph; }
 }
 let physT = 0;
 function realmInfo(Wd) { return Wd.inf ? `No caps at all · gains ×${fmt(Wd.gain)} · grow almost without end` : `Gains ×${Wd.gain} · max ${fmt(Wd.cap.fat)} Fat / Strength`; }
