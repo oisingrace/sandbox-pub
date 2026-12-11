@@ -207,6 +207,11 @@
 
   <script type="application/json" id="patch-notes">
   [
+    { "version": "0.8", "date": "2026-12-11", "title": "Shape by balance",
+      "notes": [
+        "Your look now comes from the balance of Fat vs Strength (and Speed), not how much you have. All fat makes you round, all strength makes you ripped, and a mix makes you a big strongman. How much you have only sets your size.",
+        "Rebirthing (and ascending) now also resets your Gear upgrades, including Auto Train."
+      ] },
     { "version": "0.7.3", "date": "2026-12-11", "title": "Server scan + connecting fix",
       "notes": [
         "New Scan servers button in the Players panel (P). It checks servers 1 to 8 and shows how many players are on each, so you can jump to a busy one.",
@@ -965,7 +970,10 @@ const sizeOf = (fat, str) => Math.min(40 * W().ws, (1 + Math.pow(Math.log10(1 + 
 function shape(av, fat, str, spd = 0) {
   const sizeFat = fat, sizeStr = str;
   fat = relStat(fat, 'fat'); str = relStat(str, 'str'); spd = relStat(spd, 'spd');
-  const fF = Math.min(3, Math.log10(1 + fat / 15) * 0.75), sF = Math.min(3, Math.log10(1 + str / 15) * 0.75), pF = Math.min(3, Math.log10(1 + spd / 15) * 0.75);
+  // Looks come from the balance of Fat vs Strength vs Speed, not the amount (the amount only sets your size).
+  // The first few hundred points fade the look in so a brand-new player starts plain.
+  const T = fat + str + spd, I = Math.min(1, T / 300), sh = v => T > 0 ? v / T : 0;
+  const fF = 3 * I * Math.min(1, sh(fat) * 1.6), sF = 3 * I * Math.min(1, sh(str) * 1.6), pF = 3 * I * Math.min(1, sh(spd) * 2);
   const M = av.M;
   const tw = 2 * (1 + 0.3 * fF + 0.28 * sF), td = 1 + 0.45 * fF + 0.3 * sF;
   av.torso.scale.set(tw * (1 - 0.06 * sF), 2 + 0.1 * fF, td);
@@ -1508,6 +1516,7 @@ function rebirthsAffordable(max = 1e9) { let n = 0, need = 0; const t = S.fat + 
 function wipeRun() {
   S.fat = 0; S.str = 0; S.spd = 0; S.coins = 0; capPrev = { fat: 0, str: 0, spd: 0 };
   S.food = S.weight = S.shoe = 0; S.ownFood = [0]; S.ownWeight = [0]; S.ownShoe = [0];
+  for (const k in S.gear) S.gear[k] = 0; autoOn = false; $("auto").classList.remove("on");
   P.x = 0; P.z = 8 * curWS; P.y = 0; P.hp = 100; P.invuln = 2; P.kx = P.kz = 0;
   if (contest) endContest(false);
   reshapeP(true); refreshLook(); refreshHotbar();
