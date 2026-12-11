@@ -237,6 +237,14 @@
   <script type="application/json" id="patch-notes">
   [
   {
+    "version": "0.12.1",
+    "date": "2026-12-11",
+    "title": "Loading fix",
+    "notes": [
+      "Fixed the game not loading if you were last in the Infinite Realm."
+    ]
+  },
+  {
     "version": "0.12",
     "date": "2026-12-11",
     "title": "Endgame update",
@@ -2968,7 +2976,7 @@ function updateRemotes(dt) {
     r.tagHp.style.width = r.hp + '%';
   }
 }
-const sameWorld = () => [...NET.remotes.values()].filter(r => r.w === S.world);
+function sameWorld() { try { return [...NET.remotes.values()].filter(r => r.w === S.world); } catch (e) { return []; } } // safe before the network code has loaded
 const targets = () => NET.remotes.size ? [...bots, ...sameWorld()] : bots;
 
 // ---------- Loop ----------
