@@ -50,6 +50,12 @@
 
     /* Leaderboard + minimap, top right */
     #right { position: fixed; top: 12px; right: 12px; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; pointer-events: none; }
+    #feed { width: 230px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
+    #feed div { background: rgba(0,0,0,.45); border-radius: 10px; padding: 4px 9px; font-size: 12.5px; font-weight: 600; text-align: right; transition: opacity 1s; }
+    #feed div b { color: #7fd8ff; }
+    body.touch #feed { width: 170px; } body.touch #feed div { font-size: 10.5px; }
+    #evt { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.5); border-radius: 12px; padding: 5px 14px; font-weight: 700; font-size: 15px; pointer-events: none; }
+    #actbtn { position: fixed; bottom: 150px; left: 50%; transform: translateX(-50%); background: #ff8a1f; width: auto; padding: 0 16px; height: 44px; font-size: 15px; flex-direction: row; gap: 8px; }
     #board { width: 210px; background: rgba(0,0,0,.38); border-radius: 12px; padding: 8px 10px; font-size: 13px; }
     #board h3 { margin: 0 0 4px; font-size: 12px; letter-spacing: .08em; color: var(--dim); font-weight: 600; }
     #board .row { display: flex; gap: 6px; padding: 1px 0; }
@@ -228,6 +234,15 @@
 
   <script type="application/json" id="patch-notes">
   [
+    { "version": "0.11", "date": "2026-12-11", "title": "Events, bosses and a live feed",
+      "notes": [
+        "The Colossus now has the max stats of the land it's in (in the Infinite Realm it matches the biggest player there).",
+        "Infinite Realm: roaming bosses now spawn at random, anywhere from 0.5× to 3× the biggest player. They wander off after a few minutes.",
+        "New live feed under the minimap shows what real players in your server are achieving: rebirths, ascensions, physiques, Legendary rolls, boss kills and maxed-out lands.",
+        "Every realm now has its own events every few minutes: Home Town has Snack Rain and Coin Rush, Big Land has Meteor Shower and the Golden Giant, Titan Realm has Low Gravity and Crystal Surge, and the Infinite Realm has Boss Storm and Void Rift.",
+        "When you're in an area with a contest, a button lets you start it from anywhere in that area.",
+        "The Infinite Realm has its own neon scenery now instead of Titan Realm's."
+      ] },
     { "version": "0.10.2", "date": "2026-12-11", "title": "Realm rules + tidier buttons",
       "notes": [
         "Realm travel limits now always apply, in the Realms menu and at portals: you need the realm's rebirths (even after ascending) and to have maxed out the realm before it.",
@@ -387,6 +402,7 @@
     <div id="right">
       <div id="board" class="outline"><h3>BIGGEST PLAYERS</h3><div id="rows"></div></div>
       <canvas id="mini" width="340" height="340"></canvas>
+      <div id="feed"></div>
     </div>
     <div id="side">
       <button class="bigbtn b-shop" data-open="shop"><span>🛒</span>Shop</button>
@@ -398,6 +414,8 @@
       <button class="bigbtn b-phys" data-open="physiques"><span>🧬</span>Physiques</button>
     </div>
     <button class="bigbtn" id="mtoggle">☰</button>
+    <div id="evt" class="outline hidden"></div>
+    <button class="bigbtn hidden" id="actbtn"></button>
     <div id="mside">
       <button class="bigbtn b-shop" data-open="shop"><span>🛒</span>Shop</button>
       <button class="bigbtn b-rebirth" data-open="rebirth"><span>🔁</span>Rebirth</button>
@@ -664,7 +682,7 @@ function bonus(type) {
 const dirtyBonus = () => { bonusCache = null; };
 const itemRoll = (kind, i) => S.rolls[kind]?.[i] || { r: 0, a: null };
 const itemGain = (kind, i) => ({ food: FOODS, weights: WEIGHTS, shoes: SHOES })[kind][i].gain * RARITIES[itemRoll(kind, i).r].m;
-const coinBoost = () => (S.boost.coin > 0 ? 2 : 1) * (1 + 0.1 * S.gear.piggy) * (1 + bonus('coin'));
+const coinBoost = () => (evOn('coins') ? 2 : 1) * (S.boost.coin > 0 ? 2 : 1) * (1 + 0.1 * S.gear.piggy) * (1 + bonus('coin'));
 const cdFor = l => Math.max(0.12, 0.6 * Math.pow(0.88, l));
 const rebirthNeed = r => 2000 * Math.pow(3, r);
 const ASC_NEED = 15;
@@ -988,8 +1006,17 @@ const worldDecor = [null, new THREE.Group(), new THREE.Group()];
     if (i % 2) { for (let j = 0; j < 4; j++) { const h = rand(18, 50); const c = mesh(new THREE.ConeGeometry(1, 1, 5), new THREE.MeshLambertMaterial({ color: pick(['#b48cff', '#7fe7ff', '#ff8fd0']), emissive: '#2a1060' }), rand(4, 8), h, rand(4, 8), rand(-9, 9), h / 2, rand(-9, 9), g); c.rotation.z = rand(-0.25, 0.25); } }
     else { const y = rand(40, 90); mesh(new THREE.DodecahedronGeometry(1, 0), '#8a7fa8', rand(14, 22), rand(7, 11), rand(14, 22), 0, y, 0, g); mesh(new THREE.ConeGeometry(1, 1, 6), '#6c6290', rand(10, 16), rand(12, 20), rand(10, 16), 0, y - 12, 0, g).rotation.x = Math.PI; }
   }
-  worldDecor[1].visible = worldDecor[2].visible = false;
-  worldRoot.add(worldDecor[1], worldDecor[2]);
+  worldDecor[3] = new THREE.Group();
+  for (let i = 0; i < 34; i++) { // Infinite Realm: neon pillars, floating rings and hovering cubes
+    const q = spot(26); if (!q) continue; const [x, z] = q, g = new THREE.Group(); g.position.set(x, 0, z); worldDecor[3].add(g);
+    const col = pick(['#ff5af0', '#5af0ff', '#b48cff', '#fff35a']);
+    const neon = new THREE.MeshLambertMaterial({ color: col, emissive: col, emissiveIntensity: 0.7 });
+    if (i % 3 === 0) { const h = rand(30, 70); mesh(BOX, '#1b1430', 5, h, 5, 0, h / 2, 0, g); mesh(BOX, neon, 5.6, 2, 5.6, 0, h, 0, g); mesh(BOX, neon, 5.6, 1, 5.6, 0, h * 0.5, 0, g); }
+    else if (i % 3 === 1) { const r = new THREE.Mesh(new THREE.TorusGeometry(rand(8, 14), 1, 8, 32), neon); r.position.y = rand(25, 60); r.rotation.set(rand(0, 3), rand(0, 3), 0); g.add(r); }
+    else for (let k = 0; k < 3; k++) { const c = mesh(BOX, neon, rand(3, 7), rand(3, 7), rand(3, 7), rand(-10, 10), rand(15, 55), rand(-10, 10), g); c.rotation.set(rand(0, 3), rand(0, 3), rand(0, 3)); }
+  }
+  worldDecor[1].visible = worldDecor[2].visible = worldDecor[3].visible = false;
+  worldRoot.add(worldDecor[1], worldDecor[2], worldDecor[3]);
 }
 function updateSigns() {
   for (const Z of ZONES) { Z.signMat.map?.dispose(); Z.signMat.map = signTex([Z.name, Z.safe ? 'Safe zone · No fighting' : needText(Z) + '  ·  ' + multText(Z)], Z.color === '#2d2d3a' ? '#5b2bb0' : Z.color); Z.signMat.needsUpdate = true; }
@@ -1012,7 +1039,7 @@ function setWorld(w) {
   for (const Z of ZONES) { Z.x *= k; Z.z *= k; Z.w *= k; Z.d *= k; Z.need = Object.fromEntries(Object.entries(Z.base).map(([a, v]) => [a, v * WORLDS[w].gain])); }
   for (const p of PADS) { p.x *= k; p.z *= k; p.r *= k; if (p.a) { p.a *= k; p.b *= k; } }
   for (const p of PORTALS) { p.x *= k; p.z *= k; p.r *= k; p.side = 0; p.cd = 1.5; }
-  worldDecor.forEach((g, i) => { if (g) g.visible = i === w || (WORLDS[w].inf && i === 2); });
+  worldDecor.forEach((g, i) => { if (g) g.visible = i === w; });
   for (const g of GATES) { g.x *= k; g.z *= k; }
   for (const s of STATIONS) { s.x *= k; s.z *= k; }
   for (const p of PATHS) p.w *= k;
@@ -1023,6 +1050,8 @@ function setWorld(w) {
   camera.far = 9000 * nw; camera.updateProjectionMatrix();
   updateSigns();
   if (contest) endContest(false);
+  if (EV.cur) endEvent();
+  for (const b of [...bots]) if (b.roamer || b.golden) removeBot(b);
   P.x = 0; P.z = 8 * nw; P.y = 0; P.kx = P.kz = 0; P.vy = 0;
   reshapeP(true); lastSize = Math.floor(P.av.scale);
   for (const b of bots) { if (b.boss) setBossStats(b); else setBotStats(b, botTarget(b) * rand(0.6, 1)); spawnBot(b); }
@@ -1273,7 +1302,15 @@ function setBotStats(b, t) {
   const cap = W().cap; b.fat = Math.min(b.fat, cap.fat); b.str = Math.min(b.str, cap.str); b.spd = Math.min(b.spd, cap.spd);
   shape(b.av, b.fat, b.str, b.spd);
 }
-function setBossStats(b) { const t = Math.max(3e9 * W().gain, (S.fat + S.str) * 3); b.fat = t * 0.5; b.str = t * 0.5; b.spd = 5e8 * W().gain; shape(b.av, b.fat, b.str, b.spd); }
+// The Colossus has the land's max stats. In the Infinite Realm (no max) it matches the biggest player there.
+// Roaming bosses (Infinite Realm) are 0.5x to 3x the biggest player.
+function topPlayer() { let t = { fat: S.fat, str: S.str, spd: S.spd }; for (const r of sameWorld()) if (total(r) > total(t)) t = { fat: r.fat, str: r.str, spd: r.spd }; return t; }
+function setBossStats(b) {
+  if (b.roamer) { const t = Math.max(2e3, total(topPlayer())) * b.k; b.fat = t * 0.45; b.str = t * 0.45; b.spd = t * 0.1; }
+  else if (W().inf) { const t = topPlayer(); b.fat = Math.max(1e9, t.fat, t.str); b.str = b.fat; b.spd = Math.max(1e8, t.spd); }
+  else { const c = W().cap; b.fat = c.fat; b.str = c.str; b.spd = c.spd; }
+  shape(b.av, b.fat, b.str, b.spd);
+}
 function homePoint(b, inset = 0.4) { const Z = b.home; return { x: Z.x + rand(-Z.w, Z.w) * inset, z: Z.z + rand(-Z.d, Z.d) * inset }; }
 function spawnBot(b) {
   let p = homePoint(b, 0.45);
@@ -1324,6 +1361,80 @@ function fillCrowd() {
 fillCrowd();
 addBot('throne');
 let popT = rand(20, 40);
+const BOSS_NAMES = ['VOID TITAN', 'THE DEVOURER', 'MEGA MAULER', 'STAR EATER', 'IRON BEHEMOTH', 'THE ENDLESS'];
+function spawnRoamer() {
+  const homes = ZONES.filter(Z => !Z.safe && !Z.boss);
+  const b = addBot(pick(homes).id);
+  b.boss = true; b.roamer = true; b.k = rand(0.5, 3); b.name = pick(BOSS_NAMES); b.temper = 1; b.life = 180;
+  b.av.extra = 1.4; for (const m of [b.av.mShoe]) m.color.set('#ff2a2a');
+  setBossStats(b); spawnBot(b); b.tag.className = 'tag outline boss';
+  toast(`👹 ${b.name} (${b.k.toFixed(1)}× the top player) appeared in ${b.home.name}!`, '#ff6b6b');
+  return b;
+}
+function spawnGolden() {
+  const homes = ZONES.filter(Z => !Z.safe && !Z.boss);
+  const b = addBot(pick(homes).id);
+  b.golden = true; b.name = '✨ Golden Giant'; b.temper = 0;
+  b.av.root.traverse(o => { if (o.material?.color) { o.material = o.material.clone(); o.material.color.set('#ffd700'); o.material.emissive?.set?.('#6a4a00'); } });
+  setBotStats(b, 200 + (relStat(S.fat, 'fat') + relStat(S.str, 'str') + relStat(S.spd, 'spd')) * 1.5); spawnBot(b);
+  return b;
+}
+let roamT = rand(40, 90);
+// Realm events: each realm has its own, one every few minutes for 60 seconds
+const EVENTS = [
+  [{ id: 'snack', name: '🍩 Snack Rain', desc: 'Snacks are falling! Grab them for Fat', kind: 'pickups', stat: 'fat', col: '#ff6fb5' },
+   { id: 'coins', name: '🪙 Coin Rush', desc: 'Double coins for everything', kind: 'buff' }],
+  [{ id: 'meteor', name: '☄️ Meteor Shower', desc: 'Grab meteor chunks for Strength', kind: 'pickups', stat: 'str', col: '#ff7a2a' },
+   { id: 'golden', name: '✨ Golden Giant', desc: 'A golden giant is worth a fortune. Knock it out!', kind: 'golden' }],
+  [{ id: 'grav', name: '🌙 Low Gravity', desc: 'Jump way higher and move faster', kind: 'buff' },
+   { id: 'crystal', name: '💎 Crystal Surge', desc: 'Crystals give all three stats', kind: 'pickups', stat: 'all', col: '#7fe7ff' }],
+  [{ id: 'storm', name: '👹 Boss Storm', desc: 'Extra bosses are spawning', kind: 'bosses' },
+   { id: 'rift', name: '🌀 Void Rift', desc: 'Rift orbs give huge gains', kind: 'pickups', stat: 'all', col: '#ff5af0', k: 5 }],
+];
+var EV = { cur: null, t: 0, next: rand(90, 150), picks: [] };
+function evOn(id) { return !!EV && EV.cur?.id === id; }
+const PICK_GEO = new THREE.OctahedronGeometry(1, 0);
+function startEvent() {
+  const E = pick(EVENTS[S.world] || EVENTS[0]); EV.cur = E; EV.t = 60;
+  banner(E.name.toUpperCase(), E.desc, '#ffd84a'); sfx.win();
+  if (E.kind === 'golden') EV.gold = spawnGolden();
+  if (E.kind === 'bosses' && W().inf) { spawnRoamer(); spawnRoamer(); }
+}
+function endEvent() {
+  for (const q of EV.picks) worldRoot.parent.remove(q.m); EV.picks = [];
+  if (EV.gold && bots.includes(EV.gold) && EV.gold.ko <= 0) removeBot(EV.gold); EV.gold = null;
+  EV.cur = null; EV.next = rand(150, 240);
+}
+function updateEvents(dt) {
+  if (!EV.cur) { if ((EV.next -= dt) <= 0) startEvent(); $('evt').classList.add('hidden'); return; }
+  EV.t -= dt; $('evt').classList.remove('hidden'); $('evt').textContent = `${EV.cur.name} · ${Math.ceil(EV.t)}s`;
+  if (EV.t <= 0) return endEvent();
+  if (EV.cur.kind === 'pickups') {
+    const s = P.av.scale;
+    while (EV.picks.length < 24) {
+      const a = rand(0, 6.28), r = rand(8, 70) * Math.max(1, s / 2);
+      const m = new THREE.Mesh(PICK_GEO, new THREE.MeshLambertMaterial({ color: EV.cur.col, emissive: EV.cur.col, emissiveIntensity: 0.5 }));
+      m.scale.setScalar(0.9 * Math.max(1, s * 0.5)); const q = { m, x: P.x + Math.sin(a) * r, z: P.z + Math.cos(a) * r, y: rand(20, 50) * Math.max(1, s / 3) };
+      m.position.set(q.x, q.y, q.z); worldRoot.parent.add(m); EV.picks.push(q);
+    }
+    for (let i = EV.picks.length - 1; i >= 0; i--) {
+      const q = EV.picks[i]; q.y = Math.max(q.m.scale.x, q.y - dt * 35 * Math.max(1, s / 3)); q.m.position.y = q.y; q.m.rotation.y += dt * 3;
+      if (Math.hypot(q.x - P.x, q.z - P.z) < P.av.radius + q.m.scale.x * 1.5 && q.y < 6 * s) {
+        const g = bestGains() * mult() * gainBoost() * 15 * (EV.cur.k || 1);
+        if (EV.cur.stat === 'all') { S.fat += g / 3; S.str += g / 3; S.spd += g / 3; } else S[EV.cur.stat] += g;
+        pop(`+${fmt(g)} ${EV.cur.stat === 'all' ? 'All' : STAT_NAME[EV.cur.stat]}`, EV.cur.col, q.x, P.y + 6 * s, q.z); sfx.eat();
+        worldRoot.parent.remove(q.m); EV.picks.splice(i, 1);
+      } else if (Math.hypot(q.x - P.x, q.z - P.z) > 160 * Math.max(1, s / 2)) { worldRoot.parent.remove(q.m); EV.picks.splice(i, 1); }
+    }
+  }
+}
+function roamers(dt) {
+  for (const b of [...bots]) if (b.roamer && b.ko <= 0 && (b.life -= dt) <= 0) { toast(`${b.name} wandered off`, '#cfe8ff'); removeBot(b); }
+  if (!W().inf) { for (const b of [...bots]) if (b.roamer) removeBot(b); return; }
+  if ((roamT -= dt) > 0) return;
+  roamT = rand(60, 150);
+  if (bots.filter(b => b.roamer).length < 2) spawnRoamer();
+}
 function botPopulation(dt) {
   popT -= dt; if (popT > 0) return;
   popT = rand(18, 45);
@@ -1521,7 +1632,8 @@ function koBot(b) {
   b.ko = b.boss ? 60 : 5; b.state = 'ko'; b.hp = 0;
   const reward = b.boss ? bestGains() * mult() * 3000 * coinBoost() : (25 + total(b) * 0.1) * mult() * coinBoost();
   addCoins(reward); S.kos++;
-  if (b.boss) { S.bossKills++; banner('COLOSSUS DEFEATED!', `+${fmt(reward)} coins`, '#ffd84a'); sfx.win(); }
+  if (b.boss) { S.bossKills++; banner(`${b.name} DEFEATED!`, `+${fmt(reward)} coins`, '#ffd84a'); sfx.win(); feed(`defeated ${b.name} in ${W().name}`); }
+  if (b.golden) { const extra = reward * 40; addCoins(extra); banner('GOLDEN GIANT DOWN!', `+${fmt(extra + reward)} coins`, '#ffd84a'); sfx.win(); feed('knocked out the Golden Giant'); }
   else sfx.ko();
   pop(`KO! +${fmt(reward)} 🪙`, '#ffd84a', b.x, b.y + 6 * b.av.scale, b.z, 28);
   burst(b.x, b.y + 3 * b.av.scale, b.z, '#ffd84a', 16, 10 * Math.sqrt(b.av.scale), 0.35 * b.av.scale);
@@ -1547,6 +1659,12 @@ function hurtPlayer(b, dmg, kb = 1) {
 
 // ---------- Contests: eating, arm wrestling, races ----------
 let contest = null;
+// Contests can be started from a button anywhere in their area (it takes you to the pad)
+function zonePad() { const Z = zoneAt(P.x, P.z); return Z && PADS.find(p => p.zone === Z && p.type !== 'portal' && meets(Z, P)); }
+function startActivity() {
+  const p = zonePad(); if (!p || contest || P.ko > 0) return;
+  P.x = p.x; P.z = p.z; P.kx = P.kz = 0; interact();
+}
 function nearPad() { return PADS.find(p => Math.hypot(P.x - p.x, P.z - p.z) < p.r + P.av.radius * 0.6 && meets(p.zone, P)); }
 function interact() {
   if (!started || contest || P.ko > 0) return;
@@ -1656,6 +1774,7 @@ function openCrate(C) {
   const r = rollRarity(C.luck), id = pick(CRATE_POOL), A = ACCS[id], Rr = RARITIES[r];
   const a = { id, r, q: +rand(0.85, 1.15).toFixed(2) }; S.acc.push(a);
   if (S.accEq.length < S.eqSlots) { S.accEq.push(S.acc.length - 1); dirtyBonus(); }
+  if (r >= 4) feed(`pulled a LEGENDARY ${A.name} from a ${C.name}`);
   sfx.win(); banner(`${C.e} ${Rr.name.toUpperCase()}!`, `${A.e} ${A.name} · +${Math.round(accValue(a) * 100)}% ${A.what}`, Rr.c);
   burst(P.x, P.y + 6 * P.av.scale, P.z, Rr.c, 20 + r * 12, 10 * Math.sqrt(P.av.scale), 0.35 * P.av.scale);
 }
@@ -1673,6 +1792,7 @@ function buy(kind, i) {
     const Rr = RARITIES[R.r];
     sfx.buy(); toast(`${reroll ? 'Rerolled' : 'Got'} ${Rr.name.toUpperCase()} ${list[i].name}${R.a ? ' · ' + ASPECTS[R.a].name : ''}${reroll && old ? ` (was ${RARITIES[old.r].name})` : ''}`, Rr.c);
     burst(P.x, P.y + 6 * P.av.scale, P.z, Rr.c, 16 + R.r * 10, 8 * Math.sqrt(P.av.scale), 0.3 * P.av.scale);
+    if (R.r >= 4) feed(`rolled a LEGENDARY ${list[i].name}`);
     if (R.r >= 3) banner(`${Rr.name.toUpperCase()}!`, `${list[i].name} ×${Rr.m} gains${R.a ? ' · ' + ASPECTS[R.a].desc : ''}`, Rr.c);
     dirtyBonus();
   } else if (kind === 'gear') {
@@ -1728,14 +1848,14 @@ function wipeRun() {
 function rebirth(n) {
   const can = rebirthsAffordable(n === 'max' ? 1e9 : n);
   if (can < 1 || (n !== 'max' && can < n)) return;
-  S.rebirths += can; const before = S.worldMax; unlockWorlds();
+  S.rebirths += can; const before = S.worldMax; unlockWorlds(); feed(`rebirthed${can > 1 ? ' ×' + can : ''} (now ${S.rebirths})`);
   wipeRun(); if (S.world !== 0) setWorld(0); save(); closePanels(); sfx.grow();
   banner(`REBIRTH${can > 1 ? ' ×' + can : ''}!`, S.worldMax > before ? `New world unlocked: ${WORLDS[S.worldMax].name}! Max out your land to open its portal (see the minimap)` : `Everything you gain is now ×${fmt(mult())}`, '#d9a6ff');
   ring(0, 8, 30, 0xb15cff);
 }
 function ascend() {
   if (S.rebirths < ASC_NEED) return;
-  S.asc++; S.rebirths = 0; unlockWorlds();
+  S.asc++; S.rebirths = 0; unlockWorlds(); feed(`ASCENDED (ascension ${S.asc})!`);
   wipeRun(); if (S.world !== 0) setWorld(0); save(); closePanels(); sfx.win();
   banner('ASCENDED!', `Ascension ${S.asc} · everything ×${fmt(mult())}`, '#ffb36b');
   ring(0, 8, 50, 0xff9a3d);
@@ -1895,7 +2015,7 @@ function physCloseness(Ph) { const sh = statShares(); return Math.max(...Ph.t.ma
 function checkPhysiques() {
   if (S.fat + S.str + S.spd < PHYS_MIN) return;
   for (const Ph of PHYSIQUES) if (!S.phys[Ph.id] && physCloseness(Ph) <= PHYS_TOL) {
-    S.phys[Ph.id] = 1; giveUnique(Ph.reward); save(); sfx.win();
+    S.phys[Ph.id] = 1; giveUnique(Ph.reward); save(); sfx.win(); feed(`got the ${Ph.name} physique`);
     const A = ACCS[Ph.reward];
     banner(`${Ph.e} ${Ph.name.toUpperCase()} PHYSIQUE!`, `Unlocked ${A.e} ${A.name} (Mythic) · it's in your Inventory`, '#ff4fd8');
   }
@@ -1975,6 +2095,7 @@ document.querySelectorAll('[data-close]').forEach(b => b.onclick = closePanels);
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { shopTab = b.dataset.tab; $('shoplist').scrollTop = 0; renderShop(); });
 document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openPanel(b.dataset.open));
 $('net').onclick = () => openPanel('players');
+$('actbtn').onclick = startActivity;
 $('mtoggle').onclick = () => $('mside').classList.toggle('open');
 document.querySelectorAll('#mside [data-open]').forEach(b => b.addEventListener('click', () => $('mside').classList.remove('open')));
 $('p-scan').onclick = scanServers;
@@ -2023,6 +2144,8 @@ function updateUI(dt) {
   if (pad) $('prompt').innerHTML = `<b>${isTouch ? 'TAP' : 'E'}</b>${pad.cd > 0 ? 'Ready in ' + Math.ceil(pad.cd) + 's' : pad.type === 'portal' ? `${WORLDS[pad.world].e} ${WORLDS[pad.world].name}${pad.world === S.world ? ' (you are here)' : pad.world > S.worldMax ? ` · 🔒 ${WORLDS[pad.world].need} rebirths` : ''}` : pad.type === 'eat' ? 'Eating Contest' : pad.type === 'arm' ? 'Arm Wrestle' : 'Start race'}`;
   if (!$('shop').classList.contains('hidden')) renderShop();
   if (!$('rebirth').classList.contains('hidden')) renderRebirth();
+  { const zp = !contest && !pad && zonePad(); $('actbtn').classList.toggle('hidden', !zp);
+    if (zp) { const t = `🏆 ${zp.type === 'eat' ? 'Eating Contest' : zp.type === 'arm' ? 'Arm Wrestle' : 'Race'}${zp.cd > 0 ? ' · ' + Math.ceil(zp.cd) + 's' : ''}`; if ($('actbtn').textContent !== t) $('actbtn').textContent = t; } }
   drawMini();
 }
 // Minimap
@@ -2122,7 +2245,7 @@ function physics(e, dt, mx, mz, spd, wantJump) {
   const s = e.av.scale;
   e.x += (mx * spd + e.kx) * dt; e.z += (mz * spd + e.kz) * dt;
   const decay = Math.exp(-dt * 5); e.kx *= decay; e.kz *= decay;
-  const g = 50 * Math.sqrt(s);
+  const g = 50 * Math.sqrt(s) * (e === P && evOn('grav') ? 0.35 : 1);
   if (e.y <= 0 && wantJump) e.vy = 17 * Math.sqrt(s) * Math.sqrt(spdBonus(e));
   e.vy -= g * (e.pounding && e.vy < 0 ? 2.2 : 1) * dt; e.y += e.vy * dt;
   let landed = false;
@@ -2170,7 +2293,7 @@ function updatePlayer(dt) {
   const m = Math.hypot(ix, iz); if (m > 1) { ix /= m; iz /= m; }
   const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw);
   let mx = fx * -iz + -fz * ix, mz = fz * -iz + fx * ix;
-  let spd = speedOf(P) * (1 + bonus('walk'));
+  let spd = speedOf(P) * (1 + bonus('walk')) * (evOn('grav') ? 1.4 : 1);
   if (P.dash > 0) {
     P.dash -= dt; mx = Math.sin(P.yaw); mz = Math.cos(P.yaw); spd *= 3.2;
     if (Math.random() < 0.6) burst(P.x, 1, P.z, '#ffffff', 1, 4, 0.5 * P.av.scale, 5, 0.4);
@@ -2211,6 +2334,7 @@ function updateBot(b, dt) {
     b.y = Math.max(0, b.y + (b.vy -= 40 * dt) * dt);
     b.x += b.kx * dt; b.z += b.kz * dt; b.kx *= 0.95; b.kz *= 0.95;
     b.av.root.position.set(b.x, b.y, b.z);
+    if (b.ko <= 0 && (b.roamer || b.golden)) { removeBot(b); return; }
     if (b.ko <= 0) { if (b.boss) setBossStats(b); else { b.factor = clamp(b.factor * rand(0.7, 1.3), 0.1, 6); setBotStats(b, botTarget(b) * rand(0.5, 0.9)); } spawnBot(b); }
     b.tag.style.display = 'none';
     return;
@@ -2226,8 +2350,8 @@ function updateBot(b, dt) {
   }
   if (b.boss) {
     // The Colossus only cares about people in its throne room
-    const inThrone = zoneAt(P.x, P.z) === b.home;
-    if (inThrone && P.ko <= 0) { if (b.state !== 'chase') { b.state = 'chase'; banner('THE COLOSSUS AWAKENS', 'Jump over its shockwaves!', '#ff6b6b'); } b.timer = 5; }
+    const inThrone = b.roamer ? dP < 90 * Math.max(1, b.av.scale / 2) && !pSafe : zoneAt(P.x, P.z) === b.home;
+    if (inThrone && P.ko <= 0) { if (b.state !== 'chase') { b.state = 'chase'; banner(`${b.name} AWAKENS`, 'Jump over its shockwaves!', '#ff6b6b'); } b.timer = 5; }
     else if (b.state === 'chase') { b.state = 'wander'; b.timer = 2; }
     b.stomp = (b.stomp ?? 6) - dt;
     if (b.state === 'chase' && b.stomp <= 0) {
@@ -2280,7 +2404,7 @@ function updateBot(b, dt) {
   const moving = Math.hypot(mx, mz) > 0.1;
   if (moving) faceTo(b, Math.atan2(mx, mz), dt);
   physics(b, dt, mx, mz, spd, false);
-  if (b.boss) { const Z = b.home; b.x = clamp(b.x, Z.x - Z.w / 2 + b.av.radius, Z.x + Z.w / 2 - b.av.radius); b.z = clamp(b.z, Z.z - Z.d / 2 + b.av.radius, Z.z + Z.d / 2 - b.av.radius); }
+  if (b.boss && !b.roamer) { const Z = b.home; b.x = clamp(b.x, Z.x - Z.w / 2 + b.av.radius, Z.x + Z.w / 2 - b.av.radius); b.z = clamp(b.z, Z.z - Z.d / 2 + b.av.radius, Z.z + Z.d / 2 - b.av.radius); }
   b.av.root.position.set(b.x, b.y, b.z); b.av.root.rotation.y = b.yaw;
   setMood(b.av, b.state === 'chase' ? 'angry' : 'happy');
   if (!far) animAvatar(b.av, dt, moving || (b.state === 'train' && b.goal?.kind === 'run' && b.repT > 0), spd);
@@ -2411,6 +2535,13 @@ function hostLost() {
   setNet('🌐 Reconnecting…');
   setTimeout(() => { if (live(g)) joinRoom(NET.room); }, rand(200, 1500));
 }
+// Achievements feed: shows what real players in your server are doing
+function showFeed(name, msg) {
+  const el = document.createElement('div'); const b = document.createElement('b'); b.textContent = name; el.append(b, ' ' + msg);
+  const F = $('feed'); F.prepend(el); while (F.childElementCount > 4) F.lastChild.remove();
+  setTimeout(() => { el.style.opacity = 0; setTimeout(() => el.remove(), 1000); }, 15000);
+}
+function feed(msg) { if (!NET.on || !(NET.host || NET.hostConn)) return; showFeed('You', msg); netSend({ t: 'feed', n: S.name || 'Player', m: msg }); }
 function netSend(msg) {
   if (NET.host) for (const c of NET.conns.values()) { if (c.open) c.send(msg); }
   else if (NET.hostConn?.open) NET.hostConn.send(msg);
@@ -2427,6 +2558,10 @@ function myState() {
 }
 function onNet(d, c) {
   if (!d || typeof d !== 'object') return;
+  if (d.t === 'feed') {
+    if (NET.host && c) { d.n = cleanName(d.n); for (const [id, cc] of NET.conns) if (cc !== c && cc.open) cc.send(d); }
+    showFeed(cleanName(d.n), String(d.m || '').slice(0, 90)); return;
+  }
   if (d.t === 'full') { if (NET.peer) NET.peer.destroy(); NET.hostConn = null; joinRoom(nextRoom(NET.room)); return; }
   if (c && !NET.host) NET.heard = performance.now();
   if (NET.host && c && d.t === 'count') { c.send({ t: 'cnt', n: NET.conns.size + 1 - (NET.conns.has(c.peer) && !NET.states.has(c.peer) ? 1 : 0) }); return; }
@@ -2551,7 +2686,7 @@ function enforceCaps(dt) {
   }
   for (const [k, id] of [['fat', 's-fat'], ['str', 's-str'], ['spd', 's-spd']]) $(id)?.classList.toggle('maxed', S[k] >= cap[k]);
   if (S.cleared < S.world && S.fat >= cap.fat && S.str >= cap.str && S.spd >= cap.spd) {
-    S.cleared = S.world; save(); sfx.win();
+    S.cleared = S.world; save(); sfx.win(); feed(`maxed out ${W().name}`);
     const next = WORLDS[S.world + 1] && !WORLDS[S.world + 1].inf ? WORLDS[S.world + 1] : null;
     banner(`${W().name.toUpperCase()} MAXED OUT!`, next ? (canEnter(S.world + 1) ? `The ${next.name} portals are open` : `${next.name} also needs ${next.need} rebirths`) : (S.asc ? 'The Infinite Realm is open in the Realms menu' : 'Ascend once to unlock the Infinite Realm'), '#ffd84a');
   }
@@ -2565,7 +2700,7 @@ function frame() {
     for (const r of sameWorld()) if (!r.ko && P.ko <= 0) separate(P, r, S.fat * 1.5 + S.str + 10, 1e30);
     for (const b of bots) if (b.ko <= 0 && P.ko <= 0) separate(P, b, S.fat * 1.5 + S.str + 10, b.fat * 1.5 + b.str + 10);
     for (let i = 0; i < bots.length; i++) for (let j = i + 1; j < bots.length; j++) if (bots[i].ko <= 0 && bots[j].ko <= 0) separate(bots[i], bots[j], total(bots[i]) + 10, total(bots[j]) + 10);
-    updateContest(dt); botPopulation(dt);
+    updateContest(dt); botPopulation(dt); updateEvents(dt); roamers(dt);
     updateRemotes(dt);
     updateUI(dt);
   } else {
@@ -2601,7 +2736,7 @@ if (S.world > 0 && WORLDS[S.world] && canEnter(S.world)) setWorld(S.world); else
 P.av.root.position.set(P.x, 0, P.z);
 refreshHotbar(); refreshLook();
 frame();
-window.__game = { PORTALS, setWorld, crowdUsed, botCost, get world() { return W(); }, NET, startGame, cam: (y, p) => { camYaw = y; camPitch = p; }, reshape: () => reshapeP(true), S, P, bots, ZONES, PADS, useTool, rebirth, ascend, selectTool, slam, punch, pound, charge, upper, interact, get contest() { return contest; } };
+window.__game = { EV, startEvent, endEvent, spawnRoamer, PORTALS, setWorld, crowdUsed, botCost, get world() { return W(); }, NET, startGame, cam: (y, p) => { camYaw = y; camPitch = p; }, reshape: () => reshapeP(true), S, P, bots, ZONES, PADS, useTool, rebirth, ascend, selectTool, slam, punch, pound, charge, upper, interact, get contest() { return contest; } };
 </script>
 </body>
 </html>
