@@ -77,6 +77,8 @@
     .b-realm { background: #d9488f; }
     .b-inv { background: #b5651d; }
     .b-phys { background: #6c5ce7; }
+    .b-asc { background: #e0912f; } .b-quest { background: #2f9e8f; }
+    .qbar { height: 8px; border-radius: 5px; background: rgba(255,255,255,.15); overflow: hidden; margin-top: 4px; } .qbar i { display: block; height: 100%; background: #4fdc6a; }
     .item.rar { border-left: 6px solid var(--c); }
     .item.worn { box-shadow: inset 0 0 0 2px #ffd84a; }
     .pbar { height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; margin-top: 4px; }
@@ -162,7 +164,7 @@
     .tabs button { flex: 1; border: 0; border-radius: 10px; padding: 8px 4px; font: 700 14px 'Fredoka', sans-serif; background: rgba(255,255,255,.1); color: #fff; cursor: pointer; white-space: nowrap; }
     .tabs button.on { background: var(--blue); }
     #shoplist { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
-    #shoplist, #phys-list, #inv-list, #rlist, #plist { overflow-y: auto; min-height: 0; flex: 1 1 auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-right: 4px; }
+    #shoplist, #phys-list, #inv-list, #rlist, #plist, #asc-list, #q-list { overflow-y: auto; min-height: 0; flex: 1 1 auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-right: 4px; }
     .coinline { text-align: center; font-weight: 700; color: var(--coin); }
     .item { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.07); border-radius: 12px; padding: 8px 10px; }
     .item .e { font-size: 28px; width: 40px; text-align: center; }
@@ -234,6 +236,22 @@
 
   <script type="application/json" id="patch-notes">
   [
+  {
+    "version": "0.12",
+    "date": "2026-12-11",
+    "title": "Endgame update",
+    "notes": [
+      "Ascension tree (K or the 🌟 button): every ascension gives 1 point to spend on permanent perks: Deep Pockets (more inventory), Lucky Hands (better crate odds), Extra Gear Slots, Head Start (start each run with coins), Golden Touch (more coins) and Keep Upgrades (Gear upgrades survive rebirths).",
+      "Titles: pick one in the Ascension menu and everyone in your server sees it next to your name. Unlock them by ascending, beating a raid boss, holding the hill or finishing quests.",
+      "Five new ascension auras (Void, Starlight, Solar, Eclipse, Prism), unlocked at 1, 3, 5, 10 and 25 ascensions.",
+      "Raid bosses: every 10 minutes a raid boss 4-6x the size of the top player shows up in the Infinite Realm. It's shared by the whole server, and everyone who lands a hit gets a Mythic accessory when it goes down.",
+      "King of the Hill: a glowing hill out in the Infinite Realm. The biggest player standing on it is king and earns coins every second. The top bar shows who holds it.",
+      "Forging: in your Inventory, melt 3 of the same accessory and rarity into 1 of the next rarity (3 Legendary make a Mythic).",
+      "Daily quests (Q or the 📜 button): 3 new quests every day, each paying coins and a Silver Crate, plus a free daily chest with a Gold Crate accessory.",
+      "Titan Realm is 2.5 times wider, with big outer lands, and has fewer NPCs.",
+      "Colossus fights are fairer: its punches and stomps hit much softer and wind up for longer so you can dodge, and its arena is about 2.5 times bigger in every realm."
+    ]
+  },
   {
     "version": "0.11.2",
     "date": "2026-12-11",
@@ -428,6 +446,8 @@
       <button class="bigbtn b-realm" data-open="realms"><span>🌍</span>Realms</button>
       <button class="bigbtn b-inv" data-open="inventory"><span>🎒</span>Items</button>
       <button class="bigbtn b-phys" data-open="physiques"><span>🧬</span>Physiques</button>
+      <button class="bigbtn b-asc" data-open="ascension"><span>🌟</span>Ascension</button>
+      <button class="bigbtn b-quest" data-open="quests"><span>📜</span>Quests</button>
     </div>
     <button class="bigbtn" id="mtoggle">☰</button>
     <div id="evt" class="outline hidden"></div>
@@ -440,6 +460,8 @@
       <button class="bigbtn b-realm" data-open="realms"><span>🌍</span>Realms</button>
       <button class="bigbtn b-inv" data-open="inventory"><span>🎒</span>Items</button>
       <button class="bigbtn b-phys" data-open="physiques"><span>🧬</span>Physiques</button>
+      <button class="bigbtn b-asc" data-open="ascension"><span>🌟</span>Ascension</button>
+      <button class="bigbtn b-quest" data-open="quests"><span>📜</span>Quests</button>
     </div>
     <div id="bottom">
       <div id="abil">
@@ -517,6 +539,20 @@
     <p>Get your Fat / Strength / Speed mix within 7% of a physique (with at least 50K total) to check it off and win its one-of-a-kind accessory.</p>
     <div id="phys-now"></div>
     <div id="phys-list"></div>
+  </div>
+
+  <div class="panel hidden" id="ascension">
+    <button class="x" data-close>✕</button>
+    <h2>🌟 Ascension</h2>
+    <p id="asc-head"></p>
+    <div id="asc-list"></div>
+  </div>
+
+  <div class="panel hidden" id="quests">
+    <button class="x" data-close>✕</button>
+    <h2>📜 Daily quests</h2>
+    <p>Three new quests every day, plus a free daily chest.</p>
+    <div id="q-list"></div>
   </div>
 
   <div class="panel hidden" id="realms">
@@ -633,7 +669,8 @@ const BOOSTS = [
   { id: 'iron', name: 'Iron Body', e: '🛡️', desc: 'Take half damage for 5 minutes', k: 80 },
 ];
 const SHIRTS = [['Classic Blue', '#1e6bd6', 0], ['Tomato', '#e8424c', 500], ['Grass', '#26a65b', 500], ['Sunset', '#f39c12', 2000], ['Grape', '#8e44ad', 2000], ['Bubblegum', '#ff6fb5', 8000], ['Midnight', '#1b1f3a', 8000], ['Gold', '#f1c40f', 1e5], ['Snow', '#f4f7fb', 1e5], ['Lava', '#ff4000', 1e6]];
-const AURAS = [['None', null, 0], ['Fire', '#ff6a00', 1e6], ['Ice', '#7fe7ff', 1e6], ['Toxic', '#7dff3a', 2e7], ['Gold', '#ffd700', 5e8], ['Rainbow', 'rainbow', 1e10]];
+const AURAS = [['None', null, 0], ['Fire', '#ff6a00', 1e6], ['Ice', '#7fe7ff', 1e6], ['Toxic', '#7dff3a', 2e7], ['Gold', '#ffd700', 5e8], ['Rainbow', 'rainbow', 1e10],
+  ['Void', '#8a2be2', 0, 1], ['Starlight', '#fffbe0', 0, 3], ['Solar', '#ff9a00', 0, 5], ['Eclipse', '#ff2a6d', 0, 10], ['Prism', 'rainbow', 0, 25]]; // the last five come from ascending
 const ZONES = [
   { id: 'park', name: 'Spawn Park', x: 0, z: 0, w: 130, d: 130, color: '#5cbf4a', need: {}, food: 1, lift: 1, run: 1, safe: true },
   { id: 'snack', name: 'Snack Street', x: -300, z: 0, w: 190, d: 180, color: '#f2a33a', need: { fat: 300 }, food: 3, lift: 1, run: 1, pad: 'eat', diff: 1 },
@@ -644,13 +681,13 @@ const ZONES = [
   { id: 'summit', name: "Giants' Summit", x: 0, z: -330, w: 200, d: 160, color: '#9b59d0', need: { fat: 2e5, str: 2e5 }, food: 30, lift: 30, run: 10 },
   { id: 'candy', name: 'Candy Canyon', x: -420, z: -590, w: 200, d: 170, color: '#ff8fd0', need: { fat: 2e7 }, food: 120, lift: 1, run: 1, pad: 'eat', diff: 1.6 },
   { id: 'volcano', name: 'Volcano Forge', x: 420, z: -590, w: 200, d: 170, color: '#c0392b', need: { str: 2e7 }, food: 1, lift: 120, run: 1, pad: 'arm', diff: 1.6 },
-  { id: 'throne', name: "Titan's Throne", x: 0, z: -600, w: 220, d: 190, color: '#2d2d3a', need: { fat: 5e8, str: 5e8, spd: 1e8 }, food: 500, lift: 500, run: 200, boss: true },
+  { id: 'throne', name: "Titan's Throne", x: 0, z: -560, w: 400, d: 260, color: '#2d2d3a', need: { fat: 5e8, str: 5e8, spd: 1e8 }, food: 500, lift: 500, run: 200, boss: true },
 ];
 const WORLDS = [
   // cap: the most Fat / Strength / Speed you can reach in that land. botMin: NPCs there start at least this big. crowd: how much room the NPCs share (big ones take more)
   { name: 'Home Town', ws: 1, size: 1, gain: 1, need: 0, sky: 0xa8dcff, top: 0x4aa3ff, ground: '#ffffff', e: '🏡', col: '#4fdc6a', cap: { fat: 6e8, str: 6e8, spd: 2e8 }, botMin: 0, crowd: 15 },
   { name: 'Big Land', ws: 3, size: 2, gain: 10, need: 5, sky: 0xffd9a8, top: 0xff9a5a, ground: '#fff0c8', e: '🏔️', col: '#ff9a3d', cap: { fat: 6e10, str: 6e10, spd: 2e10 }, botMin: 2e4, crowd: 13 },
-  { name: 'Titan Realm', ws: 8, size: 4, gain: 100, need: 14, sky: 0xd9c2ff, top: 0x7a4dff, ground: '#e4d8ff', e: '🪐', col: '#9b6bff', cap: { fat: 1e13, str: 1e13, spd: 3e12 }, botMin: 2e5, crowd: 11 },
+  { name: 'Titan Realm', ws: 8, size: 4, gain: 100, need: 14, sky: 0xd9c2ff, top: 0x7a4dff, ground: '#e4d8ff', e: '🪐', col: '#9b6bff', cap: { fat: 1e13, str: 1e13, spd: 3e12 }, botMin: 2e5, crowd: 8, outer: 2.5 },
   // No caps at all. Unlocked by ascending once; your stats count from 0 here, so you can start growing straight away.
   { name: 'Infinite Realm', ws: 12, size: 6, gain: 1, need: 0, sky: 0x1a1030, top: 0x05010f, ground: '#b9a8ff', e: '♾️', col: '#ff5af0', inf: true, relK: 1, maxSize: 500, outer: 8, cap: { fat: Infinity, str: Infinity, spd: Infinity }, botMin: 2e3, crowd: 14 },
 ];
@@ -665,13 +702,41 @@ const KEY = 'chomp-pump-save-v1';
 const DEF = () => ({ fat: 0, str: 0, spd: 0, coins: 0, rebirths: 0, asc: 0, food: 0, weight: 0, shoe: 0, ownFood: [0], ownWeight: [0], ownShoe: [0],
   gear: { mouth: 0, grip: 0, feet: 0, skin: 0, piggy: 0, reach: 0, auto: 0 }, boost: { gain: 0, coin: 0, iron: 0 },
   name: '', world: 0, worldMax: 0, cleared: -1, shirt: 0, ownShirt: [0], aura: 0, ownAura: [0], kos: 0, bossKills: 0, bestLap: 0, muted: false,
-  rolls: { food: {}, weights: {}, shoes: {} }, acc: [], accEq: [], invCap: 8, eqSlots: 3, phys: {} });
+  rolls: { food: {}, weights: {}, shoes: {} }, acc: [], accEq: [], invCap: 8, eqSlots: 3, phys: {},
+  perks: {}, title: 0, q: null, chestDay: '', kothT: 0, raids: 0, questsDone: 0 });
 const S = DEF();
 try {
   const d = JSON.parse(localStorage.getItem(KEY) || 'null');
   if (d) { const def = DEF(); Object.assign(S, d); S.gear = Object.assign(def.gear, d.gear || {}); S.boost = Object.assign(def.boost, d.boost || {}); for (const k of ['ownFood', 'ownWeight', 'ownShoe', 'ownShirt', 'ownAura']) if (!Array.isArray(S[k])) S[k] = [0];
-    S.rolls = Object.assign(def.rolls, d.rolls || {}); for (const k of ['acc', 'accEq']) if (!Array.isArray(S[k])) S[k] = []; if (!S.phys || typeof S.phys !== 'object') S.phys = {}; }
+    S.rolls = Object.assign(def.rolls, d.rolls || {}); for (const k of ['acc', 'accEq']) if (!Array.isArray(S[k])) S[k] = []; if (!S.phys || typeof S.phys !== 'object') S.phys = {}; if (!S.perks || typeof S.perks !== 'object') S.perks = {}; }
 } catch (e) {}
+// Ascension tree: every ascension gives 1 point. Perks stay forever.
+const ASC_PERKS = [
+  { id: 'pockets', name: 'Deep Pockets', e: '🎒', max: 5, desc: l => `+4 inventory space per level (now +${l * 4})` },
+  { id: 'luck', name: 'Lucky Hands', e: '🍀', max: 5, desc: l => `Better crate odds per level (now +${l * 50}% luck)` },
+  { id: 'slots', name: 'Extra Gear Slots', e: '🔗', max: 2, desc: l => `Wear 1 more accessory per level (now +${l})` },
+  { id: 'start', name: 'Head Start', e: '💰', max: 5, desc: l => `Start every run with coins (now 🪙 ${l ? fmt(1000 * Math.pow(10, l)) : 0})` },
+  { id: 'golden', name: 'Golden Touch', e: '🪙', max: 5, desc: l => `+10% coins per level (now +${l * 10}%)` },
+  { id: 'keep', name: 'Keep Upgrades', e: '🧰', max: 1, desc: l => l ? 'Your Gear upgrades stay through rebirths' : 'Keep your Gear upgrades through rebirths' },
+];
+const perk = id => S.perks[id] | 0;
+const perkCost = Pk => perk(Pk.id) + 1;
+const pointsLeft = () => S.asc - ASC_PERKS.reduce((n, Pk) => { let c = 0; for (let l = 0; l < perk(Pk.id); l++) c += l + 1; return n + c; }, 0);
+const invN = () => S.invCap + 4 * perk('pockets'), eqN = () => S.eqSlots + perk('slots');
+// Titles show next to your name for everyone in the server
+const TITLES = [
+  { n: '', need: 'No title', ok: () => true },
+  { n: 'Ascended', need: 'Ascend once', ok: () => S.asc >= 1 },
+  { n: 'Transcendent', need: 'Ascend 3 times', ok: () => S.asc >= 3 },
+  { n: 'Cosmic', need: 'Ascend 5 times', ok: () => S.asc >= 5 },
+  { n: 'Eternal', need: 'Ascend 10 times', ok: () => S.asc >= 10 },
+  { n: 'Infinite', need: 'Ascend 20 times', ok: () => S.asc >= 20 },
+  { n: 'Godlike', need: 'Ascend 50 times', ok: () => S.asc >= 50 },
+  { n: 'Raid Slayer', need: 'Beat a raid boss', ok: () => S.raids >= 1 },
+  { n: 'King of the Hill', need: 'Hold the hill for 5 minutes in total', ok: () => S.kothT >= 300 },
+  { n: 'Quest Master', need: 'Finish 20 daily quests', ok: () => S.questsDone >= 20 },
+];
+const titleName = i => TITLES[i]?.n || '';
 const save = () => { if (window.__noSave) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 setInterval(save, 5000);
 addEventListener('visibilitychange', save);
@@ -698,7 +763,7 @@ function bonus(type) {
 const dirtyBonus = () => { bonusCache = null; };
 const itemRoll = (kind, i) => S.rolls[kind]?.[i] || { r: 0, a: null };
 const itemGain = (kind, i) => ({ food: FOODS, weights: WEIGHTS, shoes: SHOES })[kind][i].gain * RARITIES[itemRoll(kind, i).r].m;
-const coinBoost = () => (evOn('coins') ? 2 : 1) * (S.boost.coin > 0 ? 2 : 1) * (1 + 0.1 * S.gear.piggy) * (1 + bonus('coin'));
+const coinBoost = () => (1 + 0.1 * perk('golden')) * (evOn('coins') ? 2 : 1) * (S.boost.coin > 0 ? 2 : 1) * (1 + 0.1 * S.gear.piggy) * (1 + bonus('coin'));
 const cdFor = l => Math.max(0.12, 0.6 * Math.pow(0.88, l));
 const rebirthNeed = r => 2000 * Math.pow(3, r);
 const ASC_NEED = 15;
@@ -1008,6 +1073,7 @@ for (const o of [...scene.children]) if (o !== sun && o !== sun.target && o !== 
 scene.add(worldRoot);
 // Each bigger world gets its own giant scenery
 const worldDecor = [null, new THREE.Group(), new THREE.Group()];
+const HILL_X = 0, HILL_Z = 700 * 2.4, HILL_R = 140; // King of the Hill spot in the Infinite Realm (base units)
 {
   const spot = (pad) => { for (let i = 0; i < 400; i++) { const x = rand(-WORLD + 40, WORLD - 40), z = rand(-WORLD + 40, WORLD - 40); if (!inAnyZone(x, z, pad) && !nearPath(x, z, pad * 0.6) && Math.hypot(x, z) > 160) return [x, z]; } return null; };
   for (let i = 0; i < 26; i++) { // Big Land: sandstone mesas, boulders and giant snacks
@@ -1031,18 +1097,27 @@ const worldDecor = [null, new THREE.Group(), new THREE.Group()];
     else if (i % 3 === 1) { const r = new THREE.Mesh(new THREE.TorusGeometry(rand(8, 14), 1, 8, 32), neon); r.position.y = rand(25, 60); r.rotation.set(rand(0, 3), rand(0, 3), 0); g.add(r); }
     else for (let k = 0; k < 3; k++) { const c = mesh(BOX, neon, rand(3, 7), rand(3, 7), rand(3, 7), rand(-10, 10), rand(15, 55), rand(-10, 10), g); c.rotation.set(rand(0, 3), rand(0, 3), rand(0, 3)); }
   }
-  { // Infinite Realm outer lands: a huge floor and mega structures, so even a giant has things to tower over or look up at
-    const O = WORLD * 8, fl = new THREE.Mesh(new THREE.PlaneGeometry(2 * O + 400, 2 * O + 400), new THREE.MeshLambertMaterial({ map: studTex('#2a1f4a', [1100, 1100]) }));
-    fl.rotation.x = -Math.PI / 2; fl.position.y = -0.06; fl.receiveShadow = true; worldDecor[3].add(fl);
-    for (let i = 0; i < 110; i++) {
-      const a = rand(0, 6.28), d = rand(WORLD + 150, O - 60), x = Math.sin(a) * d, z = Math.cos(a) * d, g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rand(0, 6); worldDecor[3].add(g);
-      const col = pick(['#ff5af0', '#5af0ff', '#b48cff', '#fff35a']), neon = new THREE.MeshLambertMaterial({ color: col, emissive: col, emissiveIntensity: 0.7 });
+  // Outer lands (Titan Realm, Infinite Realm): a huge floor and mega structures, so even a giant has room and things to tower over or look up at
+  const outerLands = (grp, mul, floor, n, cols, dark, base) => {
+    const O = WORLD * mul, fl = new THREE.Mesh(new THREE.PlaneGeometry(2 * O + 400, 2 * O + 400), new THREE.MeshLambertMaterial({ map: studTex(floor, [O / 6, O / 6]) }));
+    fl.rotation.x = -Math.PI / 2; fl.position.y = -0.06; fl.receiveShadow = true; grp.add(fl);
+    for (let i = 0; i < n; i++) {
+      const a = rand(0, 6.28), d = rand(WORLD + 150, O - 60), x = Math.sin(a) * d, z = Math.cos(a) * d, g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rand(0, 6); grp.add(g);
+      const col = pick(cols), neon = new THREE.MeshLambertMaterial({ color: col, emissive: col, emissiveIntensity: 0.7 });
       const big = Math.pow(d / WORLD, 1.3) * rand(0.7, 1.4), k = i % 4;
-      if (k === 0) { const h = 80 * big; mesh(BOX, '#1b1430', 12 * big, h, 12 * big, 0, h / 2, 0, g); mesh(BOX, neon, 13 * big, 4 * big, 13 * big, 0, h, 0, g); mesh(BOX, neon, 13 * big, 2 * big, 13 * big, 0, h * 0.55, 0, g); }
+      if (k === 0) { const h = 80 * big; mesh(BOX, dark, 12 * big, h, 12 * big, 0, h / 2, 0, g); mesh(BOX, neon, 13 * big, 4 * big, 13 * big, 0, h, 0, g); mesh(BOX, neon, 13 * big, 2 * big, 13 * big, 0, h * 0.55, 0, g); }
       else if (k === 1) { const r = new THREE.Mesh(new THREE.TorusGeometry(22 * big, 2.5 * big, 8, 40), neon); r.position.y = 40 * big; r.rotation.set(rand(0, 3), rand(0, 3), 0); g.add(r); }
-      else if (k === 2) { const h = rand(40, 90) * big; mesh(new THREE.ConeGeometry(1, 1, 6), '#3a2a66', 40 * big, h, 40 * big, 0, h / 2, 0, g); mesh(new THREE.ConeGeometry(1, 1, 6), neon, 12 * big, h * 0.3, 12 * big, 0, h * 0.85, 0, g); }
+      else if (k === 2) { const h = rand(40, 90) * big; mesh(new THREE.ConeGeometry(1, 1, 6), base, 40 * big, h, 40 * big, 0, h / 2, 0, g); mesh(new THREE.ConeGeometry(1, 1, 6), neon, 12 * big, h * 0.3, 12 * big, 0, h * 0.85, 0, g); }
       else for (let j = 0; j < 3; j++) { const c = mesh(BOX, neon, rand(6, 14) * big, rand(6, 14) * big, rand(6, 14) * big, rand(-25, 25) * big, rand(30, 90) * big, rand(-25, 25) * big, g); c.rotation.set(rand(0, 3), rand(0, 3), rand(0, 3)); }
     }
+  };
+  outerLands(worldDecor[3], 8, '#2a1f4a', 110, ['#ff5af0', '#5af0ff', '#b48cff', '#fff35a'], '#1b1430', '#3a2a66');
+  outerLands(worldDecor[2], 2.5, '#cdbdf5', 50, ['#b48cff', '#7fe7ff', '#ff8fd0'], '#6c6290', '#8a7fa8');
+  { // King of the Hill platform with a light beam so you can find it
+    const g = new THREE.Group(); g.position.set(HILL_X, 0, HILL_Z); worldDecor[3].add(g);
+    mesh(CYL, '#2b1d55', HILL_R * 2, 6, HILL_R * 2, 0, 3, 0, g);
+    mesh(CYL, new THREE.MeshLambertMaterial({ color: '#ffd84a', emissive: '#ffb000', emissiveIntensity: 0.6 }), HILL_R * 2.04, 1, HILL_R * 2.04, 0, 6.2, 0, g);
+    mesh(CYL, new THREE.MeshBasicMaterial({ color: '#ffd84a', transparent: true, opacity: 0.18, depthWrite: false }), 30, 1600, 30, 0, 800, 0, g);
   }
   worldDecor[1].visible = worldDecor[2].visible = worldDecor[3].visible = false;
   worldRoot.add(worldDecor[1], worldDecor[2], worldDecor[3]);
@@ -1392,12 +1467,14 @@ fillCrowd();
 addBot('throne');
 let popT = rand(20, 40);
 const BOSS_NAMES = ['VOID TITAN', 'THE DEVOURER', 'MEGA MAULER', 'STAR EATER', 'IRON BEHEMOTH', 'THE ENDLESS'];
-function spawnRoamer(r) {
+function spawnRoamer(r, raid) {
   const b = addBot(ZONES[r.z].id);
-  b.boss = true; b.roamer = true; b.sid = r.bid; b.k = r.k; b.name = r.name; b.temper = 1;
-  b.av.extra = 1.4; b.av.mShoe.color.set('#ff2a2a');
+  b.boss = true; b.roamer = true; b.raid = !!raid; b.sid = r.bid; b.k = r.k; b.name = (raid ? '⚔️ RAID: ' : '') + r.name; b.temper = 1;
+  b.av.extra = raid ? 1.8 : 1.4; b.av.mShoe.color.set(raid ? '#b14cff' : '#ff2a2a');
+  if (raid) b.av.root.traverse(o => { if (o.material?.emissive) { o.material = o.material.clone(); o.material.emissive.set('#3a0a5a'); } });
   setBossStats(b); spawnBot(b); b.tag.className = 'tag outline boss';
-  toast(`👹 ${b.name} (${b.k.toFixed(1)}× the top player) appeared in ${b.home.name}!`, '#ff6b6b');
+  if (raid) { banner('⚔️ RAID BOSS!', `${r.name} (${b.k.toFixed(1)}× the top player) is in ${b.home.name}. Team up: everyone who lands a hit gets a Mythic accessory`, '#b14cff'); sfx.win(); }
+  else toast(`👹 ${b.name} (${b.k.toFixed(1)}× the top player) appeared in ${b.home.name}!`, '#ff6b6b');
   return b;
 }
 function spawnGolden(r) {
@@ -1441,6 +1518,30 @@ function forceEvent(w, E) {
 function startEvent() { forceEvent(S.world, pick(EVENTS[S.world])); }
 function endEvent() { const s = EVS[S.world]; s.id = null; s.next = rand(150, 240); SB = SB.filter(r => !(r.kind === 'gold' && r.w === S.world)); }
 let roamT = rand(40, 90);
+let raidT = 300; // seconds until the next raid boss
+const RAID_NAMES = ['OMEGA DEVOURER', 'THE UNENDING', 'COSMIC COLOSSUS', 'VOID EMPEROR'];
+// King of the Hill: the biggest player standing on the hill in the Infinite Realm is king and earns coins every second
+const HILL = { x: 0, z: 700 * 2.4, r: 140 }; // in Infinite Realm base units (times its world scale)
+let KOTH = { id: null, n: '', t: 0 }, kothTick = 0;
+const myId = () => NET.id || 'me';
+const onHill = (x, z) => WORLDS[S.world].inf && Math.hypot(x - HILL.x * curWS, z - HILL.z * curWS) < HILL.r * curWS;
+function tickKoth(dt) {
+  if (authority() && (kothTick -= dt) <= 0) {
+    kothTick = 1;
+    const cand = [];
+    if (S.world === 3 && P.ko <= 0 && onHill(P.x, P.z)) cand.push({ id: myId(), n: S.name || 'Player', t: total(S) });
+    for (const r of NET.remotes.values()) if (r.w === 3 && !r.ko && Math.hypot(r.x - HILL.x * WORLDS[3].ws, r.z - HILL.z * WORLDS[3].ws) < HILL.r * WORLDS[3].ws) cand.push({ id: r.id, n: r.name, t: total(r) });
+    cand.sort((a, b) => b.t - a.t);
+    const k = cand[0];
+    if (!k) KOTH = { id: null, n: '', t: 0 }; else if (k.id === KOTH.id) KOTH.t += 1; else KOTH = { id: k.id, n: k.n, t: 0 };
+  }
+  if (KOTH.id && KOTH.id === myId() && S.world === 3) {
+    S.kothT += dt; addCoins(Math.max(50, bestGains() * mult() * 30) * coinBoost() * dt);
+    if (Math.floor(S.kothT / 60) > Math.floor((S.kothT - dt) / 60)) { toast(`👑 You've held the hill for ${Math.floor(S.kothT / 60)} min in total`, '#ffd84a'); }
+    if (KOTH.t > 0 && KOTH.t % 60 === 0 && kothFed !== KOTH.t) { kothFed = KOTH.t; feed(`has been King of the Hill for ${KOTH.t / 60} min`); }
+  }
+}
+let kothFed = 0;
 function tickShared(dt) {
   const auth = authority();
   EVS.forEach((s, w) => {
@@ -1450,10 +1551,11 @@ function tickShared(dt) {
   if (!auth) { for (const r of SB) if (r.ko > 0) r.ko -= dt; return; }
   for (const r of SB) {
     if (r.ko > 0) { if ((r.ko -= dt) <= 0) { r.ko = 0; if (r.kind === 'col') r.hp = 100; else r.dead = true; } }
-    else { if (r.hp < 100) r.hp = Math.min(100, r.hp + dt * 0.6); if (r.kind !== 'col' && (r.life -= dt) <= 0) r.dead = true; }
+    else { if (r.hp < 100) r.hp = Math.min(100, r.hp + dt * (r.kind === 'raid' ? 0.25 : 0.6)); if (r.kind !== 'col' && (r.life -= dt) <= 0) r.dead = true; }
   }
   SB = SB.filter(r => !r.dead);
   if ((roamT -= dt) <= 0) { roamT = rand(60, 150); if (SB.filter(r => r.w === 3 && r.kind === 'roam').length < 2) addShared('roam', 3); }
+  if (!SB.some(r => r.kind === 'raid') && (raidT -= dt) <= 0) { raidT = 600; const r = addShared('raid', 3); r.k = +rand(4, 6).toFixed(1); r.name = pick(RAID_NAMES); r.life = 300; r.z = ZONES.findIndex(Z => Z.id === 'summit'); }
 }
 function applyBossHit(bid, dmg) {
   const r = SB.find(x => x.bid === bid); if (!r || r.ko > 0) return;
@@ -1466,30 +1568,40 @@ function syncBosses() {
   const mine = SB.filter(r => r.w === S.world);
   for (const r of mine) {
     let b = bots.find(x => x.sid === r.bid);
-    if (!b && r.ko <= 0 && r.kind !== 'col') b = r.kind === 'gold' ? spawnGolden(r) : spawnRoamer(r);
+    if (!b && r.ko <= 0 && r.kind !== 'col') b = r.kind === 'gold' ? spawnGolden(r) : spawnRoamer(r, r.kind === 'raid');
     if (!b) continue;
     if (b.ko <= 0) {
       b.hp = Math.max(0.1, r.hp);
-      if (r.ko > 0) { if (b.hitByMe) koBot(b); else { b.ko = r.kind === 'col' ? 60 : 5; b.state = 'ko'; b.hp = 0; } b.hitByMe = false; }
+      if (r.ko > 0) { if (b.hitByMe) koBot(b); else { b.ko = r.kind === 'col' ? 60 : 5; b.state = 'ko'; b.hp = 0; if (b.raid) toast(`${b.name} went down, but you didn't land a hit`, '#ff8a8a'); } b.hitByMe = false; }
     }
   }
   for (const b of [...bots]) if (b.sid && b.sid[0] !== 'c' && b.ko <= 0 && !mine.some(r => r.bid === b.sid)) { if (b.roamer) toast(`${b.name} wandered off`, '#cfe8ff'); removeBot(b); }
 }
-function netShared() { return { ev: EVS.map(s => [s.id, +s.t.toFixed(1)]), sb: SB.map(r => [r.bid, r.w, r.kind, r.name, r.k, r.z, +r.hp.toFixed(1), +r.ko.toFixed(1)]) }; }
+function netShared() { return { rt: Math.round(raidT), kh: KOTH.id ? [KOTH.id, KOTH.n, KOTH.t] : null, ev: EVS.map(s => [s.id, +s.t.toFixed(1)]), sb: SB.map(r => [r.bid, r.w, r.kind, r.name, r.k, r.z, +r.hp.toFixed(1), +r.ko.toFixed(1)]) }; }
 function readShared(d) {
   if (Array.isArray(d.ev)) d.ev.slice(0, 4).forEach((e, w) => { const ok = Array.isArray(e) && EVENTS[w].some(E => E.id === e[0]); EVS[w].id = ok ? e[0] : null; EVS[w].t = ok ? clamp(+e[1] || 0, 0, 60) : 0; });
-  if (Array.isArray(d.sb)) SB = d.sb.slice(0, 24).filter(a => Array.isArray(a) && ['col', 'roam', 'gold'].includes(a[2]) && ZONES[a[5] | 0])
-    .map(a => ({ bid: String(a[0]).slice(0, 24), w: clamp(a[1] | 0, 0, 3), kind: a[2], name: a[2] === 'col' ? 'THE COLOSSUS' : a[2] === 'gold' ? '✨ Golden Giant' : BOSS_NAMES.includes(a[3]) ? a[3] : 'BOSS', k: clamp(+a[4] || 1, 0.5, 3), z: a[5] | 0, hp: clamp(+a[6] || 0, 0, 100), ko: clamp(+a[7] || 0, 0, 60), life: 180 }));
+  if (Number.isFinite(+d.rt)) raidT = clamp(+d.rt, 0, 900);
+  KOTH = Array.isArray(d.kh) ? { id: String(d.kh[0]).slice(0, 64), n: cleanName(d.kh[1]), t: clamp(+d.kh[2] || 0, 0, 1e7) } : { id: null, n: '', t: 0 };
+  if (Array.isArray(d.sb)) SB = d.sb.slice(0, 24).filter(a => Array.isArray(a) && ['col', 'roam', 'gold', 'raid'].includes(a[2]) && ZONES[a[5] | 0])
+    .map(a => ({ bid: String(a[0]).slice(0, 24), w: clamp(a[1] | 0, 0, 3), kind: a[2], name: a[2] === 'col' ? 'THE COLOSSUS' : a[2] === 'gold' ? '✨ Golden Giant' : BOSS_NAMES.includes(a[3]) || RAID_NAMES.includes(a[3]) ? a[3] : 'BOSS', k: clamp(+a[4] || 1, 0.5, 6), z: a[5] | 0, hp: clamp(+a[6] || 0, 0, 100), ko: clamp(+a[7] || 0, 0, 60), life: 180 }));
+}
+function infLine() {
+  if (!WORLDS[S.world].inf) return '';
+  const raid = SB.find(r => r.kind === 'raid' && r.w === 3);
+  const a = raid ? (raid.ko > 0 ? '⚔️ Raid boss down!' : `⚔️ RAID: ${raid.name} ${Math.round(raid.hp)}%`) : `⚔️ Raid boss in ${fmtT(raidT)}`;
+  const k = KOTH.id ? `👑 Hill: ${KOTH.id === myId() ? 'YOU' : KOTH.n} (${fmtT(KOTH.t)})` : '👑 Hill: nobody';
+  return `${a} · ${k}`;
 }
 function updateEvents(dt) {
-  tickShared(dt); syncBosses();
+  tickShared(dt); tickKoth(dt); syncBosses();
   const s = EVS[S.world], want = s.id ? EVENTS[S.world].find(E => E.id === s.id) : null;
   if (want !== EV.cur) {
     if (EV.cur) { for (const q of EV.picks) worldRoot.parent.remove(q.m); EV.picks = []; }
     EV.cur = want; if (want) { banner(want.name.toUpperCase(), want.desc, '#ffd84a'); sfx.win(); }
   }
-  if (!EV.cur) { $('evt').classList.add('hidden'); return; }
-  EV.t = s.t; $('evt').classList.remove('hidden'); $('evt').textContent = `${EV.cur.name} · ${Math.max(0, Math.ceil(EV.t))}s`;
+  const il = infLine();
+  if (!EV.cur) { $('evt').classList.toggle('hidden', !il); $('evt').textContent = il; return; }
+  EV.t = s.t; $('evt').classList.remove('hidden'); $('evt').textContent = `${EV.cur.name} · ${Math.max(0, Math.ceil(EV.t))}s${il ? ' · ' + il : ''}`;
   if (EV.cur.kind === 'pickups') {
     const s = P.av.scale;
     while (EV.picks.length < 24) {
@@ -1504,7 +1616,7 @@ function updateEvents(dt) {
         const g = bestGains() * mult() * gainBoost() * 15 * (EV.cur.k || 1);
         if (EV.cur.stat === 'all') { S.fat += g / 3; S.str += g / 3; S.spd += g / 3; } else S[EV.cur.stat] += g;
         pop(`+${fmt(g)} ${EV.cur.stat === 'all' ? 'All' : STAT_NAME[EV.cur.stat]}`, EV.cur.col, q.x, P.y + 6 * s, q.z); sfx.eat();
-        worldRoot.parent.remove(q.m); EV.picks.splice(i, 1);
+        worldRoot.parent.remove(q.m); EV.picks.splice(i, 1); qAdd('pickup');
       } else if (Math.hypot(q.x - P.x, q.z - P.z) > 160 * Math.max(1, s / 2)) { worldRoot.parent.remove(q.m); EV.picks.splice(i, 1); }
     }
   }
@@ -1596,6 +1708,62 @@ const sfx = {
 // ---------- Training ----------
 function zoneMult(kind) { const Z = zoneAt(P.x, P.z); return Z ? Z[kind] : 1; }
 function addCoins(n) { S.coins += n; bump('v-coin'); }
+// ---------- Daily quests + daily chest ----------
+const QUESTS = [
+  { id: 'eat', n: 'Eat {g} times', g: [200, 400] }, { id: 'lift', n: 'Lift {g} times', g: [200, 400] },
+  { id: 'run', n: 'Run for {g} seconds', g: [120, 300] }, { id: 'ko', n: 'Knock out {g} NPCs', g: [15, 40] },
+  { id: 'boss', n: 'Defeat {g} boss', g: [1, 1] }, { id: 'contest', n: 'Win {g} contests', g: [2, 5] },
+  { id: 'crate', n: 'Open {g} crates', g: [3, 8] }, { id: 'pickup', n: 'Grab {g} event pickups', g: [15, 40] },
+  { id: 'rebirth', n: 'Rebirth {g} times', g: [1, 3] },
+];
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+function questsToday() {
+  if (S.q?.day !== today()) S.q = { day: today(), list: [...QUESTS].sort(() => Math.random() - 0.5).slice(0, 3).map(Q => ({ id: Q.id, g: Math.round(rand(Q.g[0], Q.g[1])), n: 0, claimed: false })) };
+  return S.q.list;
+}
+function qAdd(id, n = 1) {
+  for (const q of questsToday()) if (q.id === id && q.n < q.g) { q.n = Math.min(q.g, q.n + n); if (q.n >= q.g) { toast(`📜 Quest done: ${QUESTS.find(Q => Q.id === id).n.replace('{g}', q.g)} · claim it in Quests (Q)`, '#4fdc6a'); sfx.win(); } }
+}
+const questReward = () => Math.floor(Math.max(5000, bestGains() * mult() * 4000) * coinBoost());
+function claimQuest(i) {
+  const q = questsToday()[i]; if (!q || q.claimed || q.n < q.g) return;
+  q.claimed = true; S.questsDone++; const c = questReward(); addCoins(c);
+  if (S.acc.length < invN()) openCrate(CRATES[1]); else toast('Inventory full, so no crate this time', '#ff8a8a');
+  toast(`Quest reward: 🪙 ${fmt(c)}`, '#ffd84a'); save(); renderQuests();
+}
+function claimChest() {
+  if (S.chestDay === today()) return;
+  S.chestDay = today(); const c = questReward() * 3; addCoins(c);
+  if (S.acc.length < invN()) openCrate(CRATES[2]); else toast('Inventory full, so no accessory this time', '#ff8a8a');
+  toast(`Daily chest: 🪙 ${fmt(c)}`, '#ffd84a'); save(); renderQuests();
+}
+function renderQuests() {
+  const list = questsToday(), chest = S.chestDay === today();
+  const html = list.map((q, i) => { const Q = QUESTS.find(x => x.id === q.id), done = q.n >= q.g;
+    return `<div class="item rar${q.claimed ? ' worn' : ''}" style="--c:${done ? '#4fdc6a' : '#2f9e8f'}"><div class="e">${q.claimed ? '✅' : '📜'}</div><div class="t"><b>${Q.n.replace('{g}', q.g)}</b><span>${Math.floor(q.n)} / ${q.g} · reward 🪙 ${fmt(questReward())} + a Silver Crate</span><div class="qbar"><i style="width:${q.n / q.g * 100}%"></i></div></div>
+      <button class="eq" data-q="${i}" ${!done || q.claimed ? 'disabled' : ''}>${q.claimed ? 'Claimed' : done ? 'Claim' : 'In progress'}</button></div>`; }).join('')
+    + `<div class="item rar" style="--c:#ffd84a"><div class="e">🎁</div><div class="t"><b>Daily chest</b><span>🪙 ${fmt(questReward() * 3)} + a Gold Crate accessory. Comes back tomorrow.</span></div><button class="eq" data-chest="1" ${chest ? 'disabled' : ''}>${chest ? 'Opened' : 'Open'}</button></div>`;
+  const L = $('q-list'); if (L.dataset.h !== html) { L.dataset.h = html; L.innerHTML = html; }
+}
+$('q-list').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.dataset.chest) claimChest(); else claimQuest(+b.dataset.q); });
+// ---------- Ascension panel: perks, titles, ascension auras ----------
+function renderAsc() {
+  $('asc-head').innerHTML = `Ascension ${S.asc} · <b>${pointsLeft()} point${pointsLeft() === 1 ? '' : 's'}</b> to spend. You get 1 point every time you ascend. Perks last forever.`;
+  let h = '<div class="coinline" style="color:#fff">Perks</div>' + ASC_PERKS.map(Pk => { const l = perk(Pk.id), maxed = l >= Pk.max, c = perkCost(Pk);
+    return `<div class="item"><div class="e">${Pk.e}</div><div class="t"><b>${Pk.name} <small>${l}/${Pk.max}</small></b><span>${Pk.desc(l)}</span></div><button class="eq" data-perk="${Pk.id}" ${maxed || pointsLeft() < c ? 'disabled' : ''}>${maxed ? 'Maxed' : `${c} pt${c > 1 ? 's' : ''}`}</button></div>`; }).join('');
+  h += '<div class="coinline" style="color:#fff">Title (everyone in your server sees it)</div>' + TITLES.map((T, i) => { const ok = T.ok();
+    return `<div class="item${S.title === i ? ' worn' : ''}"><div class="e">${ok ? '🏷️' : '🔒'}</div><div class="t"><b>${T.n || 'No title'}</b><span>${T.need}</span></div><button class="eq" data-title="${i}" ${!ok || S.title === i ? 'disabled' : ''}>${S.title === i ? 'Using' : ok ? 'Use' : 'Locked'}</button></div>`; }).join('');
+  h += '<div class="coinline" style="color:#fff">Ascension auras</div>' + AURAS.map(([n, c, , asc], i) => { if (!asc) return ''; const ok = S.asc >= asc;
+    return `<div class="item"><div class="swatch" style="background:${c === 'rainbow' ? 'linear-gradient(90deg,red,orange,yellow,lime,cyan,blue,violet)' : c}"></div><div class="t"><b>${n}</b><span>Ascend ${asc} time${asc > 1 ? 's' : ''}</span></div><button class="eq" data-aura="${i}" ${!ok || S.aura === i ? 'disabled' : ''}>${S.aura === i ? 'On' : ok ? 'Use' : 'Locked'}</button></div>`; }).join('');
+  const L = $('asc-list'); if (L.dataset.h !== h) { L.dataset.h = h; L.innerHTML = h; }
+}
+$('asc-list').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.perk) { const Pk = ASC_PERKS.find(x => x.id === b.dataset.perk); if (perk(Pk.id) >= Pk.max || pointsLeft() < perkCost(Pk)) return; S.perks[Pk.id] = perk(Pk.id) + 1; sfx.buy(); toast(`${Pk.e} ${Pk.name} level ${perk(Pk.id)}`, '#ffb36b'); dirtyBonus(); }
+  else if (b.dataset.title) { const i = +b.dataset.title; if (TITLES[i]?.ok()) S.title = i; }
+  else if (b.dataset.aura) { const i = +b.dataset.aura; if (S.asc >= (AURAS[i][3] || 0)) { if (!S.ownAura.includes(i)) S.ownAura.push(i); S.aura = i; refreshLook(); } }
+  save(); renderAsc();
+});
 function useTool() {
   if (P.ko > 0) return;
   if (contest) return contestPress();
@@ -1606,6 +1774,7 @@ function useTool() {
   const base = isFood ? itemGain('food', S.food) : itemGain('weights', S.weight);
   const gain = base * mult() * zoneMult(isFood ? 'food' : 'lift') * gainBoost() * (1 + bonus(isFood ? 'fat' : 'str'));
   if (isFood) { S.fat += gain; bump('v-fat'); } else { S.str += gain; bump('v-str'); }
+  qAdd(isFood ? 'eat' : 'lift');
   addCoins(gain * 2 * coinBoost());
   startUse(P.av, isFood ? 'eat' : 'lift', Math.min(cd, 0.5)); NET.useN++;
   (isFood ? sfx.eat : sfx.lift)();
@@ -1623,7 +1792,7 @@ function runTrain(dt, moving) {
   if (runAcc >= 0.5) {
     runAcc -= 0.5;
     const g = itemGain('shoes', S.shoe) * mult() * zoneMult('run') * gainBoost() * (1 + 0.25 * S.gear.feet) * (1 + bonus('spd'));
-    S.spd += g; runPop += g; addCoins(g * 2 * coinBoost()); bump('v-spd');
+    S.spd += g; runPop += g; addCoins(g * 2 * coinBoost()); bump('v-spd'); qAdd('run', 0.5);
     reshapeP();
   }
   runPopT += dt;
@@ -1706,7 +1875,9 @@ function bestGains() { return itemGain('food', S.food) + itemGain('weights', S.w
 function koBot(b) {
   b.ko = b.boss ? 60 : 5; b.state = 'ko'; b.hp = 0;
   const reward = b.boss ? bestGains() * mult() * 3000 * coinBoost() : (25 + total(b) * 0.1) * mult() * coinBoost();
-  addCoins(reward); S.kos++;
+  addCoins(reward); S.kos++; qAdd(b.boss ? 'boss' : 'ko');
+  if (b.raid) { S.raids++; const A = pick(CRATE_POOL), a = { id: A, r: 5, q: +rand(1, 1.15).toFixed(2) }; S.acc.push(a); if (S.accEq.length < eqN()) S.accEq.push(S.acc.length - 1); dirtyBonus();
+    setTimeout(() => banner('RAID BOSS DOWN!', `You got a MYTHIC ${ACCS[A].e} ${ACCS[A].name} · +${Math.round(accValue(a) * 100)}% ${ACCS[A].what}`, '#ff4fd8'), 1600); }
   if (b.boss) { S.bossKills++; banner(`${b.name} DEFEATED!`, `+${fmt(reward)} coins`, '#ffd84a'); sfx.win(); feed(`defeated ${b.name} in ${W().name}`); }
   if (b.golden) { const extra = reward * 40; addCoins(extra); banner('GOLDEN GIANT DOWN!', `+${fmt(extra + reward)} coins`, '#ffd84a'); sfx.win(); feed('knocked out the Golden Giant'); }
   else sfx.ko();
@@ -1790,6 +1961,7 @@ function endContest(win, msg) {
   GATES.forEach(g => g.mm.emissive.set('#000'));
   $('contest').classList.add('hidden');
   if (!win) { if (msg) toast(msg, '#ff8a8a'); sfx.lose(); return; }
+  qAdd('contest');
   const Z = c.pad.zone;
   let reward = 0, extra = '';
   if (c.type === 'eat') {
@@ -1846,16 +2018,16 @@ const crateCost = C => Math.floor(C.k * Math.max(1, bestGains()) * mult() * 0.5)
 const invCost = () => Math.floor(5000 * Math.pow(3, (S.invCap - 8) / 4));
 const slotCost = () => Math.floor(50000 * Math.pow(10, S.eqSlots - 3));
 function openCrate(C) {
-  const r = rollRarity(C.luck), id = pick(CRATE_POOL), A = ACCS[id], Rr = RARITIES[r];
+  qAdd('crate'); const r = rollRarity(C.luck + 0.5 * perk('luck')), id = pick(CRATE_POOL), A = ACCS[id], Rr = RARITIES[r];
   const a = { id, r, q: +rand(0.85, 1.15).toFixed(2) }; S.acc.push(a);
-  if (S.accEq.length < S.eqSlots) { S.accEq.push(S.acc.length - 1); dirtyBonus(); }
+  if (S.accEq.length < eqN()) { S.accEq.push(S.acc.length - 1); dirtyBonus(); }
   if (r >= 4) feed(`pulled a LEGENDARY ${A.name} from a ${C.name}`);
   sfx.win(); banner(`${C.e} ${Rr.name.toUpperCase()}!`, `${A.e} ${A.name} · +${Math.round(accValue(a) * 100)}% ${A.what}`, Rr.c);
   burst(P.x, P.y + 6 * P.av.scale, P.z, Rr.c, 20 + r * 12, 10 * Math.sqrt(P.av.scale), 0.35 * P.av.scale);
 }
 function giveUnique(id) {
   if (S.acc.some(a => a.id === id)) return;
-  S.acc.push({ id, r: 5 }); if (S.accEq.length < S.eqSlots) S.accEq.push(S.acc.length - 1); dirtyBonus();
+  S.acc.push({ id, r: 5 }); if (S.accEq.length < eqN()) S.accEq.push(S.acc.length - 1); dirtyBonus();
 }
 function buy(kind, i) {
   if (kind === 'food' || kind === 'weights' || kind === 'shoes') {
@@ -1883,12 +2055,12 @@ function buy(kind, i) {
   } else if (kind === 'crate') {
     const C = CRATES[i], cost = crateCost(C);
     if (S.coins < cost) return;
-    if (S.acc.length >= S.invCap) { toast('Inventory full! Expand it or scrap something', '#ff8a8a'); return; }
+    if (S.acc.length >= invN()) { toast('Inventory full! Expand it or scrap something', '#ff8a8a'); return; }
     S.coins -= cost; openCrate(C);
   } else if (kind === 'inv') {
-    const cost = invCost(); if (S.coins < cost) return; S.coins -= cost; S.invCap += 4; sfx.buy(); toast(`Inventory now holds ${S.invCap}`, '#4fdc6a');
+    const cost = invCost(); if (S.coins < cost) return; S.coins -= cost; S.invCap += 4; sfx.buy(); toast(`Inventory now holds ${invN()}`, '#4fdc6a');
   } else if (kind === 'slot') {
-    const cost = slotCost(); if (S.coins < cost || S.eqSlots >= 6) return; S.coins -= cost; S.eqSlots++; sfx.buy(); toast(`You can now wear ${S.eqSlots} accessories`, '#4fdc6a');
+    const cost = slotCost(); if (S.coins < cost || S.eqSlots >= 6) return; S.coins -= cost; S.eqSlots++; sfx.buy(); toast(`You can now wear ${eqN()} accessories`, '#4fdc6a');
   } else if (kind === 'sell') {
     const [k2, frac] = i, amt = S[k2] * frac;
     if (amt < 1) return;
@@ -1913,7 +2085,7 @@ function rebirthsAffordable(max = 1e9) { let n = 0, need = 0; const t = S.fat + 
 function wipeRun() {
   S.fat = 0; S.str = 0; S.spd = 0; S.coins = 0; capPrev = { fat: 0, str: 0, spd: 0 };
   S.food = S.weight = S.shoe = 0; S.ownFood = [0]; S.ownWeight = [0]; S.ownShoe = [0]; S.rolls = { food: {}, weights: {}, shoes: {} }; dirtyBonus();
-  for (const k in S.gear) S.gear[k] = 0; autoOn = false; $("auto").classList.remove("on");
+  if (!perk('keep')) for (const k in S.gear) S.gear[k] = 0; S.coins = perk('start') ? 1000 * Math.pow(10, perk('start')) : 0; autoOn = false; $("auto").classList.remove("on");
   P.x = 0; P.z = 8 * curWS; P.y = 0; P.hp = 100; P.invuln = 2; P.kx = P.kz = 0;
   if (contest) endContest(false);
   reshapeP(true); refreshLook(); refreshHotbar();
@@ -1923,7 +2095,7 @@ function wipeRun() {
 function rebirth(n) {
   const can = rebirthsAffordable(n === 'max' ? 1e9 : n);
   if (can < 1 || (n !== 'max' && can < n)) return;
-  S.rebirths += can; const before = S.worldMax; unlockWorlds(); feed(`rebirthed${can > 1 ? ' ×' + can : ''} (now ${S.rebirths})`);
+  S.rebirths += can; qAdd('rebirth', can); const before = S.worldMax; unlockWorlds(); feed(`rebirthed${can > 1 ? ' ×' + can : ''} (now ${S.rebirths})`);
   wipeRun(); if (S.world !== 0) setWorld(0); save(); closePanels(); sfx.grow();
   banner(`REBIRTH${can > 1 ? ' ×' + can : ''}!`, S.worldMax > before ? `New world unlocked: ${WORLDS[S.worldMax].name}! Max out your land to open its portal (see the minimap)` : `Everything you gain is now ×${fmt(mult())}`, '#d9a6ff');
   ring(0, 8, 30, 0xb15cff);
@@ -1932,7 +2104,7 @@ function ascend() {
   if (S.rebirths < ASC_NEED) return;
   S.asc++; S.rebirths = 0; unlockWorlds(); feed(`ASCENDED (ascension ${S.asc})!`);
   wipeRun(); if (S.world !== 0) setWorld(0); save(); closePanels(); sfx.win();
-  banner('ASCENDED!', `Ascension ${S.asc} · everything ×${fmt(mult())}`, '#ffb36b');
+  banner('ASCENDED!', `Ascension ${S.asc} · everything ×${fmt(mult())} · +1 ascension point (press K)`, '#ffb36b');
   ring(0, 8, 50, 0xff9a3d);
 }
 
@@ -1973,15 +2145,15 @@ function renderShop() {
     });
   } else if (shopTab === 'crates') {
     const tip = document.createElement('div'); tip.className = 'coinline'; tip.style.color = '#cfe8ff';
-    tip.textContent = `Crates hold a random accessory. Wear them in the Inventory. Inventory ${S.acc.length}/${S.invCap}.`; L.appendChild(tip);
+    tip.textContent = `Crates hold a random accessory. Wear them in the Inventory. Inventory ${S.acc.length}/${invN()}.`; L.appendChild(tip);
     CRATES.forEach((C, i) => {
       const cost = crateCost(C), row = document.createElement('div'); row.className = 'item';
       const odds = (() => { const w = RARITIES.map((r, j) => r.w * (j ? 1 + C.luck * j : 1)), t = w.reduce((a, b) => a + b, 0); return RARITIES.slice(0, 5).map((r, j) => `<em style="color:${r.c};font-style:normal">${(w[j] / t * 100).toFixed(w[j] / t < 0.1 ? 1 : 0)}%</em>`).join(' '); })();
       row.innerHTML = `<div class="e">${C.e}</div><div class="t"><b>${C.name}</b><span>${C.desc}<br>${odds}</span></div>`;
-      const btn = document.createElement('button'); btn.textContent = `🪙 ${fmt(cost)}`; btn.disabled = S.coins < cost || S.acc.length >= S.invCap;
+      const btn = document.createElement('button'); btn.textContent = `🪙 ${fmt(cost)}`; btn.disabled = S.coins < cost || S.acc.length >= invN();
       btn.onclick = () => buy('crate', i); row.appendChild(btn); L.appendChild(row);
     });
-    for (const [kind, name, e, desc, cost, off] of [['inv', 'Bigger Backpack', '🎒', `+4 inventory space (now ${S.invCap})`, invCost(), false], ['slot', 'Extra Gear Slot', '🔗', `Wear one more accessory (now ${S.eqSlots}/6)`, slotCost(), S.eqSlots >= 6]]) {
+    for (const [kind, name, e, desc, cost, off] of [['inv', 'Bigger Backpack', '🎒', `+4 inventory space (now ${invN()})`, invCost(), false], ['slot', 'Extra Gear Slot', '🔗', `Wear one more accessory (now ${S.eqSlots}/6)`, slotCost(), S.eqSlots >= 6]]) {
       const row = document.createElement('div'); row.className = 'item';
       row.innerHTML = `<div class="e">${e}</div><div class="t"><b>${name}</b><span>${desc}</span></div>`;
       const btn = document.createElement('button'); btn.textContent = off ? 'Maxed' : `🪙 ${fmt(cost)}`; btn.disabled = off || S.coins < cost;
@@ -2016,7 +2188,8 @@ function renderShop() {
       btn.onclick = () => buy('shirt', i); row.appendChild(btn); L.appendChild(row);
     });
     head('Aura');
-    AURAS.forEach(([n, c, cost], i) => {
+    AURAS.forEach(([n, c, cost, asc], i) => {
+      if (asc) return;
       const has = S.ownAura.includes(i);
       const row = document.createElement('div'); row.className = 'item';
       row.innerHTML = `<div class="swatch" style="background:${c === 'rainbow' ? 'linear-gradient(90deg,red,orange,yellow,lime,cyan,blue,violet)' : c || 'transparent'}"></div><div class="t"><b>${n}</b><span>${c ? 'Glowing cubes orbit your feet' : 'No aura'}</span></div>`;
@@ -2043,26 +2216,26 @@ function renderRebirth() {
   $('asc-text').innerHTML = `Ascension ${S.asc}: reach <b>${ASC_NEED} rebirths</b> (you have ${S.rebirths}) to ascend. It resets your rebirths and run, and multiplies everything ×3 forever.`;
   $('asc-go').disabled = S.rebirths < ASC_NEED;
 }
-const PANELS = ['shop', 'rebirth', 'settings', 'players', 'realms', 'inventory', 'physiques'];
-function openPanel(id) { closePanels(); $(id).classList.remove('hidden'); if (id === 'shop') renderShop(); else if (id === 'rebirth') renderRebirth(); else if (id === 'players') renderPlayers(); else if (id === 'realms') renderRealms(); else if (id === 'inventory') renderInv(); else if (id === 'physiques') renderPhys(); else renderSettings(); }
+const PANELS = ['shop', 'rebirth', 'settings', 'players', 'realms', 'inventory', 'physiques', 'ascension', 'quests'];
+function openPanel(id) { closePanels(); $(id).classList.remove('hidden'); if (id === 'shop') renderShop(); else if (id === 'rebirth') renderRebirth(); else if (id === 'players') renderPlayers(); else if (id === 'realms') renderRealms(); else if (id === 'inventory') renderInv(); else if (id === 'physiques') renderPhys(); else if (id === 'ascension') renderAsc(); else if (id === 'quests') renderQuests(); else renderSettings(); }
 function closePanels() { PANELS.forEach(p => $(p).classList.add('hidden')); resetArmed = false; }
 const panelOpen = () => PANELS.some(p => !$(p).classList.contains('hidden'));
 let resetArmed = false;
 // Who's online in your server: real players only (NPCs are on the leaderboard)
 function renderPlayers() {
   const hostId = NET.host ? NET.id : NET.hostConn?.peer;
-  const rows = [{ me: true, id: NET.id, name: S.name || 'Player', w: S.world, fat: S.fat, str: S.str, spd: S.spd, rb: S.rebirths }, ...[...NET.remotes.values()].map(r => ({ id: r.id, name: r.name, w: r.w, fat: r.fat, str: r.str, spd: r.spd, rb: r.rb }))]
+  const rows = [{ me: true, id: NET.id, ti: titleName(S.title), name: S.name || 'Player', w: S.world, fat: S.fat, str: S.str, spd: S.spd, rb: S.rebirths }, ...[...NET.remotes.values()].map(r => ({ id: r.id, ti: r.ti, name: r.name, w: r.w, fat: r.fat, str: r.str, spd: r.spd, rb: r.rb }))]
     .sort((a, b) => b.w - a.w || total(b) - total(a));
   $('p-room').textContent = NET.on ? `Server ${NET.room} · ${rows.length} player${rows.length > 1 ? 's' : ''} online · tap a number to switch server` : 'You are playing offline. Play online to see other players.';
   renderServers();
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  $('plist').innerHTML = (NET.on ? rows : rows.slice(0, 1)).map(r => `<div class="pl${r.me ? ' me' : ''}"><div><b>${esc(r.name)}${r.me ? ' (you)' : ''}${r.id && r.id === hostId ? ' 👑' : ''}</b>
+  $('plist').innerHTML = (NET.on ? rows : rows.slice(0, 1)).map(r => `<div class="pl${r.me ? ' me' : ''}"><div><b>${r.ti ? `<span style="color:#ffb36b">[${esc(r.ti)}]</span> ` : ''}${esc(r.name)}${r.me ? ' (you)' : ''}${r.id && r.id === hostId ? ' 👑' : ''}</b>
     <small>🍔 ${fmt(r.fat)} · 💪 ${fmt(r.str)} · ⚡ ${fmt(r.spd)}${r.rb != null ? ` · 🔁 ${r.rb}` : ''}</small></div>
     <div class="w">${(WORLDS[r.w] || WORLDS[0]).e} ${(WORLDS[r.w] || WORLDS[0]).name}</div></div>`).join('');
 }
 let playersT = 0;
 function renderInv() {
-  $('inv-head').textContent = `Accessories ${S.acc.length}/${S.invCap} · wearing ${S.accEq.length}/${S.eqSlots}. Get more from crates (Shop → Crates) and physiques. Expand space in Shop → Crates.`;
+  $('inv-head').textContent = `Accessories ${S.acc.length}/${invN()} · wearing ${S.accEq.length}/${eqN()}. Get more from crates (Shop → Crates) and physiques. Expand space in Shop → Crates.`;
   const L = $('inv-list'); L.innerHTML = '';
   const head = t => { const h = document.createElement('div'); h.className = 'coinline'; h.style.color = '#fff'; h.textContent = t; L.appendChild(h); };
   head('Equipped items');
@@ -2077,13 +2250,32 @@ function renderInv() {
     const extra = [A.extra, A.extra2].filter(Boolean).map(x => ` · +${Math.round(x[1] * 100)}% ${{ fat: 'Fat gain', str: 'Strength gain', spd: 'Speed gain', walk: 'walk speed', def: 'less damage taken', dmg: 'damage', coin: 'coins' }[x[0]]}`).join('');
     const row = document.createElement('div'); row.className = 'item rar' + (worn ? ' worn' : ''); row.style.setProperty('--c', Rr.c);
     row.innerHTML = `<div class="e">${A.e}</div><div class="t"><b>${A.name} <small style="color:${Rr.c}">${Rr.name}</small></b><span>+${Math.round(accValue(a) * 100)}% ${A.what}${extra}</span></div>`;
-    const wb = document.createElement('button'); wb.className = 'eq'; wb.textContent = worn ? 'Take off' : 'Wear'; wb.disabled = !worn && S.accEq.length >= S.eqSlots;
-    wb.onclick = () => { if (worn) S.accEq = S.accEq.filter(x => x !== i); else if (S.accEq.length < S.eqSlots) S.accEq.push(i); dirtyBonus(); save(); renderInv(); };
+    const wb = document.createElement('button'); wb.className = 'eq'; wb.textContent = worn ? 'Take off' : 'Wear'; wb.disabled = !worn && S.accEq.length >= eqN();
+    wb.onclick = () => { if (worn) S.accEq = S.accEq.filter(x => x !== i); else if (S.accEq.length < eqN()) S.accEq.push(i); dirtyBonus(); save(); renderInv(); };
     row.appendChild(wb);
+    const same = S.acc.filter(x => x.id === a.id && x.r === a.r);
+    if (!A.unique && a.r < 5 && same.length >= 3) { const fb = document.createElement('button'); fb.className = 'eq'; fb.style.background = RARITIES[a.r + 1].c; fb.textContent = `Forge 3 → ${RARITIES[a.r + 1].name}`; fb.onclick = () => forge(a); row.appendChild(fb); }
     if (!A.unique) { const sb = document.createElement('button'); const val = Math.floor(crateCost(CRATES[0]) * 0.3 * (1 + a.r * a.r)); sb.textContent = `Scrap 🪙${fmt(val)}`;
       sb.onclick = () => { S.acc.splice(i, 1); S.accEq = S.accEq.filter(x => x !== i).map(x => x > i ? x - 1 : x); addCoins(val); dirtyBonus(); save(); renderInv(); }; row.appendChild(sb); }
     L.appendChild(row);
   });
+}
+// Forging: melt 3 of the same accessory and rarity into 1 of the next rarity (keeps the best quality roll)
+function forge(a) {
+  const same = S.acc.filter(x => x.id === a.id && x.r === a.r); if (a.r >= 5 || same.length < 3) return;
+  const worn = S.accEq.map(i => S.acc[i]);
+  const use = [a, ...same.filter(x => x !== a).sort((x, y) => worn.includes(x) - worn.includes(y))].slice(0, 3);
+  const out = { id: a.id, r: a.r + 1, q: Math.max(...use.map(x => x.q || 1)) };
+  const wasWorn = use.some(x => worn.includes(x));
+  S.acc = S.acc.filter(x => !use.includes(x)); S.acc.push(out);
+  S.accEq = worn.filter(x => S.acc.includes(x)).map(x => S.acc.indexOf(x));
+  if (wasWorn && S.accEq.length < eqN()) S.accEq.push(S.acc.length - 1);
+  dirtyBonus(); save(); sfx.win();
+  const Rr = RARITIES[out.r], A = ACCS[out.id];
+  banner(`FORGED ${Rr.name.toUpperCase()}!`, `${A.e} ${A.name} · +${Math.round(accValue(out) * 100)}% ${A.what}`, Rr.c);
+  if (out.r >= 4) feed(`forged a ${Rr.name.toUpperCase()} ${A.name}`);
+  burst(P.x, P.y + 6 * P.av.scale, P.z, Rr.c, 30, 10 * Math.sqrt(P.av.scale), 0.35 * P.av.scale);
+  renderInv();
 }
 function statShares() { const T = S.fat + S.str + S.spd; return T > 0 ? [S.fat / T * 100, S.str / T * 100, S.spd / T * 100] : [0, 0, 0]; }
 function physCloseness(Ph) { const sh = statShares(); return Math.max(...Ph.t.map((t, k) => Math.abs(sh[k] - t))); }
@@ -2192,7 +2384,7 @@ function refreshHotbar() {
 }
 let uiT = 0, lastZone = null;
 function updateUI(dt) {
-  if ((physT -= dt) <= 0) { physT = 0.5; checkPhysiques(); if (!$('physiques').classList.contains('hidden')) renderPhys(); }
+  if ((physT -= dt) <= 0) { physT = 0.5; checkPhysiques(); if (!$('physiques').classList.contains('hidden')) renderPhys(); if (!$('quests').classList.contains('hidden')) renderQuests(); if (!$('ascension').classList.contains('hidden')) renderAsc(); }
   if (!$('players').classList.contains('hidden') && (playersT -= dt) <= 0) { playersT = 1; renderPlayers(); }
   const cds = [cdFor(S.gear.mouth), cdFor(S.gear.grip)];
   for (let i = 0; i < 2; i++) $('cd' + i).style.width = (useCd[i] / cds[i] * 100) + '%';
@@ -2226,9 +2418,9 @@ function updateUI(dt) {
 // Minimap
 const mini = $('mini'), mg = mini.getContext('2d');
 function drawMini() {
-  const inf = WORLDS[S.world].inf, MR = inf ? Math.min(WR, Math.max(WORLD * curWS * 1.2, P.av.scale * 80)) : WR, cx = inf ? clamp(P.x, -WR + MR, WR - MR) : 0, cz = inf ? clamp(P.z, -WR + MR, WR - MR) : 0;
+  const inf = WORLDS[S.world].inf, big = !!WORLDS[S.world].outer, MR = big ? Math.min(WR, Math.max(WORLD * curWS * 1.2, P.av.scale * 80)) : WR, cx = big ? clamp(P.x, -WR + MR, WR - MR) : 0, cz = big ? clamp(P.z, -WR + MR, WR - MR) : 0;
   const W = mini.width, k = W / (2 * MR), X = x => (x - cx + MR) * k, Y = z => (z - cz + MR) * k;
-  if (inf) { mg.fillStyle = '#2a1f4a'; mg.fillRect(0, 0, W, W); mg.fillStyle = '#4f9a40'; mg.fillRect(X(-WORLD * curWS), Y(-WORLD * curWS), 2 * WORLD * curWS * k, 2 * WORLD * curWS * k); } else {
+  if (big) { mg.fillStyle = inf ? '#2a1f4a' : '#8f80c0'; mg.fillRect(0, 0, W, W); mg.fillStyle = '#4f9a40'; mg.fillRect(X(-WORLD * curWS), Y(-WORLD * curWS), 2 * WORLD * curWS * k, 2 * WORLD * curWS * k); } else {
   mg.fillStyle = '#4f9a40'; mg.fillRect(0, 0, W, W); }
   mg.strokeStyle = '#b9b2a4'; mg.lineWidth = 16 * k * 1.5;
   for (const p of PATHS) { mg.beginPath(); mg.moveTo(X(p.a.x), Y(p.a.z)); mg.lineTo(X(p.b.x), Y(p.b.z)); mg.stroke(); }
@@ -2237,6 +2429,7 @@ function drawMini() {
     mg.globalAlpha = ok ? 1 : 0.45; mg.fillStyle = Z.color; mg.fillRect(X(Z.x - Z.w / 2), Y(Z.z - Z.d / 2), Z.w * k, Z.d * k);
     mg.globalAlpha = 1; if (!ok) { mg.font = `${W * 0.06}px sans-serif`; mg.textAlign = 'center'; mg.fillText('🔒', X(Z.x), Y(Z.z) + W * 0.02); }
   }
+  if (inf) { mg.strokeStyle = '#ffd84a'; mg.lineWidth = 3; mg.beginPath(); mg.arc(X(HILL_X * curWS), Y(HILL_Z * curWS), Math.max(5, HILL_R * curWS * k), 0, 7); mg.stroke(); }
   for (const p of PORTALS) { if (p.world === S.world) continue; mg.fillStyle = WORLDS[p.world].col; mg.strokeStyle = '#fff'; mg.lineWidth = 2; mg.beginPath(); mg.arc(X(p.x), Y(p.z), 6, 0, 7); mg.fill(); mg.stroke(); }
   for (const b of bots) { if (b.ko > 0) continue; mg.fillStyle = b.boss ? '#ff2a2a' : b.state === 'chase' ? '#ff5a5a' : '#ffffff'; mg.beginPath(); mg.arc(X(b.x), Y(b.z), b.boss ? 7 : 3.5, 0, 7); mg.fill(); }
   for (const r of sameWorld()) { mg.fillStyle = '#3fd0ff'; mg.strokeStyle = '#000'; mg.lineWidth = 1.5; mg.beginPath(); mg.arc(X(r.x), Y(r.z), 5, 0, 7); mg.fill(); mg.stroke(); }
@@ -2258,6 +2451,8 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyF') punch(); if (e.code === 'KeyG') pound(); if (e.code === 'KeyC') charge(); if (e.code === 'KeyV') upper();
   if (e.code === 'KeyE') interact();
   if (e.code === 'KeyI') { if (!$('inventory').classList.contains('hidden')) closePanels(); else openPanel('inventory'); }
+  if (e.code === 'KeyK') { if (!$('ascension').classList.contains('hidden')) closePanels(); else openPanel('ascension'); }
+  if (e.code === 'KeyQ') { if (!$('quests').classList.contains('hidden')) closePanels(); else openPanel('quests'); }
   if (e.code === 'KeyO') { if (!$('physiques').classList.contains('hidden')) closePanels(); else openPanel('physiques'); }
   if (e.code === 'KeyL') { if (!$('realms').classList.contains('hidden')) closePanels(); else openPanel('realms'); }
   if (e.code === 'KeyP') { if (!$('players').classList.contains('hidden')) closePanels(); else openPanel('players'); }
@@ -2432,15 +2627,15 @@ function updateBot(b, dt) {
     else if (b.state === 'chase') { b.state = 'wander'; b.timer = 2; }
     b.stomp = (b.stomp ?? 6) - dt;
     if (b.state === 'chase' && b.stomp <= 0) {
-      b.stomp = rand(5, 8); startUse(b.av, 'lift', 1.0);
+      b.stomp = rand(7, 10); startUse(b.av, 'lift', 1.4);
       const R = b.av.radius * 4;
       ring(b.x, b.z, R * 0.12, 0xff3030);
       setTimeout(() => {
         if (b.ko > 0) return;
         ring(b.x, b.z, R, 0xff5a2a); shake = Math.max(shake, 0.5); sfx.slam();
         burst(b.x, 1, b.z, '#5b4a3a', 30, 30, 2.5, 25, 0.9);
-        if (Math.hypot(P.x - b.x, P.z - b.z) < R && P.y < 1.5 * P.av.scale) hurtPlayer(b, 40);
-      }, 900);
+        if (Math.hypot(P.x - b.x, P.z - b.z) < R && P.y < 1.5 * P.av.scale) hurtPlayer(b, 18, 0.7);
+      }, 1300);
     }
   }
   let mx = 0, mz = 0;
@@ -2452,7 +2647,7 @@ function updateBot(b, dt) {
       const reach = P.av.radius + b.av.radius + 1.8 * b.av.scale;
       if (dP > reach * 0.85) { mx = (P.x - b.x) / dP; mz = (P.z - b.z) / dP; }
       b.yaw = Math.atan2(P.x - b.x, P.z - b.z);
-      if (dP < reach && b.punchCd <= 0) { b.punchCd = b.boss ? 1.6 : 1.1; startUse(b.av, 'punch', 0.35); setTimeout(() => { if (b.ko <= 0 && Math.hypot(P.x - b.x, P.z - b.z) < reach * 1.2) hurtPlayer(b, b.boss ? 30 : hit(10 + b.str, defOf(P))); }, 150); }
+      if (dP < reach && b.punchCd <= 0) { b.punchCd = b.boss ? 2.6 : 1.1; startUse(b.av, 'punch', b.boss ? 0.6 : 0.35); setTimeout(() => { if (b.ko <= 0 && Math.hypot(P.x - b.x, P.z - b.z) < reach * (b.boss ? 1 : 1.2)) hurtPlayer(b, b.boss ? 12 : hit(10 + b.str, defOf(P)), b.boss ? 0.6 : 1); }, b.boss ? 550 : 150); }
     }
   } else if (b.state === 'flee') {
     if (b.timer <= 0) { b.state = 'wander'; b.timer = 3; }
@@ -2631,7 +2826,7 @@ function route(msg) {
 }
 function myState() {
   return { id: NET.id, n: S.name, x: +P.x.toFixed(2), y: +P.y.toFixed(2), z: +P.z.toFixed(2), r: +P.yaw.toFixed(3), f: S.fat, s: S.str, p: S.spd, rb: S.rebirths,
-    w: S.world, sh: S.shirt, au: S.aura, sk: S.shoe, it: P.av.itemKey, u: NET.useN, uk: P.av.useKind, ko: P.ko > 0 ? 1 : 0, hp: Math.round(P.hp), po: P.av.pose, m: P.moving ? 1 : 0 };
+    w: S.world, ti: S.title | 0, sh: S.shirt, au: S.aura, sk: S.shoe, it: P.av.itemKey, u: NET.useN, uk: P.av.useKind, ko: P.ko > 0 ? 1 : 0, hp: Math.round(P.hp), po: P.av.pose, m: P.moving ? 1 : 0 };
 }
 function onNet(d, c) {
   if (!d || typeof d !== 'object') return;
@@ -2711,7 +2906,7 @@ function updateRemote(st) {
   r.name = cleanName(st.n);
   for (const k of ['x', 'y', 'z', 'r', 'f', 's', 'p', 'hp']) st[k] = Number.isFinite(+st[k]) ? +st[k] : 0;
   r.tx = st.x; r.ty = st.y; r.tz = st.z; r.tyaw = st.r;
-  r.rb = Math.max(0, st.rb | 0); r.w = st.w | 0; r.fat = Math.max(0, st.f); r.str = Math.max(0, st.s); r.spd = Math.max(0, st.p); r.ko = st.ko; r.hp = st.hp; r.moving = st.m; r.av.pose = st.po || '';
+  r.ti = titleName(st.ti | 0); r.rb = Math.max(0, st.rb | 0); r.w = st.w | 0; r.fat = Math.max(0, st.f); r.str = Math.max(0, st.s); r.spd = Math.max(0, st.p); r.ko = st.ko; r.hp = st.hp; r.moving = st.m; r.av.pose = st.po || '';
   const t = st.f + st.s + st.p;
   if (Math.abs(t - r.shapeT) > Math.max(0.5, t * 0.003)) { shape(r.av, st.f, st.s, st.p); r.shapeT = t; }
   r.av.mShirt.color.set(SHIRTS[st.sh]?.[1] || '#1e6bd6'); r.av.mShoe.color.set(SHOE_COLORS[st.sk] || '#3d8bff');
@@ -2736,7 +2931,7 @@ function updateRemotes(dt) {
     const s = toScreen(r.x, r.y + 5.6 * r.av.scale + 0.8, r.z);
     if (!s.ok || s.x < -80 || s.x > innerWidth + 80 || s.y < -20 || camera.position.distanceTo(r.av.root.position) > 400 * Math.max(1, P.av.scale / 3)) { r.tag.style.display = 'none'; continue; }
     r.tag.style.display = ''; r.tag.style.left = s.x + 'px'; r.tag.style.top = s.y + 'px';
-    const nm = '🌐 ' + r.name; if (r.tagNm.textContent !== nm) r.tagNm.textContent = nm;
+    const nm = '🌐 ' + (r.ti ? `[${r.ti}] ` : '') + r.name; if (r.tagNm.textContent !== nm) r.tagNm.textContent = nm;
     const sz = `💪 ${fmt(r.str)} · 🍔 ${fmt(r.fat)} · ⚡ ${fmt(r.spd)}`; if (r.tagSz.textContent !== sz) r.tagSz.textContent = sz;
     r.tagHp.style.width = r.hp + '%';
   }
