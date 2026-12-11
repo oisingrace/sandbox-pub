@@ -234,6 +234,11 @@
 
   <script type="application/json" id="patch-notes">
   [
+    { "version": "0.11.1", "date": "2026-12-11", "title": "Shared events and bosses",
+      "notes": [
+        "Events are now shared online: everyone in the same realm gets the same event at the same time.",
+        "Bosses are shared too: the Colossus, Infinite Realm bosses and the Golden Giant have one health bar for the whole server, so you can team up on them. Everyone who landed a hit gets the reward when it goes down."
+      ] },
     { "version": "0.11", "date": "2026-12-11", "title": "Events, bosses and a live feed",
       "notes": [
         "The Colossus now has the max stats of the land it's in (in the Infinite Realm it matches the biggest player there).",
@@ -1050,7 +1055,7 @@ function setWorld(w) {
   camera.far = 9000 * nw; camera.updateProjectionMatrix();
   updateSigns();
   if (contest) endContest(false);
-  if (EV.cur) endEvent();
+  if (EV.cur) { for (const q of EV.picks) worldRoot.parent.remove(q.m); EV.picks = []; EV.cur = null; }
   for (const b of [...bots]) if (b.roamer || b.golden) removeBot(b);
   P.x = 0; P.z = 8 * nw; P.y = 0; P.kx = P.kz = 0; P.vy = 0;
   reshapeP(true); lastSize = Math.floor(P.av.scale);
@@ -1362,24 +1367,21 @@ fillCrowd();
 addBot('throne');
 let popT = rand(20, 40);
 const BOSS_NAMES = ['VOID TITAN', 'THE DEVOURER', 'MEGA MAULER', 'STAR EATER', 'IRON BEHEMOTH', 'THE ENDLESS'];
-function spawnRoamer() {
-  const homes = ZONES.filter(Z => !Z.safe && !Z.boss);
-  const b = addBot(pick(homes).id);
-  b.boss = true; b.roamer = true; b.k = rand(0.5, 3); b.name = pick(BOSS_NAMES); b.temper = 1; b.life = 180;
-  b.av.extra = 1.4; for (const m of [b.av.mShoe]) m.color.set('#ff2a2a');
+function spawnRoamer(r) {
+  const b = addBot(ZONES[r.z].id);
+  b.boss = true; b.roamer = true; b.sid = r.bid; b.k = r.k; b.name = r.name; b.temper = 1;
+  b.av.extra = 1.4; b.av.mShoe.color.set('#ff2a2a');
   setBossStats(b); spawnBot(b); b.tag.className = 'tag outline boss';
   toast(`👹 ${b.name} (${b.k.toFixed(1)}× the top player) appeared in ${b.home.name}!`, '#ff6b6b');
   return b;
 }
-function spawnGolden() {
-  const homes = ZONES.filter(Z => !Z.safe && !Z.boss);
-  const b = addBot(pick(homes).id);
-  b.golden = true; b.name = '✨ Golden Giant'; b.temper = 0;
+function spawnGolden(r) {
+  const b = addBot(ZONES[r.z].id);
+  b.golden = true; b.sid = r.bid; b.name = '✨ Golden Giant'; b.temper = 0;
   b.av.root.traverse(o => { if (o.material?.color) { o.material = o.material.clone(); o.material.color.set('#ffd700'); o.material.emissive?.set?.('#6a4a00'); } });
   setBotStats(b, 200 + (relStat(S.fat, 'fat') + relStat(S.str, 'str') + relStat(S.spd, 'spd')) * 1.5); spawnBot(b);
   return b;
 }
-let roamT = rand(40, 90);
 // Realm events: each realm has its own, one every few minutes for 60 seconds
 const EVENTS = [
   [{ id: 'snack', name: '🍩 Snack Rain', desc: 'Snacks are falling! Grab them for Fat', kind: 'pickups', stat: 'fat', col: '#ff6fb5' },
@@ -1391,24 +1393,78 @@ const EVENTS = [
   [{ id: 'storm', name: '👹 Boss Storm', desc: 'Extra bosses are spawning', kind: 'bosses' },
    { id: 'rift', name: '🌀 Void Rift', desc: 'Rift orbs give huge gains', kind: 'pickups', stat: 'all', col: '#ff5af0', k: 5 }],
 ];
-var EV = { cur: null, t: 0, next: rand(90, 150), picks: [] };
+// Events and bosses are shared: the server host (or you, when offline) runs one schedule per realm and one
+// list of bosses, sends it to everyone, and takes everyone's hits on the bosses. Each player sees the same
+// event at the same time and fights the same bosses with the same health bar.
+var EV = { cur: null, t: 0, picks: [] };
 function evOn(id) { return !!EV && EV.cur?.id === id; }
 const PICK_GEO = new THREE.OctahedronGeometry(1, 0);
-function startEvent() {
-  const E = pick(EVENTS[S.world] || EVENTS[0]); EV.cur = E; EV.t = 60;
-  banner(E.name.toUpperCase(), E.desc, '#ffd84a'); sfx.win();
-  if (E.kind === 'golden') EV.gold = spawnGolden();
-  if (E.kind === 'bosses' && W().inf) { spawnRoamer(); spawnRoamer(); }
+const authority = () => !NET.on || NET.host || !NET.hostConn;
+const EVS = [0, 1, 2, 3].map(() => ({ id: null, t: 0, next: rand(90, 150) }));
+let SB = [0, 1, 2, 3].map(w => ({ bid: 'c' + w, w, kind: 'col', name: 'THE COLOSSUS', k: 1, z: ZONES.findIndex(Z => Z.boss), hp: 100, ko: 0 }));
+let sbN = 0;
+function addShared(kind, w) {
+  const zs = ZONES.map((Z, i) => [Z, i]).filter(([Z]) => !Z.safe && !Z.boss);
+  const r = { bid: String(NET.id || 'me').slice(-5) + '-' + (++sbN), w, kind, name: kind === 'gold' ? '✨ Golden Giant' : pick(BOSS_NAMES), k: kind === 'gold' ? 1 : +rand(0.5, 3).toFixed(2), z: pick(zs)[1], hp: 100, ko: 0, life: kind === 'gold' ? 60 : 180 };
+  SB.push(r); return r;
 }
-function endEvent() {
-  for (const q of EV.picks) worldRoot.parent.remove(q.m); EV.picks = [];
-  if (EV.gold && bots.includes(EV.gold) && EV.gold.ko <= 0) removeBot(EV.gold); EV.gold = null;
-  EV.cur = null; EV.next = rand(150, 240);
+function forceEvent(w, E) {
+  const s = EVS[w]; s.id = E.id; s.t = 60;
+  if (E.kind === 'golden') addShared('gold', w);
+  if (E.kind === 'bosses') { addShared('roam', w); addShared('roam', w); }
+}
+function startEvent() { forceEvent(S.world, pick(EVENTS[S.world])); }
+function endEvent() { const s = EVS[S.world]; s.id = null; s.next = rand(150, 240); SB = SB.filter(r => !(r.kind === 'gold' && r.w === S.world)); }
+let roamT = rand(40, 90);
+function tickShared(dt) {
+  const auth = authority();
+  EVS.forEach((s, w) => {
+    if (s.id) { s.t -= dt; if (s.t <= 0 && auth) { s.id = null; s.next = rand(150, 240); SB = SB.filter(r => !(r.kind === 'gold' && r.w === w)); } }
+    else if (auth && (s.next -= dt) <= 0) forceEvent(w, pick(EVENTS[w]));
+  });
+  if (!auth) { for (const r of SB) if (r.ko > 0) r.ko -= dt; return; }
+  for (const r of SB) {
+    if (r.ko > 0) { if ((r.ko -= dt) <= 0) { r.ko = 0; if (r.kind === 'col') r.hp = 100; else r.dead = true; } }
+    else { if (r.hp < 100) r.hp = Math.min(100, r.hp + dt * 0.6); if (r.kind !== 'col' && (r.life -= dt) <= 0) r.dead = true; }
+  }
+  SB = SB.filter(r => !r.dead);
+  if ((roamT -= dt) <= 0) { roamT = rand(60, 150); if (SB.filter(r => r.w === 3 && r.kind === 'roam').length < 2) addShared('roam', 3); }
+}
+function applyBossHit(bid, dmg) {
+  const r = SB.find(x => x.bid === bid); if (!r || r.ko > 0) return;
+  r.hp -= dmg; if (r.hp <= 0) { r.hp = 0; r.ko = r.kind === 'col' ? 60 : 5; }
+}
+function bossHit(bid, dmg) { if (authority()) applyBossHit(bid, dmg); else netSend({ t: 'bhit', bid, dmg }); }
+// Make the local world match the shared boss list
+function syncBosses() {
+  const col = bots.find(b => b.boss && !b.roamer); if (col) col.sid = 'c' + S.world;
+  const mine = SB.filter(r => r.w === S.world);
+  for (const r of mine) {
+    let b = bots.find(x => x.sid === r.bid);
+    if (!b && r.ko <= 0 && r.kind !== 'col') b = r.kind === 'gold' ? spawnGolden(r) : spawnRoamer(r);
+    if (!b) continue;
+    if (b.ko <= 0) {
+      b.hp = Math.max(0.1, r.hp);
+      if (r.ko > 0) { if (b.hitByMe) koBot(b); else { b.ko = r.kind === 'col' ? 60 : 5; b.state = 'ko'; b.hp = 0; } b.hitByMe = false; }
+    }
+  }
+  for (const b of [...bots]) if (b.sid && b.sid[0] !== 'c' && b.ko <= 0 && !mine.some(r => r.bid === b.sid)) { if (b.roamer) toast(`${b.name} wandered off`, '#cfe8ff'); removeBot(b); }
+}
+function netShared() { return { ev: EVS.map(s => [s.id, +s.t.toFixed(1)]), sb: SB.map(r => [r.bid, r.w, r.kind, r.name, r.k, r.z, +r.hp.toFixed(1), +r.ko.toFixed(1)]) }; }
+function readShared(d) {
+  if (Array.isArray(d.ev)) d.ev.slice(0, 4).forEach((e, w) => { const ok = Array.isArray(e) && EVENTS[w].some(E => E.id === e[0]); EVS[w].id = ok ? e[0] : null; EVS[w].t = ok ? clamp(+e[1] || 0, 0, 60) : 0; });
+  if (Array.isArray(d.sb)) SB = d.sb.slice(0, 24).filter(a => Array.isArray(a) && ['col', 'roam', 'gold'].includes(a[2]) && ZONES[a[5] | 0])
+    .map(a => ({ bid: String(a[0]).slice(0, 24), w: clamp(a[1] | 0, 0, 3), kind: a[2], name: a[2] === 'col' ? 'THE COLOSSUS' : a[2] === 'gold' ? '✨ Golden Giant' : BOSS_NAMES.includes(a[3]) ? a[3] : 'BOSS', k: clamp(+a[4] || 1, 0.5, 3), z: a[5] | 0, hp: clamp(+a[6] || 0, 0, 100), ko: clamp(+a[7] || 0, 0, 60), life: 180 }));
 }
 function updateEvents(dt) {
-  if (!EV.cur) { if ((EV.next -= dt) <= 0) startEvent(); $('evt').classList.add('hidden'); return; }
-  EV.t -= dt; $('evt').classList.remove('hidden'); $('evt').textContent = `${EV.cur.name} · ${Math.ceil(EV.t)}s`;
-  if (EV.t <= 0) return endEvent();
+  tickShared(dt); syncBosses();
+  const s = EVS[S.world], want = s.id ? EVENTS[S.world].find(E => E.id === s.id) : null;
+  if (want !== EV.cur) {
+    if (EV.cur) { for (const q of EV.picks) worldRoot.parent.remove(q.m); EV.picks = []; }
+    EV.cur = want; if (want) { banner(want.name.toUpperCase(), want.desc, '#ffd84a'); sfx.win(); }
+  }
+  if (!EV.cur) { $('evt').classList.add('hidden'); return; }
+  EV.t = s.t; $('evt').classList.remove('hidden'); $('evt').textContent = `${EV.cur.name} · ${Math.max(0, Math.ceil(EV.t))}s`;
   if (EV.cur.kind === 'pickups') {
     const s = P.av.scale;
     while (EV.picks.length < 24) {
@@ -1427,13 +1483,6 @@ function updateEvents(dt) {
       } else if (Math.hypot(q.x - P.x, q.z - P.z) > 160 * Math.max(1, s / 2)) { worldRoot.parent.remove(q.m); EV.picks.splice(i, 1); }
     }
   }
-}
-function roamers(dt) {
-  for (const b of [...bots]) if (b.roamer && b.ko <= 0 && (b.life -= dt) <= 0) { toast(`${b.name} wandered off`, '#cfe8ff'); removeBot(b); }
-  if (!W().inf) { for (const b of [...bots]) if (b.roamer) removeBot(b); return; }
-  if ((roamT -= dt) > 0) return;
-  roamT = rand(60, 150);
-  if (bots.filter(b => b.roamer).length < 2) spawnRoamer();
 }
 function botPopulation(dt) {
   popT -= dt; if (popT > 0) return;
@@ -1616,6 +1665,7 @@ function hitBot(b, dmg, kb, lift = 1) {
   if (b.remote) return netHit(b, dmg, kb);
   if (b.boss) dmg *= 0.12;
   b.hp -= dmg;
+  if (b.sid) { b.hitByMe = true; bossHit(b.sid, dmg); if (b.hp < 0.1) b.hp = 0.1; }
   const dx = b.x - P.x, dz = b.z - P.z, d = Math.hypot(dx, dz) || 1;
   const ratio = clamp(total(P) / (total(b) + 1), 0.3, 3) * (b.boss ? 0.1 : 1);
   const push = kb * 14 * ratio * Math.sqrt(P.av.scale);
@@ -2566,7 +2616,9 @@ function onNet(d, c) {
   if (c && !NET.host) NET.heard = performance.now();
   if (NET.host && c && d.t === 'count') { c.send({ t: 'cnt', n: NET.conns.size + 1 - (NET.conns.has(c.peer) && !NET.states.has(c.peer) ? 1 : 0) }); return; }
   if (NET.host && c && d.t === 'me') { d.id = c.peer; d.at = performance.now(); NET.states.set(c.peer, d); return; }
+  if (NET.host && c && d.t === 'bhit') { applyBossHit(String(d.bid), clamp(+d.dmg || 0, 0, 50)); return; }
   if (d.t === 'all' && !NET.host) {
+    readShared(d);
     const seen = new Set();
     for (const st of d.ps) { if (st.id === NET.id) continue; seen.add(st.id); updateRemote(st); }
     for (const id of [...NET.remotes.keys()]) if (!seen.has(id)) dropRemote(id);
@@ -2603,7 +2655,7 @@ function netTick() {
   if (NET.host) for (const [id, st] of NET.states) if (now - st.at > 10000) { NET.conns.get(id)?.close(); NET.conns.delete(id); NET.states.delete(id); dropRemote(id); }
   if (NET.host) {
     const ps = [myState(), ...[...NET.states.values()].map(({ at, t, ...st }) => st)];
-    netSend({ t: 'all', ps });
+    netSend({ t: 'all', ps, ...netShared() });
     const seen = new Set();
     for (const st of NET.states.values()) { seen.add(st.id); updateRemote(st); }
     for (const id of [...NET.remotes.keys()]) if (!seen.has(id)) dropRemote(id);
@@ -2700,7 +2752,7 @@ function frame() {
     for (const r of sameWorld()) if (!r.ko && P.ko <= 0) separate(P, r, S.fat * 1.5 + S.str + 10, 1e30);
     for (const b of bots) if (b.ko <= 0 && P.ko <= 0) separate(P, b, S.fat * 1.5 + S.str + 10, b.fat * 1.5 + b.str + 10);
     for (let i = 0; i < bots.length; i++) for (let j = i + 1; j < bots.length; j++) if (bots[i].ko <= 0 && bots[j].ko <= 0) separate(bots[i], bots[j], total(bots[i]) + 10, total(bots[j]) + 10);
-    updateContest(dt); botPopulation(dt); updateEvents(dt); roamers(dt);
+    updateContest(dt); botPopulation(dt); updateEvents(dt);
     updateRemotes(dt);
     updateUI(dt);
   } else {
@@ -2736,7 +2788,7 @@ if (S.world > 0 && WORLDS[S.world] && canEnter(S.world)) setWorld(S.world); else
 P.av.root.position.set(P.x, 0, P.z);
 refreshHotbar(); refreshLook();
 frame();
-window.__game = { EV, startEvent, endEvent, spawnRoamer, PORTALS, setWorld, crowdUsed, botCost, get world() { return W(); }, NET, startGame, cam: (y, p) => { camYaw = y; camPitch = p; }, reshape: () => reshapeP(true), S, P, bots, ZONES, PADS, useTool, rebirth, ascend, selectTool, slam, punch, pound, charge, upper, interact, get contest() { return contest; } };
+window.__game = { EV, EVS, get SB() { return SB; }, addShared, bossHit, startEvent, endEvent, PORTALS, setWorld, crowdUsed, botCost, get world() { return W(); }, NET, startGame, cam: (y, p) => { camYaw = y; camPitch = p; }, reshape: () => reshapeP(true), S, P, bots, ZONES, PADS, useTool, rebirth, ascend, selectTool, slam, punch, pound, charge, upper, interact, get contest() { return contest; } };
 </script>
 </body>
 </html>
