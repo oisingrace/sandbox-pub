@@ -59,7 +59,8 @@
     #mini { width: 170px; height: 170px; border-radius: 14px; background: rgba(0,0,0,.35); border: 2px solid rgba(255,255,255,.35); }
 
     /* Side buttons */
-    #side { position: fixed; left: 12px; top: 54%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 9px; }
+    #side { position: fixed; left: 12px; top: 262px; display: grid; grid-template-columns: repeat(2, auto); gap: 8px; }
+    @media (max-height: 640px) { #side { top: 238px; } #side .bigbtn { height: 50px; } }
     .bigbtn { border: 0; border-radius: 16px; width: 74px; height: 60px; font: 700 13px 'Fredoka', sans-serif; color: #fff; cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,.3); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
     .bigbtn span { font-size: 22px; line-height: 1; }
     .bigbtn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.3); }
@@ -216,7 +217,10 @@
     body.touch #prompt { bottom: 250px; }
     #mside { position: fixed; top: 50%; left: 10px; transform: translateY(-50%); display: none; flex-direction: column; gap: 8px; }
     body.touch #mside { display: flex; }
-    body.touch #mside { display: grid; grid-template-columns: repeat(2, auto); gap: 6px; }
+    body.touch #mside { display: none; position: fixed; top: 62px; right: 130px; left: auto; transform: none; grid-template-columns: repeat(2, auto); gap: 6px; background: rgba(0,0,0,.55); padding: 8px; border-radius: 14px; z-index: 30; }
+    body.touch #mside.open { display: grid; }
+    #mtoggle { display: none; position: fixed; top: 12px; right: 130px; width: 50px; height: 42px; font-size: 20px; z-index: 30; background: #3d8bff; }
+    body.touch #mtoggle { display: flex; }
     body.touch #mside .bigbtn { width: 50px; height: 42px; font-size: 9.5px; border-radius: 12px; }
     body.touch #mside .bigbtn span { font-size: 16px; }
     @media (max-height: 560px) { #board { display: none; } #stats .stat { font-size: 14px; } }
@@ -224,6 +228,12 @@
 
   <script type="application/json" id="patch-notes">
   [
+    { "version": "0.10.2", "date": "2026-12-11", "title": "Realm rules + tidier buttons",
+      "notes": [
+        "Realm travel limits now always apply, in the Realms menu and at portals: you need the realm's rebirths (even after ascending) and to have maxed out the realm before it.",
+        "The Infinite Realm no longer has a ×1000 gains bonus. It just has no caps.",
+        "The menu buttons no longer cover your coins and stats: on computers they sit in two columns under the stats, and on phones they're behind a ☰ button next to the minimap."
+      ] },
     { "version": "0.10.1", "date": "2026-12-11", "title": "Scroll fix",
       "notes": [
         "Fixed the Physiques, Inventory, Realms and Players menus not scrolling when the list is longer than the screen (on phones too)."
@@ -387,6 +397,7 @@
       <button class="bigbtn b-inv" data-open="inventory"><span>🎒</span>Items</button>
       <button class="bigbtn b-phys" data-open="physiques"><span>🧬</span>Physiques</button>
     </div>
+    <button class="bigbtn" id="mtoggle">☰</button>
     <div id="mside">
       <button class="bigbtn b-shop" data-open="shop"><span>🛒</span>Shop</button>
       <button class="bigbtn b-rebirth" data-open="rebirth"><span>🔁</span>Rebirth</button>
@@ -607,7 +618,7 @@ const WORLDS = [
   { name: 'Big Land', ws: 3, size: 2, gain: 10, need: 5, sky: 0xffd9a8, top: 0xff9a5a, ground: '#fff0c8', e: '🏔️', col: '#ff9a3d', cap: { fat: 6e10, str: 6e10, spd: 2e10 }, botMin: 2e4, crowd: 13 },
   { name: 'Titan Realm', ws: 8, size: 4, gain: 100, need: 14, sky: 0xd9c2ff, top: 0x7a4dff, ground: '#e4d8ff', e: '🪐', col: '#9b6bff', cap: { fat: 1e13, str: 1e13, spd: 3e12 }, botMin: 2e5, crowd: 11 },
   // No caps at all. Unlocked by ascending once; your stats count from 0 here, so you can start growing straight away.
-  { name: 'Infinite Realm', ws: 12, size: 6, gain: 1000, need: 0, sky: 0x1a1030, top: 0x05010f, ground: '#b9a8ff', e: '♾️', col: '#ff5af0', inf: true, relK: 1e-3, maxSize: 260, cap: { fat: Infinity, str: Infinity, spd: Infinity }, botMin: 2e3, crowd: 14 },
+  { name: 'Infinite Realm', ws: 12, size: 6, gain: 1, need: 0, sky: 0x1a1030, top: 0x05010f, ground: '#b9a8ff', e: '♾️', col: '#ff5af0', inf: true, relK: 1, maxSize: 260, cap: { fat: Infinity, str: Infinity, spd: Infinity }, botMin: 2e3, crowd: 14 },
 ];
 const NAME_A = ['Chunky', 'Big', 'Mega', 'Sir', 'Lil', 'Iron', 'Snack', 'Noodle', 'Buff', 'Turbo', 'Gravy', 'Pudding', 'Meatball', 'Toasty', 'Crumb', 'Bulk', 'Zoom', 'Waffle', 'Tank', 'Jelly'];
 const NAME_B = ['Munk', 'Kev', 'Liz', 'Bob', 'Arms', 'Gobbler', 'Pal', 'Lifts', 'Bun', 'Max', 'Boi', 'Queen', 'Fridge', 'Legs', 'Bites', 'Moose', 'Dash', 'Belly', 'Biceps', 'Nugget'];
@@ -984,13 +995,13 @@ function updateSigns() {
   for (const Z of ZONES) { Z.signMat.map?.dispose(); Z.signMat.map = signTex([Z.name, Z.safe ? 'Safe zone · No fighting' : needText(Z) + '  ·  ' + multText(Z)], Z.color === '#2d2d3a' ? '#5b2bb0' : Z.color); Z.signMat.needsUpdate = true; }
 }
 // To pass into a land you need its rebirths AND to have maxed out Fat, Strength and Speed in the land before it (once is enough)
-function canEnter(w) { if (WORLDS[w].inf) return S.asc >= 1; return w <= S.worldMax && (w <= S.cleared + 1 || S.asc > 0); }
+function canEnter(w) { if (WORLDS[w].inf) return S.asc >= 1; return S.rebirths >= WORLDS[w].need && w <= S.cleared + 1; }
 function lockReason(w) {
   const Wd = WORLDS[w], prev = WORLDS[w - 1];
   if (Wd.inf) return `🔒 ${Wd.name} needs 1 ascension`;
   const parts = [];
-  if (w > S.worldMax) parts.push(`${Wd.need} rebirths`);
-  if (w > S.cleared + 1 && !S.asc) parts.push(`maxed out Fat, Strength and Speed in ${prev.name}`);
+  if (S.rebirths < Wd.need) parts.push(`${Wd.need} rebirths (you have ${S.rebirths})`);
+  if (w > S.cleared + 1) parts.push(`maxed out Fat, Strength and Speed in ${prev.name}`);
   return `🔒 ${Wd.name} needs ${parts.join(' and ')}`;
 }
 function unlockWorlds() { WORLDS.forEach((Wd, i) => { if (!Wd.inf && (S.rebirths >= Wd.need || S.asc > 0)) S.worldMax = Math.max(S.worldMax, i); }); }
@@ -1899,7 +1910,7 @@ function renderPhys() {
   if ($('phys-list').dataset.h !== ph) { $('phys-list').dataset.h = ph; $('phys-list').innerHTML = ph; }
 }
 let physT = 0;
-function realmInfo(Wd) { return Wd.inf ? `No caps at all · gains ×${fmt(Wd.gain)} · grow almost without end` : `Gains ×${Wd.gain} · max ${fmt(Wd.cap.fat)} Fat / Strength`; }
+function realmInfo(Wd) { return Wd.inf ? `No caps at all · grow almost without end` : `Gains ×${Wd.gain} · max ${fmt(Wd.cap.fat)} Fat / Strength`; }
 function renderRealms() {
   $('rlist').innerHTML = WORLDS.map((Wd, i) => {
     const here = i === S.world, ok = canEnter(i);
@@ -1912,7 +1923,7 @@ function travel(w) {
   if (w === S.world || !canEnter(w) || P.ko > 0) return;
   const Wd = WORLDS[w];
   closePanels(); setWorld(w); sfx.win();
-  banner(`${Wd.e} ${Wd.name.toUpperCase()}`, Wd.inf ? `No limits · gains ×${fmt(Wd.gain)}` : w ? `Built for giants · gains ×${Wd.gain} · grow up to ${fmt(Wd.cap.fat)}` : 'Back home', '#fff');
+  banner(`${Wd.e} ${Wd.name.toUpperCase()}`, Wd.inf ? 'No limits' : w ? `Built for giants · gains ×${Wd.gain} · grow up to ${fmt(Wd.cap.fat)}` : 'Back home', '#fff');
 }
 // Pick a server by hand (e.g. to meet friends on server 3). A hand-picked server is never auto-switched back to server 1.
 function switchServer(n) {
@@ -1964,6 +1975,8 @@ document.querySelectorAll('[data-close]').forEach(b => b.onclick = closePanels);
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { shopTab = b.dataset.tab; $('shoplist').scrollTop = 0; renderShop(); });
 document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openPanel(b.dataset.open));
 $('net').onclick = () => openPanel('players');
+$('mtoggle').onclick = () => $('mside').classList.toggle('open');
+document.querySelectorAll('#mside [data-open]').forEach(b => b.addEventListener('click', () => $('mside').classList.remove('open')));
 $('p-scan').onclick = scanServers;
 function toggleMute() { S.muted = !S.muted; save(); toast(S.muted ? 'Sound off' : 'Sound on'); }
 document.querySelectorAll('[data-rb]').forEach(b => b.onclick = () => rebirth(b.dataset.rb === 'max' ? 'max' : +b.dataset.rb));
