@@ -234,6 +234,17 @@
 
   <script type="application/json" id="patch-notes">
   [
+  {
+    "version": "0.11.2",
+    "date": "2026-12-11",
+    "title": "A bigger Infinite Realm",
+    "notes": [
+      "The Infinite Realm is now 8 times wider: the town sits in the middle of huge outer lands full of mega towers, rings and spires that get bigger the further out you go.",
+      "Sizes there grow steadily with your stats instead of bunching up, so 100x the stats makes you clearly bigger. The size cap went up from 260 to 500.",
+      "Most NPCs in the Infinite Realm are now much smaller than you, with only the odd giant, so you actually feel huge.",
+      "The minimap follows you around in the Infinite Realm."
+    ]
+  },
     { "version": "0.11.1", "date": "2026-12-11", "title": "Shared events and bosses",
       "notes": [
         "Events are now shared online: everyone in the same realm gets the same event at the same time.",
@@ -641,7 +652,7 @@ const WORLDS = [
   { name: 'Big Land', ws: 3, size: 2, gain: 10, need: 5, sky: 0xffd9a8, top: 0xff9a5a, ground: '#fff0c8', e: '🏔️', col: '#ff9a3d', cap: { fat: 6e10, str: 6e10, spd: 2e10 }, botMin: 2e4, crowd: 13 },
   { name: 'Titan Realm', ws: 8, size: 4, gain: 100, need: 14, sky: 0xd9c2ff, top: 0x7a4dff, ground: '#e4d8ff', e: '🪐', col: '#9b6bff', cap: { fat: 1e13, str: 1e13, spd: 3e12 }, botMin: 2e5, crowd: 11 },
   // No caps at all. Unlocked by ascending once; your stats count from 0 here, so you can start growing straight away.
-  { name: 'Infinite Realm', ws: 12, size: 6, gain: 1, need: 0, sky: 0x1a1030, top: 0x05010f, ground: '#b9a8ff', e: '♾️', col: '#ff5af0', inf: true, relK: 1, maxSize: 260, cap: { fat: Infinity, str: Infinity, spd: Infinity }, botMin: 2e3, crowd: 14 },
+  { name: 'Infinite Realm', ws: 12, size: 6, gain: 1, need: 0, sky: 0x1a1030, top: 0x05010f, ground: '#b9a8ff', e: '♾️', col: '#ff5af0', inf: true, relK: 1, maxSize: 500, outer: 8, cap: { fat: Infinity, str: Infinity, spd: Infinity }, botMin: 2e3, crowd: 14 },
 ];
 const NAME_A = ['Chunky', 'Big', 'Mega', 'Sir', 'Lil', 'Iron', 'Snack', 'Noodle', 'Buff', 'Turbo', 'Gravy', 'Pudding', 'Meatball', 'Toasty', 'Crumb', 'Bulk', 'Zoom', 'Waffle', 'Tank', 'Jelly'];
 const NAME_B = ['Munk', 'Kev', 'Liz', 'Bob', 'Arms', 'Gobbler', 'Pal', 'Lifts', 'Bun', 'Max', 'Boi', 'Queen', 'Fridge', 'Legs', 'Bites', 'Moose', 'Dash', 'Belly', 'Biceps', 'Nugget'];
@@ -1020,6 +1031,19 @@ const worldDecor = [null, new THREE.Group(), new THREE.Group()];
     else if (i % 3 === 1) { const r = new THREE.Mesh(new THREE.TorusGeometry(rand(8, 14), 1, 8, 32), neon); r.position.y = rand(25, 60); r.rotation.set(rand(0, 3), rand(0, 3), 0); g.add(r); }
     else for (let k = 0; k < 3; k++) { const c = mesh(BOX, neon, rand(3, 7), rand(3, 7), rand(3, 7), rand(-10, 10), rand(15, 55), rand(-10, 10), g); c.rotation.set(rand(0, 3), rand(0, 3), rand(0, 3)); }
   }
+  { // Infinite Realm outer lands: a huge floor and mega structures, so even a giant has things to tower over or look up at
+    const O = WORLD * 8, fl = new THREE.Mesh(new THREE.PlaneGeometry(2 * O + 400, 2 * O + 400), new THREE.MeshLambertMaterial({ map: studTex('#2a1f4a', [1100, 1100]) }));
+    fl.rotation.x = -Math.PI / 2; fl.position.y = -0.06; fl.receiveShadow = true; worldDecor[3].add(fl);
+    for (let i = 0; i < 110; i++) {
+      const a = rand(0, 6.28), d = rand(WORLD + 150, O - 60), x = Math.sin(a) * d, z = Math.cos(a) * d, g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rand(0, 6); worldDecor[3].add(g);
+      const col = pick(['#ff5af0', '#5af0ff', '#b48cff', '#fff35a']), neon = new THREE.MeshLambertMaterial({ color: col, emissive: col, emissiveIntensity: 0.7 });
+      const big = Math.pow(d / WORLD, 1.3) * rand(0.7, 1.4), k = i % 4;
+      if (k === 0) { const h = 80 * big; mesh(BOX, '#1b1430', 12 * big, h, 12 * big, 0, h / 2, 0, g); mesh(BOX, neon, 13 * big, 4 * big, 13 * big, 0, h, 0, g); mesh(BOX, neon, 13 * big, 2 * big, 13 * big, 0, h * 0.55, 0, g); }
+      else if (k === 1) { const r = new THREE.Mesh(new THREE.TorusGeometry(22 * big, 2.5 * big, 8, 40), neon); r.position.y = 40 * big; r.rotation.set(rand(0, 3), rand(0, 3), 0); g.add(r); }
+      else if (k === 2) { const h = rand(40, 90) * big; mesh(new THREE.ConeGeometry(1, 1, 6), '#3a2a66', 40 * big, h, 40 * big, 0, h / 2, 0, g); mesh(new THREE.ConeGeometry(1, 1, 6), neon, 12 * big, h * 0.3, 12 * big, 0, h * 0.85, 0, g); }
+      else for (let j = 0; j < 3; j++) { const c = mesh(BOX, neon, rand(6, 14) * big, rand(6, 14) * big, rand(6, 14) * big, rand(-25, 25) * big, rand(30, 90) * big, rand(-25, 25) * big, g); c.rotation.set(rand(0, 3), rand(0, 3), rand(0, 3)); }
+    }
+  }
   worldDecor[1].visible = worldDecor[2].visible = worldDecor[3].visible = false;
   worldRoot.add(worldDecor[1], worldDecor[2], worldDecor[3]);
 }
@@ -1048,11 +1072,11 @@ function setWorld(w) {
   for (const g of GATES) { g.x *= k; g.z *= k; }
   for (const s of STATIONS) { s.x *= k; s.z *= k; }
   for (const p of PATHS) p.w *= k;
-  WR = WORLD * nw;
+  WR = WORLD * nw * (WORLDS[w].outer || 1);
   scene.background.set(WORLDS[w].sky); scene.fog.color.set(WORLDS[w].sky);
-  skyDome.material.uniforms.bot.value.set(WORLDS[w].sky); skyDome.material.uniforms.top.value.set(WORLDS[w].top); skyDome.scale.setScalar(nw);
+  skyDome.material.uniforms.bot.value.set(WORLDS[w].sky); skyDome.material.uniforms.top.value.set(WORLDS[w].top); skyDome.scale.setScalar(nw * (WORLDS[w].outer || 1));
   ground.material.color.set(WORLDS[w].ground);
-  camera.far = 9000 * nw; camera.updateProjectionMatrix();
+  camera.far = 9000 * nw * (WORLDS[w].outer || 1); camera.updateProjectionMatrix();
   updateSigns();
   if (contest) endContest(false);
   if (EV.cur) { for (const q of EV.picks) worldRoot.parent.remove(q.m); EV.picks = []; EV.cur = null; }
@@ -1159,7 +1183,7 @@ function relStat(v, k) {
   const lo = WORLDS[w - 1].cap[k];
   return Math.max(0, v - lo) * WORLDS[0].cap[k] / (cap - lo);
 }
-const sizeOf = (fat, str) => Math.min((W().maxSize || 40) * W().ws, (1 + Math.pow(Math.log10(1 + (relStat(fat, 'fat') + relStat(str, 'str')) / 40), 1.6) * 0.45) * W().ws);
+const sizeOf = (fat, str) => W().inf ? Math.min(W().maxSize, 1 + 1.2 * (Math.pow(1 + (relStat(fat, 'fat') + relStat(str, 'str')) / 40, 0.07) - 1)) * W().ws : Math.min((W().maxSize || 40) * W().ws, (1 + Math.pow(Math.log10(1 + (relStat(fat, 'fat') + relStat(str, 'str')) / 40), 1.6) * 0.45) * W().ws);
 function shape(av, fat, str, spd = 0) {
   const sizeFat = fat, sizeStr = str;
   fat = relStat(fat, 'fat'); str = relStat(str, 'str'); spd = relStat(spd, 'spd');
@@ -1296,7 +1320,8 @@ function botName() { let n; do { n = pick(NAME_A) + pick(NAME_B) + (Math.random(
 // Bot targets are worked out in "this land's terms" (like Home Town numbers), then turned into real stats for the land
 function botTarget(b) {
   const rel = relStat(S.fat, 'fat') + relStat(S.str, 'str') + relStat(S.spd, 'spd');
-  return Math.max(20, b.factor * (rel + 100), W().botMin * (0.3 + b.factor));
+  const f = W().inf ? b.infF : b.factor;
+  return Math.max(20, f * (rel + 100), W().botMin * (0.3 + f));
 }
 function fromRel(v, k) { const w = S.world, cap = WORLDS[w].cap[k]; if (WORLDS[w].inf) return v / WORLDS[w].relK; if (!w) return Math.min(v, cap); const lo = WORLDS[w - 1].cap[k]; return Math.min(cap, lo + v * (cap - lo) / WORLDS[0].cap[k]); }
 function setBotStats(b, t) {
@@ -1328,7 +1353,7 @@ const randFactor = () => Math.random() < 0.07 ? rand(12, 30) : Math.pow(10, rand
 function addBot(hid, fresh) {
   const home = Zid(hid);
   const r = [rand(0.1, 1), rand(0.1, 1), rand(0.05, 0.6)], sum = r[0] + r[1] + r[2];
-  const b = { name: botName(), home, factor: randFactor() * (home.safe ? 0.4 : 1), bias: r.map(v => v / sum), over: rand(1.05, 3), temper: pick([0.05, 0.05, 0.25, 0.25, 0.25, 0.55]), kx: 0, kz: 0, yaw: rand(0, 6), punchCd: 0, think: rand(2, 6), repT: 0, air: 0 };
+  const b = { name: botName(), home, factor: randFactor() * (home.safe ? 0.4 : 1), infF: Math.random() < 0.04 ? rand(1.5, 4) : Math.pow(10, rand(-10, -1.2)), bias: r.map(v => v / sum), over: rand(1.05, 3), temper: pick([0.05, 0.05, 0.25, 0.25, 0.25, 0.55]), kx: 0, kz: 0, yaw: rand(0, 6), punchCd: 0, think: rand(2, 6), repT: 0, air: 0 };
   if (home.id === 'throne') { b.boss = true; b.name = 'THE COLOSSUS'; b.temper = 1; }
   b.av = makeAvatar(b.boss ? '#8a8aa0' : pick(SKINS), b.boss ? '#3b2b5c' : pick(BOT_SHIRTS), b.boss ? '#1b1b28' : pick(PANTS));
   if (b.boss) { b.av.extra = 1.8; b.av.mShoe.color.set('#ffd700'); } else b.av.mShoe.color.set(pick(SHOE_COLORS));
@@ -1347,7 +1372,7 @@ function removeBot(b) {
 }
 // NPCs share a fixed amount of room per land: a giant takes up far more of it than a small one, so the crowd size depends on who's around
 const maxScale = () => sizeOf(W().cap.fat, W().cap.str);
-const botCost = b => 1 + 8 * Math.pow(Math.min(1, b.av.scale / maxScale()), 2);
+const botCost = b => 1 + 8 * Math.pow(Math.min(1, b.av.scale / (W().inf ? Math.max(P.av.scale * 1.5, 30 * curWS) : maxScale())), 2);
 const crowdUsed = () => bots.reduce((n, b) => n + (b.boss ? 0 : botCost(b)), 0);
 const MIN_BOTS = 4, MAX_BOTS = 16;
 function topBots() {
@@ -2201,8 +2226,10 @@ function updateUI(dt) {
 // Minimap
 const mini = $('mini'), mg = mini.getContext('2d');
 function drawMini() {
-  const W = mini.width, k = W / (2 * WR), X = x => (x + WR) * k, Y = z => (z + WR) * k;
-  mg.fillStyle = '#4f9a40'; mg.fillRect(0, 0, W, W);
+  const inf = WORLDS[S.world].inf, MR = inf ? Math.min(WR, Math.max(WORLD * curWS * 1.2, P.av.scale * 80)) : WR, cx = inf ? clamp(P.x, -WR + MR, WR - MR) : 0, cz = inf ? clamp(P.z, -WR + MR, WR - MR) : 0;
+  const W = mini.width, k = W / (2 * MR), X = x => (x - cx + MR) * k, Y = z => (z - cz + MR) * k;
+  if (inf) { mg.fillStyle = '#2a1f4a'; mg.fillRect(0, 0, W, W); mg.fillStyle = '#4f9a40'; mg.fillRect(X(-WORLD * curWS), Y(-WORLD * curWS), 2 * WORLD * curWS * k, 2 * WORLD * curWS * k); } else {
+  mg.fillStyle = '#4f9a40'; mg.fillRect(0, 0, W, W); }
   mg.strokeStyle = '#b9b2a4'; mg.lineWidth = 16 * k * 1.5;
   for (const p of PATHS) { mg.beginPath(); mg.moveTo(X(p.a.x), Y(p.a.z)); mg.lineTo(X(p.b.x), Y(p.b.z)); mg.stroke(); }
   for (const Z of ZONES) {
