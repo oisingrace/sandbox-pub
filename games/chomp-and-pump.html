@@ -249,7 +249,10 @@
       "Forging: in your Inventory, melt 3 of the same accessory and rarity into 1 of the next rarity (3 Legendary make a Mythic).",
       "Daily quests (Q or the 📜 button): 3 new quests every day, each paying coins and a Silver Crate, plus a free daily chest with a Gold Crate accessory.",
       "Titan Realm is 2.5 times wider, with big outer lands, and has fewer NPCs.",
-      "Colossus fights are fairer: its punches and stomps hit much softer and wind up for longer so you can dodge, and its arena is about 2.5 times bigger in every realm."
+      "Colossus fights are fairer: its punches and stomps hit much softer and wind up for longer so you can dodge, and its arena is about 2.5 times bigger in every realm.",
+      "All bosses are easier to beat: your hits do about 3 times more damage to them and they heal half as fast.",
+      "The Infinite Realm is now 4 districts based on size: I Small Fry, II Heavyweights, III Titans and IV Cosmic Giants. Each district is the whole realm scaled up 4 times from the last one, with its own Colossus, roaming bosses, events and hill. You get moved up automatically when you outgrow your district (and back down if you shrink), and the Realms menu lets you visit any district you're big enough for.",
+      "The Infinite size cap went up again, so you can keep growing in the Cosmic Giants district."
     ]
   },
   {
@@ -689,7 +692,8 @@ const WORLDS = [
   { name: 'Big Land', ws: 3, size: 2, gain: 10, need: 5, sky: 0xffd9a8, top: 0xff9a5a, ground: '#fff0c8', e: '🏔️', col: '#ff9a3d', cap: { fat: 6e10, str: 6e10, spd: 2e10 }, botMin: 2e4, crowd: 13 },
   { name: 'Titan Realm', ws: 8, size: 4, gain: 100, need: 14, sky: 0xd9c2ff, top: 0x7a4dff, ground: '#e4d8ff', e: '🪐', col: '#9b6bff', cap: { fat: 1e13, str: 1e13, spd: 3e12 }, botMin: 2e5, crowd: 8, outer: 2.5 },
   // No caps at all. Unlocked by ascending once; your stats count from 0 here, so you can start growing straight away.
-  { name: 'Infinite Realm', ws: 12, size: 6, gain: 1, need: 0, sky: 0x1a1030, top: 0x05010f, ground: '#b9a8ff', e: '♾️', col: '#ff5af0', inf: true, relK: 1, maxSize: 500, outer: 8, cap: { fat: Infinity, str: Infinity, spd: Infinity }, botMin: 2e3, crowd: 14 },
+  ...['I · Small Fry', 'II · Heavyweights', 'III · Titans', 'IV · Cosmic Giants'].map((n, k) => ({ name: 'Infinite Realm ' + n, ws: 12 * Math.pow(4, k), size: 6, gain: 1, need: 0, sky: [0x1a1030, 0x101a35, 0x2a0f24, 0x05030c][k], top: 0x05010f, ground: '#b9a8ff', e: '♾️', col: ['#ff5af0', '#5af0ff', '#ff8a3d', '#fff35a'][k],
+    inf: true, tier: k, minSB: [0, 12, 48, 192][k], relK: 1, maxSize: 2000, outer: 8, cap: { fat: Infinity, str: Infinity, spd: Infinity }, botMin: 2e3, crowd: 14 })),
 ];
 const NAME_A = ['Chunky', 'Big', 'Mega', 'Sir', 'Lil', 'Iron', 'Snack', 'Noodle', 'Buff', 'Turbo', 'Gravy', 'Pudding', 'Meatball', 'Toasty', 'Crumb', 'Bulk', 'Zoom', 'Waffle', 'Tank', 'Jelly'];
 const NAME_B = ['Munk', 'Kev', 'Liz', 'Bob', 'Arms', 'Gobbler', 'Pal', 'Lifts', 'Bun', 'Max', 'Boi', 'Queen', 'Fridge', 'Legs', 'Bites', 'Moose', 'Dash', 'Belly', 'Biceps', 'Nugget'];
@@ -744,6 +748,11 @@ addEventListener('visibilitychange', save);
 const fmt = n => { n = Math.floor(n); if (n < 1000) return '' + n; if (!isFinite(n)) return '∞'; if (n >= 1e27) return n.toExponential(2).replace('+', ''); const u = ['K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc']; let i = -1; while (n >= 1000 && i < u.length - 1) { n /= 1000; i++; } return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n)) + u[i]; };
 const fmtT = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const W = () => WORLDS[S.world] || WORLDS[0];
+// Infinite Realm districts: you're sent to the district that fits your size; each one is the whole realm scaled up 4x from the last
+const INF0 = 3, INF_WS = 12;
+const infSB = (fat, str) => 1 + 1.2 * (Math.pow(1 + (Math.max(0, fat) + Math.max(0, str)) / 40, 0.07) - 1);
+const tierFor = sb => { let w = INF0; WORLDS.forEach((Wd, i) => { if (Wd.inf && sb >= Wd.minSB) w = i; }); return w; };
+const evList = w => EVENTS[Math.min(w, 3)];
 const mult = () => (1 + S.rebirths) * Math.pow(3, S.asc) * W().gain;
 const gainBoost = () => S.boost.gain > 0 ? 2 : 1;
 // Sum of bonuses from worn accessories and the aspects of your equipped food / weight / shoes
@@ -1126,10 +1135,10 @@ function updateSigns() {
   for (const Z of ZONES) { Z.signMat.map?.dispose(); Z.signMat.map = signTex([Z.name, Z.safe ? 'Safe zone · No fighting' : needText(Z) + '  ·  ' + multText(Z)], Z.color === '#2d2d3a' ? '#5b2bb0' : Z.color); Z.signMat.needsUpdate = true; }
 }
 // To pass into a land you need its rebirths AND to have maxed out Fat, Strength and Speed in the land before it (once is enough)
-function canEnter(w) { if (WORLDS[w].inf) return S.asc >= 1; return S.rebirths >= WORLDS[w].need && w <= S.cleared + 1; }
+function canEnter(w) { if (WORLDS[w].inf) return S.asc >= 1 && infSB(S.fat, S.str) >= WORLDS[w].minSB; return S.rebirths >= WORLDS[w].need && w <= S.cleared + 1; }
 function lockReason(w) {
   const Wd = WORLDS[w], prev = WORLDS[w - 1];
-  if (Wd.inf) return `🔒 ${Wd.name} needs 1 ascension`;
+  if (Wd.inf) return S.asc < 1 ? `🔒 ${Wd.name} needs 1 ascension` : `🔒 ${Wd.name} needs you to be size ${Wd.minSB} (you're ${infSB(S.fat, S.str).toFixed(1)})`;
   const parts = [];
   if (S.rebirths < Wd.need) parts.push(`${Wd.need} rebirths (you have ${S.rebirths})`);
   if (w > S.cleared + 1) parts.push(`maxed out Fat, Strength and Speed in ${prev.name}`);
@@ -1143,7 +1152,7 @@ function setWorld(w) {
   for (const Z of ZONES) { Z.x *= k; Z.z *= k; Z.w *= k; Z.d *= k; Z.need = Object.fromEntries(Object.entries(Z.base).map(([a, v]) => [a, v * WORLDS[w].gain])); }
   for (const p of PADS) { p.x *= k; p.z *= k; p.r *= k; if (p.a) { p.a *= k; p.b *= k; } }
   for (const p of PORTALS) { p.x *= k; p.z *= k; p.r *= k; p.side = 0; p.cd = 1.5; }
-  worldDecor.forEach((g, i) => { if (g) g.visible = i === w; });
+  worldDecor.forEach((g, i) => { if (g) g.visible = i === Math.min(w, INF0); });
   for (const g of GATES) { g.x *= k; g.z *= k; }
   for (const s of STATIONS) { s.x *= k; s.z *= k; }
   for (const p of PATHS) p.w *= k;
@@ -1151,7 +1160,7 @@ function setWorld(w) {
   scene.background.set(WORLDS[w].sky); scene.fog.color.set(WORLDS[w].sky);
   skyDome.material.uniforms.bot.value.set(WORLDS[w].sky); skyDome.material.uniforms.top.value.set(WORLDS[w].top); skyDome.scale.setScalar(nw * (WORLDS[w].outer || 1));
   ground.material.color.set(WORLDS[w].ground);
-  camera.far = 9000 * nw * (WORLDS[w].outer || 1); camera.updateProjectionMatrix();
+  camera.near = 0.3 * nw; camera.far = 9000 * nw * (WORLDS[w].outer || 1); camera.updateProjectionMatrix();
   updateSigns();
   if (contest) endContest(false);
   if (EV.cur) { for (const q of EV.picks) worldRoot.parent.remove(q.m); EV.picks = []; EV.cur = null; }
@@ -1258,7 +1267,7 @@ function relStat(v, k) {
   const lo = WORLDS[w - 1].cap[k];
   return Math.max(0, v - lo) * WORLDS[0].cap[k] / (cap - lo);
 }
-const sizeOf = (fat, str) => W().inf ? Math.min(W().maxSize, 1 + 1.2 * (Math.pow(1 + (relStat(fat, 'fat') + relStat(str, 'str')) / 40, 0.07) - 1)) * W().ws : Math.min((W().maxSize || 40) * W().ws, (1 + Math.pow(Math.log10(1 + (relStat(fat, 'fat') + relStat(str, 'str')) / 40), 1.6) * 0.45) * W().ws);
+const sizeOf = (fat, str) => W().inf ? Math.min(W().maxSize, infSB(fat, str)) * INF_WS : Math.min((W().maxSize || 40) * W().ws, (1 + Math.pow(Math.log10(1 + (relStat(fat, 'fat') + relStat(str, 'str')) / 40), 1.6) * 0.45) * W().ws);
 function shape(av, fat, str, spd = 0) {
   const sizeFat = fat, sizeStr = str;
   fat = relStat(fat, 'fat'); str = relStat(str, 'str'); spd = relStat(spd, 'spd');
@@ -1502,8 +1511,8 @@ var EV = { cur: null, t: 0, picks: [] };
 function evOn(id) { return !!EV && EV.cur?.id === id; }
 const PICK_GEO = new THREE.OctahedronGeometry(1, 0);
 const authority = () => !NET.on || NET.host || !NET.hostConn;
-const EVS = [0, 1, 2, 3].map(() => ({ id: null, t: 0, next: rand(90, 150) }));
-let SB = [0, 1, 2, 3].map(w => ({ bid: 'c' + w, w, kind: 'col', name: 'THE COLOSSUS', k: 1, z: ZONES.findIndex(Z => Z.boss), hp: 100, ko: 0 }));
+const EVS = WORLDS.map(() => ({ id: null, t: 0, next: rand(90, 150) }));
+let SB = WORLDS.map((_, w) => ({ bid: 'c' + w, w, kind: 'col', name: 'THE COLOSSUS', k: 1, z: ZONES.findIndex(Z => Z.boss), hp: 100, ko: 0 }));
 let sbN = 0;
 function addShared(kind, w) {
   const zs = ZONES.map((Z, i) => [Z, i]).filter(([Z]) => !Z.safe && !Z.boss);
@@ -1515,47 +1524,70 @@ function forceEvent(w, E) {
   if (E.kind === 'golden') addShared('gold', w);
   if (E.kind === 'bosses') { addShared('roam', w); addShared('roam', w); }
 }
-function startEvent() { forceEvent(S.world, pick(EVENTS[S.world])); }
+function startEvent() { forceEvent(S.world, pick(evList(S.world))); }
 function endEvent() { const s = EVS[S.world]; s.id = null; s.next = rand(150, 240); SB = SB.filter(r => !(r.kind === 'gold' && r.w === S.world)); }
 let roamT = rand(40, 90);
 let raidT = 300; // seconds until the next raid boss
 const RAID_NAMES = ['OMEGA DEVOURER', 'THE UNENDING', 'COSMIC COLOSSUS', 'VOID EMPEROR'];
 // King of the Hill: the biggest player standing on the hill in the Infinite Realm is king and earns coins every second
 const HILL = { x: 0, z: 700 * 2.4, r: 140 }; // in Infinite Realm base units (times its world scale)
-let KOTH = { id: null, n: '', t: 0 }, kothTick = 0;
+let KOTHS = {}, kothTick = 0; // one hill per Infinite district: world -> { id, n, t }
 const myId = () => NET.id || 'me';
 const onHill = (x, z) => WORLDS[S.world].inf && Math.hypot(x - HILL.x * curWS, z - HILL.z * curWS) < HILL.r * curWS;
+const infWorldsUsed = () => { const ws = new Set(); if (W().inf) ws.add(S.world); for (const r of NET.remotes.values()) if (WORLDS[r.w]?.inf) ws.add(r.w); return ws; };
 function tickKoth(dt) {
   if (authority() && (kothTick -= dt) <= 0) {
     kothTick = 1;
-    const cand = [];
-    if (S.world === 3 && P.ko <= 0 && onHill(P.x, P.z)) cand.push({ id: myId(), n: S.name || 'Player', t: total(S) });
-    for (const r of NET.remotes.values()) if (r.w === 3 && !r.ko && Math.hypot(r.x - HILL.x * WORLDS[3].ws, r.z - HILL.z * WORLDS[3].ws) < HILL.r * WORLDS[3].ws) cand.push({ id: r.id, n: r.name, t: total(r) });
-    cand.sort((a, b) => b.t - a.t);
-    const k = cand[0];
-    if (!k) KOTH = { id: null, n: '', t: 0 }; else if (k.id === KOTH.id) KOTH.t += 1; else KOTH = { id: k.id, n: k.n, t: 0 };
+    const next = {};
+    WORLDS.forEach((Wd, w) => {
+      if (!Wd.inf) return;
+      const cand = [];
+      if (S.world === w && P.ko <= 0 && onHill(P.x, P.z)) cand.push({ id: myId(), n: S.name || 'Player', t: total(S) });
+      for (const r of NET.remotes.values()) if (r.w === w && !r.ko && Math.hypot(r.x - HILL.x * Wd.ws, r.z - HILL.z * Wd.ws) < HILL.r * Wd.ws) cand.push({ id: r.id, n: r.name, t: total(r) });
+      cand.sort((a, b) => b.t - a.t);
+      const k = cand[0], old = KOTHS[w];
+      if (k) next[w] = old && old.id === k.id ? { ...old, t: old.t + 1 } : { id: k.id, n: k.n, t: 0 };
+    });
+    KOTHS = next;
   }
-  if (KOTH.id && KOTH.id === myId() && S.world === 3) {
+  const K = KOTHS[S.world];
+  if (K && K.id === myId() && W().inf) {
     S.kothT += dt; addCoins(Math.max(50, bestGains() * mult() * 30) * coinBoost() * dt);
-    if (Math.floor(S.kothT / 60) > Math.floor((S.kothT - dt) / 60)) { toast(`👑 You've held the hill for ${Math.floor(S.kothT / 60)} min in total`, '#ffd84a'); }
-    if (KOTH.t > 0 && KOTH.t % 60 === 0 && kothFed !== KOTH.t) { kothFed = KOTH.t; feed(`has been King of the Hill for ${KOTH.t / 60} min`); }
+    if (Math.floor(S.kothT / 60) > Math.floor((S.kothT - dt) / 60)) toast(`👑 You've held the hill for ${Math.floor(S.kothT / 60)} min in total`, '#ffd84a');
+    if (K.t > 0 && K.t % 60 === 0 && kothFed !== K.t) { kothFed = K.t; feed(`has been King of the Hill for ${K.t / 60} min`); }
   }
 }
 let kothFed = 0;
+// Moving between Infinite districts as you grow (or shrink)
+let tierCd = 0;
+function checkTier(dt) {
+  if (!W().inf || P.ko > 0 || contest || (tierCd -= dt) > 0) return;
+  const sb = infSB(S.fat, S.str), want = tierFor(sb), cur = S.world;
+  const up = want > cur, down = sb < W().minSB * 0.8;
+  if (!up && !down) return;
+  tierCd = 3; const Wd = WORLDS[want];
+  setWorld(want); sfx.win();
+  banner(`${Wd.e} ${Wd.name.toUpperCase()}`, up ? `You outgrew the last district! Everything here is ${Math.pow(4, Wd.tier)}× bigger` : 'You shrank, so you are back in a smaller district', Wd.col);
+  if (up) feed(`moved up to ${Wd.name}`);
+}
 function tickShared(dt) {
   const auth = authority();
   EVS.forEach((s, w) => {
     if (s.id) { s.t -= dt; if (s.t <= 0 && auth) { s.id = null; s.next = rand(150, 240); SB = SB.filter(r => !(r.kind === 'gold' && r.w === w)); } }
-    else if (auth && (s.next -= dt) <= 0) forceEvent(w, pick(EVENTS[w]));
+    else if (auth && (s.next -= dt) <= 0) forceEvent(w, pick(evList(w)));
   });
   if (!auth) { for (const r of SB) if (r.ko > 0) r.ko -= dt; return; }
   for (const r of SB) {
     if (r.ko > 0) { if ((r.ko -= dt) <= 0) { r.ko = 0; if (r.kind === 'col') r.hp = 100; else r.dead = true; } }
-    else { if (r.hp < 100) r.hp = Math.min(100, r.hp + dt * (r.kind === 'raid' ? 0.25 : 0.6)); if (r.kind !== 'col' && (r.life -= dt) <= 0) r.dead = true; }
+    else { if (r.hp < 100) r.hp = Math.min(100, r.hp + dt * (r.kind === 'raid' ? 0.12 : 0.3)); if (r.kind !== 'col' && (r.life -= dt) <= 0) r.dead = true; }
   }
   SB = SB.filter(r => !r.dead);
-  if ((roamT -= dt) <= 0) { roamT = rand(60, 150); if (SB.filter(r => r.w === 3 && r.kind === 'roam').length < 2) addShared('roam', 3); }
-  if (!SB.some(r => r.kind === 'raid') && (raidT -= dt) <= 0) { raidT = 600; const r = addShared('raid', 3); r.k = +rand(4, 6).toFixed(1); r.name = pick(RAID_NAMES); r.life = 300; r.z = ZONES.findIndex(Z => Z.id === 'summit'); }
+  if ((roamT -= dt) <= 0) { roamT = rand(60, 150); for (const w of infWorldsUsed()) if (SB.filter(r => r.w === w && r.kind === 'roam').length < 2) addShared('roam', w); }
+  if (!SB.some(r => r.kind === 'raid') && (raidT -= dt) <= 0) {
+    // the raid goes to the district with the most players in it
+    const cnt = {}; for (const w of infWorldsUsed()) cnt[w] = (W().inf && S.world === w ? 1 : 0) + [...NET.remotes.values()].filter(r => r.w === w).length;
+    const best = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
+    if (!best) raidT = 30; else { raidT = 600; const r = addShared('raid', +best[0]); r.k = +rand(4, 6).toFixed(1); r.name = pick(RAID_NAMES); r.life = 300; r.z = ZONES.findIndex(Z => Z.id === 'summit'); } }
 }
 function applyBossHit(bid, dmg) {
   const r = SB.find(x => x.bid === bid); if (!r || r.ko > 0) return;
@@ -1577,24 +1609,24 @@ function syncBosses() {
   }
   for (const b of [...bots]) if (b.sid && b.sid[0] !== 'c' && b.ko <= 0 && !mine.some(r => r.bid === b.sid)) { if (b.roamer) toast(`${b.name} wandered off`, '#cfe8ff'); removeBot(b); }
 }
-function netShared() { return { rt: Math.round(raidT), kh: KOTH.id ? [KOTH.id, KOTH.n, KOTH.t] : null, ev: EVS.map(s => [s.id, +s.t.toFixed(1)]), sb: SB.map(r => [r.bid, r.w, r.kind, r.name, r.k, r.z, +r.hp.toFixed(1), +r.ko.toFixed(1)]) }; }
+function netShared() { return { rt: Math.round(raidT), kh: Object.entries(KOTHS).map(([w, K]) => [+w, K.id, K.n, K.t]), ev: EVS.map(s => [s.id, +s.t.toFixed(1)]), sb: SB.map(r => [r.bid, r.w, r.kind, r.name, r.k, r.z, +r.hp.toFixed(1), +r.ko.toFixed(1)]) }; }
 function readShared(d) {
-  if (Array.isArray(d.ev)) d.ev.slice(0, 4).forEach((e, w) => { const ok = Array.isArray(e) && EVENTS[w].some(E => E.id === e[0]); EVS[w].id = ok ? e[0] : null; EVS[w].t = ok ? clamp(+e[1] || 0, 0, 60) : 0; });
+  if (Array.isArray(d.ev)) d.ev.slice(0, WORLDS.length).forEach((e, w) => { const ok = Array.isArray(e) && evList(w).some(E => E.id === e[0]); EVS[w].id = ok ? e[0] : null; EVS[w].t = ok ? clamp(+e[1] || 0, 0, 60) : 0; });
   if (Number.isFinite(+d.rt)) raidT = clamp(+d.rt, 0, 900);
-  KOTH = Array.isArray(d.kh) ? { id: String(d.kh[0]).slice(0, 64), n: cleanName(d.kh[1]), t: clamp(+d.kh[2] || 0, 0, 1e7) } : { id: null, n: '', t: 0 };
+  if (Array.isArray(d.kh)) { KOTHS = {}; for (const a of d.kh.slice(0, 8)) if (Array.isArray(a) && WORLDS[a[0] | 0]?.inf) KOTHS[a[0] | 0] = { id: String(a[1]).slice(0, 64), n: cleanName(a[2]), t: clamp(+a[3] || 0, 0, 1e7) }; }
   if (Array.isArray(d.sb)) SB = d.sb.slice(0, 24).filter(a => Array.isArray(a) && ['col', 'roam', 'gold', 'raid'].includes(a[2]) && ZONES[a[5] | 0])
-    .map(a => ({ bid: String(a[0]).slice(0, 24), w: clamp(a[1] | 0, 0, 3), kind: a[2], name: a[2] === 'col' ? 'THE COLOSSUS' : a[2] === 'gold' ? '✨ Golden Giant' : BOSS_NAMES.includes(a[3]) || RAID_NAMES.includes(a[3]) ? a[3] : 'BOSS', k: clamp(+a[4] || 1, 0.5, 6), z: a[5] | 0, hp: clamp(+a[6] || 0, 0, 100), ko: clamp(+a[7] || 0, 0, 60), life: 180 }));
+    .map(a => ({ bid: String(a[0]).slice(0, 24), w: clamp(a[1] | 0, 0, WORLDS.length - 1), kind: a[2], name: a[2] === 'col' ? 'THE COLOSSUS' : a[2] === 'gold' ? '✨ Golden Giant' : BOSS_NAMES.includes(a[3]) || RAID_NAMES.includes(a[3]) ? a[3] : 'BOSS', k: clamp(+a[4] || 1, 0.5, 6), z: a[5] | 0, hp: clamp(+a[6] || 0, 0, 100), ko: clamp(+a[7] || 0, 0, 60), life: 180 }));
 }
 function infLine() {
   if (!WORLDS[S.world].inf) return '';
-  const raid = SB.find(r => r.kind === 'raid' && r.w === 3);
-  const a = raid ? (raid.ko > 0 ? '⚔️ Raid boss down!' : `⚔️ RAID: ${raid.name} ${Math.round(raid.hp)}%`) : `⚔️ Raid boss in ${fmtT(raidT)}`;
+  const raid = SB.find(r => r.kind === 'raid' && r.w === S.world), KOTH = KOTHS[S.world] || {};
+  const a = raid ? (raid.ko > 0 ? '⚔️ Raid boss down!' : `⚔️ RAID: ${raid.name} ${Math.round(raid.hp)}%`) : SB.some(r => r.kind === 'raid') ? '⚔️ Raid boss in another district' : `⚔️ Raid boss in ${fmtT(raidT)}`;
   const k = KOTH.id ? `👑 Hill: ${KOTH.id === myId() ? 'YOU' : KOTH.n} (${fmtT(KOTH.t)})` : '👑 Hill: nobody';
   return `${a} · ${k}`;
 }
 function updateEvents(dt) {
-  tickShared(dt); tickKoth(dt); syncBosses();
-  const s = EVS[S.world], want = s.id ? EVENTS[S.world].find(E => E.id === s.id) : null;
+  tickShared(dt); tickKoth(dt); checkTier(dt); syncBosses();
+  const s = EVS[S.world], want = s.id ? evList(S.world).find(E => E.id === s.id) : null;
   if (want !== EV.cur) {
     if (EV.cur) { for (const q of EV.picks) worldRoot.parent.remove(q.m); EV.picks = []; }
     EV.cur = want; if (want) { banner(want.name.toUpperCase(), want.desc, '#ffd84a'); sfx.win(); }
@@ -1857,7 +1889,7 @@ function slam(power) {
 function hitBot(b, dmg, kb, lift = 1) {
   dmg *= 1 + bonus('dmg');
   if (b.remote) return netHit(b, dmg, kb);
-  if (b.boss) dmg *= 0.12;
+  if (b.boss) dmg *= 0.35;
   b.hp -= dmg;
   if (b.sid) { b.hitByMe = true; bossHit(b.sid, dmg); if (b.hp < 0.1) b.hp = 0.1; }
   const dx = b.x - P.x, dz = b.z - P.z, d = Math.hypot(dx, dz) || 1;
@@ -2297,7 +2329,7 @@ function renderPhys() {
   if ($('phys-list').dataset.h !== ph) { $('phys-list').dataset.h = ph; $('phys-list').innerHTML = ph; }
 }
 let physT = 0;
-function realmInfo(Wd) { return Wd.inf ? `No caps at all · grow almost without end` : `Gains ×${Wd.gain} · max ${fmt(Wd.cap.fat)} Fat / Strength`; }
+function realmInfo(Wd) { return Wd.inf ? `No caps · for size ${Wd.minSB}+ · everything ${Math.pow(4, Wd.tier)}× bigger than district I` : `Gains ×${Wd.gain} · max ${fmt(Wd.cap.fat)} Fat / Strength`; }
 function renderRealms() {
   $('rlist').innerHTML = WORLDS.map((Wd, i) => {
     const here = i === S.world, ok = canEnter(i);
